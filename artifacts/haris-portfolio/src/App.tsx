@@ -1,0 +1,1801 @@
+import React, { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import emailjs from '@emailjs/browser';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import NotFound from '@/pages/not-found';
+import { toolRegistry, type ToolItem } from '@/components/tool-icons';
+import { ProjectDiscussionModal } from '@/components/project-modal';
+import { CaseStudyModal, caseStudiesData, type CaseStudy } from '@/components/case-study-modal';
+import { RetroGamesArcade } from '@/components/retro-games';
+import {
+  MacintoshRoom3D,
+  TV_CHANNELS,
+  type CrtScreenBounds,
+  type RoomAction,
+} from '@/components/macintosh-room-3d';
+import {
+  MacMenuBar,
+  DesktopIcon,
+  MacWindow,
+  CrtOverlay,
+  SlamDunkBackground,
+  MacintoshBezelFrame,
+  VolumeKnob,
+  retroAudio,
+} from '@/components/retro-os';
+import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  FileText,
+  Globe,
+  Github,
+  HardDrive,
+  Layers3,
+  Linkedin,
+  Loader2,
+  Mail,
+  MapPin,
+  Maximize2,
+  Minus,
+  Moon,
+  MousePointer2,
+  Phone,
+  ScanLine,
+  Send,
+  Sparkles,
+  Sun,
+  Tv,
+  Volume2,
+  VolumeX,
+  Wrench,
+  X,
+  FileCode,
+  Folder,
+  Trash2,
+  Info,
+} from 'lucide-react';
+import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+
+const queryClient = new QueryClient();
+
+type Project = {
+  id: string;
+  index: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  tags: string[];
+  tone: 'lime' | 'coral' | 'blue' | 'ink';
+  meta: string;
+  liveUrl?: string;
+  userResearchUrl?: string;
+};
+
+const projects: Project[] = [
+  {
+    id: 'aula-dates',
+    index: '00',
+    eyebrow: 'Luxury E-Commerce & Shopify Liquid',
+    title: 'Aula Dates & Dry Fruits — Flagship Storefront',
+    description:
+      'An end-to-end luxury e-commerce platform and Shopify Liquid architecture featuring a 51-product catalog, responsive 4-tier weight matrix, Razorpay checkout, live WhatsApp CRM lead sync, and multi-engine SEO.',
+    tags: ['User Research', 'E-Commerce UI/UX', 'Shopify Liquid', 'Playwright E2E'],
+    tone: 'lime',
+    meta: '12.69 MB Bundle · 2025–26',
+    liveUrl: 'https://aulacart.com',
+  },
+  {
+    id: 'vamvora',
+    index: '01',
+    eyebrow: 'Enterprise Cloud & Cybersecurity UX',
+    title: 'Vamvora Technologies — Digital Transformation',
+    description:
+      'Complete UX research, user mapping, and enterprise website redesign. Restructured dense cloud and cybersecurity offerings into frictionless B2B buyer journeys.',
+    tags: ['User Research', 'B2B Enterprise UX', 'Information Architecture', 'Live Website'],
+    tone: 'lime',
+    meta: 'Live Product & Research · 2025',
+    liveUrl: 'https://vamvoratech.com/',
+    userResearchUrl: 'https://app.notion.com/p/Vamvora-Website-User-Research-cae3d306de9d4d6e86f6abc14a42e424?source=copy_link',
+  },
+  {
+    id: 'simpliaxis',
+    index: '02',
+    eyebrow: 'AI-Assisted LMS UX Design',
+    title: 'Simpliaxis Learning Dashboard',
+    description:
+      'Enterprise learning management platform designed to simplify certification learning through structured dashboards, personalized learning paths, and progress-driven UX.',
+    tags: ['Responsive Dashboard Design', 'AI-Assisted UX Workflow', 'Usability Testing'],
+    tone: 'coral',
+    meta: 'Live Product Experience · 2024–25',
+  },
+  {
+    id: 'solarix',
+    index: '03',
+    eyebrow: 'Renewable Energy Digital Platform',
+    title: 'Solarix Solar Energy Solutions',
+    description:
+      'Renewable energy platform designed to educate users about solar adoption while simplifying access to residential and commercial solar solutions.',
+    tags: ['Information Hierarchy', 'AI Content Strategy', 'User Research'],
+    tone: 'blue',
+    meta: 'Live Marketing Website · 2024',
+  },
+  {
+    id: 'sowbhagya',
+    index: '04',
+    eyebrow: 'Luxury Interior Experience Website',
+    title: 'Sowbhagya Livora Interiors',
+    description:
+      'A luxury interior experience website crafted to showcase premium residential spaces through immersive storytelling, editorial-inspired layouts, and cinematic presentation.',
+    tags: ['Editorial UI Design', 'Luxury Brand Direction', 'Visual Storytelling'],
+    tone: 'ink',
+    meta: 'Concept & Brand Experience · 2024',
+  },
+  {
+    id: 'healora',
+    index: '05',
+    eyebrow: 'AI-Powered Pharmacy Ecosystem',
+    title: 'Healora Healthcare Solutions',
+    description:
+      'AI-powered pharmacy and healthcare ecosystem designed to simplify digital medicine purchases, improve accessibility, and increase mobile conversion rates by 40%.',
+    tags: ['eCommerce UX', 'Healthcare UX Design', 'Mobile App Design'],
+    tone: 'lime',
+    meta: 'Live Mobile & Web Experience · 2024',
+  },
+];
+
+const capabilities = [
+  { number: '01', title: 'Human-centred design', detail: 'A bias for the person using the thing, not the person presenting it.' },
+  { number: '02', title: 'Research & sense-making', detail: 'Finding the useful signal in messy conversations, journeys, and data.' },
+  { number: '03', title: 'Interaction & motion', detail: 'Making interfaces feel clear, responsive, and quietly alive.' },
+];
+
+const experience = [
+  {
+    period: 'July 2023 — Present',
+    role: 'AI-Integrated UX Specialist',
+    company: 'Freelance',
+    place: 'Remote',
+    detail: 'Designing websites, brand systems, and digital experiences for startups. Building UX flows, responsive interfaces, and prototypes with AI tools and Adobe Creative Suite.',
+    mark: '01',
+  },
+  {
+    period: 'December 2024 — June 2025',
+    role: 'Product Designer',
+    company: 'Simpliaxis Solutions Private Limited',
+    place: 'Bengaluru, KA',
+    detail: 'Reworked learning journeys through research, wireframes, and interactive Figma prototypes — improving platform engagement by 30%.',
+    mark: '02',
+  },
+  {
+    period: 'July 2023 — August 2024',
+    role: 'Product Designer',
+    company: 'Kanavulabs Private Limited',
+    place: 'Erode, TN',
+    detail: 'Made IoT and industrial product workflows more usable through systems thinking, Figma, and ProtoPie — reducing user errors by 25%.',
+    mark: '03',
+  },
+];
+
+function Home() {
+  const [dark, setDark] = useState(false);
+  const [crtEnabled, setCrtEnabled] = useState(false);
+  const [animeEnabled, setAnimeEnabled] = useState(false);
+  const [lowLatency, setLowLatency] = useState(false);
+  const [eightBit, setEightBit] = useState(true);
+  const [bezelEnabled, setBezelEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'ai' | 'design' | 'research'>('all');
+  const [copied, setCopied] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [bgmPlaying, setBgmPlaying] = useState(false);
+  const [selectedStudy, setSelectedStudy] = useState<CaseStudy | null>(null);
+  const [isStudyModalOpen, setIsStudyModalOpen] = useState(false);
+
+  // Unified 3D Room + Macintosh Hardware State
+  const [viewMode, setViewMode] = useState<'room' | 'os'>('room');
+  const [powerOn, setPowerOn] = useState(true);
+  const [floppyInserted, setFloppyInserted] = useState(false);
+  const [tvChannel, setTvChannel] = useState(0);
+  const [tvMuted, setTvMuted] = useState(true);
+  const [tvPaused, setTvPaused] = useState(false);
+  const [volume, setVolume] = useState<number>(() => {
+    try {
+      const saved = window.localStorage.getItem('haris-volume');
+      return saved !== null ? Number(saved) : 80;
+    } catch {
+      return 80;
+    }
+  });
+  const [crtBounds, setCrtBounds] = useState<CrtScreenBounds | null>(null);
+  const tvOverlayRef = useRef<HTMLDivElement | null>(null);
+  const tvIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const handleVolumeChange = (nextVol: number) => {
+    setVolume(nextVol);
+    try {
+      window.localStorage.setItem('haris-volume', String(nextVol));
+    } catch {}
+    if (nextVol === 0) {
+      setTvMuted(true);
+    } else if (tvMuted) {
+      setTvMuted(false);
+    }
+    tvIframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: 'setVolume', args: [nextVol] }),
+      '*'
+    );
+    showHardwareToast(`🎛 VOLUME: ${nextVol}% (HAPTIC MOTOR)`);
+  };
+  const [roomMenuOpen, setRoomMenuOpen] = useState(false);
+  const [hardwareToast, setHardwareToast] = useState<string | null>(null);
+
+  const showHardwareToast = (msg: string) => {
+    setHardwareToast(msg);
+    window.setTimeout(() => {
+      setHardwareToast((prev) => (prev === msg ? null : prev));
+    }, 2400);
+  };
+
+  const handleTogglePower = () => {
+    setPowerOn((prev) => {
+      const next = !prev;
+      showHardwareToast(next ? '⏻ MACINTOSH POWER ON — CRT WARMING UP' : '⏻ MACINTOSH POWER OFF');
+      return next;
+    });
+  };
+
+  const handleToggleFloppy = () => {
+    setFloppyInserted((prev) => {
+      const next = !prev;
+      showHardwareToast(
+        next ? '💾 FLOPPY MOUNTED: Haris_Works_1.44MB.dsk' : '⏏ FLOPPY EJECTED'
+      );
+      if (next) {
+        setWindows((w) => ({ ...w, work: true }));
+        bringToFront('work');
+      }
+      return next;
+    });
+  };
+
+  const handleNextChannel = () => {
+    setTvMuted(false);
+    setTvPaused(false);
+    setTvChannel((prev) => {
+      const next = (prev + 1) % TV_CHANNELS.length;
+      const ch = TV_CHANNELS[next];
+      showHardwareToast(`📺 ${ch.code} · ${ch.title} (AUDIO ON)`);
+      return next;
+    });
+  };
+
+  const handleToggleTvPlay = () => {
+    setTvPaused((prev) => {
+      const nextPaused = !prev;
+      tvIframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: nextPaused ? 'pauseVideo' : 'playVideo', args: [] }),
+        '*'
+      );
+      showHardwareToast(nextPaused ? '⏸ TV & MUSIC PAUSED' : '▶ TV & MUSIC PLAYING');
+      return nextPaused;
+    });
+  };
+
+  const handleRoomAction = (action: RoomAction) => {
+    if (action.type === 'toggle-power') {
+      handleTogglePower();
+    } else if (action.type === 'toggle-floppy') {
+      handleToggleFloppy();
+    } else if (action.type === 'next-channel') {
+      handleNextChannel();
+    } else if (action.type === 'toggle-tv-play') {
+      handleToggleTvPlay();
+    } else if (action.type === 'toggle-bgm') {
+      setTvMuted((prev) => {
+        const nextMuted = !prev;
+        showHardwareToast(!nextMuted ? '🔊 7.1 ROOM AUDIO: ON (ALL SPEAKERS)' : '🔇 7.1 ROOM AUDIO: MUTED');
+        return nextMuted;
+      });
+    } else if (action.type === 'mouse-click') {
+      showHardwareToast('🖱 MACINTOSH MOUSE CLICK // SYSTEM READY');
+    } else if (action.type === 'enter-os') {
+      setPowerOn(true);
+      setViewMode('os');
+      if (action.windowId) {
+        openWindow(action.windowId);
+      }
+    }
+  };
+
+  const openCaseStudy = (studyId: string) => {
+    const found = caseStudiesData.find((s) => s.id === studyId);
+    if (found) {
+      setSelectedStudy(found);
+      setIsStudyModalOpen(true);
+    }
+  };
+
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    const handleOffline = () => {
+      setIsOffline(true);
+      setViewMode('os');
+      setPowerOn(true);
+      setWindows((prev) => ({ ...prev, games: true }));
+      bringToFront('games');
+      showHardwareToast('📡 OFFLINE — DINO RUNNER LAUNCHED!');
+    };
+    const handleOnline = () => {
+      setIsOffline(false);
+      showHardwareToast('🌐 CONNECTION RESTORED');
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsub = kanyeStrongerPlayer.subscribe((playing) => {
+      setBgmPlaying(playing);
+    });
+    return () => unsub();
+  }, []);
+
+  type WindowState = {
+    sysinfo: boolean;
+    about: boolean;
+    work: boolean;
+    experience: boolean;
+    skills: boolean;
+    contact: boolean;
+    trash: boolean;
+    games: boolean;
+    disclaimer: boolean;
+  };
+
+  // Window State Management (Persisted to localStorage)
+  const [windows, setWindows] = useState<WindowState>(() => {
+    const defaults: WindowState = {
+      sysinfo: true,
+      about: true,
+      work: false,
+      experience: false,
+      skills: false,
+      contact: false,
+      trash: false,
+      games: false,
+      disclaimer: false,
+    };
+    try {
+      const saved = window.localStorage.getItem('haris-os-windows');
+      return saved ? ({ ...defaults, ...JSON.parse(saved) } as WindowState) : defaults;
+    } catch {
+      return defaults;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('haris-os-windows', JSON.stringify(windows));
+    } catch {}
+  }, [windows]);
+
+  const [topZ, setTopZ] = useState(12);
+  const [zIndices, setZIndices] = useState<Record<string, number>>({
+    sysinfo: 11,
+    about: 12,
+    work: 10,
+    experience: 10,
+    skills: 10,
+    contact: 10,
+    trash: 10,
+    games: 13,
+    disclaimer: 14,
+  });
+
+  const bringToFront = (id: string) => {
+    setTopZ((prev) => {
+      const next = prev + 1;
+      setZIndices((z) => ({ ...z, [id]: next }));
+      return next;
+    });
+  };
+
+  const openWindow = (id: string) => {
+    if (id === 'project-modal') {
+      setIsModalOpen(true);
+      return;
+    }
+    retroAudio.windowOpen();
+    setWindows((prev) => ({ ...prev, [id]: true }));
+    bringToFront(id);
+  };
+
+  const closeWindow = (id: string) => {
+    setWindows((prev) => ({ ...prev, [id]: false }));
+  };
+
+  // Contact Form State
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: '',
+  });
+  const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const [formFeedback, setFormFeedback] = useState('');
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem('haris-theme');
+    setDark(stored === 'dark');
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    window.localStorage.setItem('haris-theme', dark ? 'dark' : 'light');
+  }, [dark]);
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    retroAudio.setEnabled(next);
+  };
+
+  const copyEmail = async () => {
+    retroAudio.click();
+    await navigator.clipboard?.writeText('hariskum_ar@zohomail.in');
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2200);
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      setFormStatus('error');
+      setFormFeedback('Please fill out all required fields.');
+      return;
+    }
+
+    setFormStatus('sending');
+    setFormFeedback('');
+
+    try {
+      const templateParams = {
+        name: formData.name,
+        from_name: formData.name,
+        user_name: formData.name,
+        email: formData.email,
+        from_email: formData.email,
+        reply_to: formData.email,
+        user_email: formData.email,
+        subject: formData.subject || 'New Portfolio Inquiry (HarisOS)',
+        project_type: formData.subject || 'General Inquiry',
+        message: formData.message,
+        content: formData.message,
+      };
+
+      await emailjs.send('service_u830gki', 'template_mc4invn', templateParams, {
+        publicKey: 'YL2lgxieH9RZa6qay',
+      });
+
+      setFormStatus('success');
+      setFormFeedback('Message delivered directly to Gmail! Haris will respond shortly.');
+      setFormData({ name: '', email: '', subject: '', message: '' });
+      retroAudio.windowOpen();
+    } catch (err: unknown) {
+      const errorMsg = err && typeof err === 'object' && 'text' in err ? String((err as { text: string }).text) : '';
+      setFormStatus('error');
+      setFormFeedback(errorMsg || 'Failed to dispatch via EmailJS. Please write directly to hariskum_ar@zohomail.in.');
+    }
+  };
+
+  const filteredTools =
+    selectedCategory === 'all' ? toolRegistry : toolRegistry.filter((t) => t.category === selectedCategory);
+
+  return (
+    <div className={`fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden select-none font-mono ${dark ? 'dark' : ''}`}>
+      {/* =====================================================================
+          3D ANTI-DESIGN INTERIOR ROOM + APPLE MACINTOSH (Always visible — System Inside System!)
+          ===================================================================== */}
+      <div className="fixed inset-0 h-full w-full z-20">
+        <MacintoshRoom3D
+          active={true}
+          focusedOnMac={viewMode === 'os'}
+          powerOn={powerOn}
+          floppyInserted={floppyInserted}
+          tvChannel={tvChannel}
+          bgmPlaying={!tvMuted && !tvPaused}
+          crtEnabled={crtEnabled}
+          onAction={handleRoomAction}
+          onCrtBoundsChange={setCrtBounds}
+          tvOverlayRef={tvOverlayRef}
+          activeWindowTitle={
+            windows.work
+              ? '01_Selected_Work.fldr'
+              : windows.about
+              ? '04_About_Haris.txt'
+              : 'HarisOS 7.5 — Portfolio'
+          }
+        />
+
+        {/* Live YouTube TV Overlay (Stays mounted in background even when using Macintosh OS!) */}
+        <div
+          ref={tvOverlayRef}
+          onClick={() => {
+            retroAudio.click();
+            handleToggleTvPlay();
+          }}
+          title="Click TV screen to Pause / Play"
+          style={{
+            left: 0,
+            top: 0,
+            width: '640px',
+            height: '360px',
+            transformOrigin: '0 0',
+            opacity: 0,
+          }}
+          className="pointer-events-none fixed z-10 overflow-hidden bg-black will-change-transform cursor-pointer"
+        >
+          <iframe
+            ref={tvIframeRef}
+            key={`${TV_CHANNELS[tvChannel].videoId}-${tvMuted}`}
+            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=${tvMuted ? 1 : 0}&loop=1&playlist=${TV_CHANNELS[tvChannel].videoId}&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1`}
+            title={TV_CHANNELS[tvChannel].title}
+            allow="autoplay; encrypted-media"
+            className="pointer-events-none absolute -left-[19%] -top-[19%] h-[138%] w-[138%] border-0"
+          />
+          <div className="pointer-events-none absolute bottom-1 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#d8ee57]">
+            {TV_CHANNELS[tvChannel].code} {tvPaused ? '⏸' : tvMuted ? '🔇' : '🔊'}
+          </div>
+        </div>
+
+        {/* Room Mode HUD */}
+        {viewMode === 'room' && (
+          <>
+            {/* Top-Left Studio Brand Badge */}
+            <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-30 flex items-center gap-2">
+              <div className="pointer-events-auto flex items-center gap-2 rounded border-2 border-black bg-white px-2.5 py-1.5 shadow-[4px_4px_0px_#000000]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#d8ee57] border border-black" />
+                <div className="leading-none">
+                  <div className="text-[11px] sm:text-xs font-bold uppercase tracking-tight text-black">
+                    HARIS.ROOM
+                  </div>
+                  <div className="text-[8px] sm:text-[9px] font-semibold text-black/60">
+                    ANTI-DESIGN STUDIO
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Top-Right Reference-Style MENU + CRT View Toggle */}
+            <div className="absolute right-3 top-3 sm:right-5 sm:top-5 z-30 flex items-center gap-1.5">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setRoomMenuOpen((v) => !v);
+              }}
+              className="flex h-9 sm:h-10 items-center gap-2 border-2 border-black bg-white px-3.5 sm:px-4 font-mono text-xs font-bold uppercase tracking-wider text-black shadow-[4px_4px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            >
+              <span>MENU</span>
+            </button>
+
+            {roomMenuOpen && (
+              <div className="absolute right-0 top-11 sm:top-12 z-40 w-52 border-2 border-black bg-white py-1.5 shadow-[5px_5px_0px_#000000]">
+                {[
+                  { label: '01_Selected_Work.fldr', id: 'work' },
+                  { label: '02_Experience.log', id: 'experience' },
+                  { label: '03_Toolkit_Skills.sys', id: 'skills' },
+                  { label: '04_About_Haris.txt', id: 'about' },
+                  { label: '05_Contact_Desk.app', id: 'contact' },
+                  { label: '✦ Discuss Project Brief', id: 'project-modal' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setRoomMenuOpen(false);
+                      handleRoomAction({ type: 'enter-os', windowId: item.id });
+                    }}
+                    className="block w-full px-3.5 py-2 text-left text-[11px] font-bold text-black hover:bg-[#d8ee57] cursor-pointer"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.windowOpen();
+              setRoomMenuOpen(false);
+              handleRoomAction({ type: 'enter-os' });
+            }}
+            title="Enter Macintosh CRT Screen"
+            className="flex h-9 w-10 sm:h-10 sm:w-11 items-center justify-center border-2 border-black bg-[#e03a3e] text-white shadow-[4px_4px_0px_#000000] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
+          >
+            <Tv size={17} strokeWidth={2.5} />
+          </button>
+        </div>
+
+        {/* Bottom Hardware Controls & Mobile/Tablet/Desktop Quick Dock (Single-Row Responsive) */}
+        <div className="pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 z-30 flex w-fit max-w-[96vw] -translate-x-1/2 items-center justify-center">
+          <div className="pointer-events-auto flex flex-nowrap items-center gap-1 sm:gap-1.5 rounded-full border-2 border-black bg-white/95 px-2.5 sm:px-3.5 py-1.5 shadow-[4px_4px_0px_#000000] backdrop-blur-md overflow-x-auto max-w-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowOpen();
+                handleRoomAction({ type: 'enter-os' });
+              }}
+              className="flex shrink-0 items-center gap-1 rounded-full border border-black bg-[#d8ee57] px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-bold text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
+            >
+              <Tv size={12} />
+              <span className="sm:hidden">Mac OS</span>
+              <span className="hidden sm:inline">Enter Macintosh</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowOpen();
+                handleToggleFloppy();
+              }}
+              className={`flex shrink-0 items-center gap-1 rounded-full border border-black px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold cursor-pointer whitespace-nowrap ${
+                floppyInserted
+                  ? 'bg-black text-[#d8ee57]'
+                  : 'bg-[#f4f4f0] text-black hover:bg-black hover:text-white'
+              }`}
+            >
+              <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                handleTogglePower();
+              }}
+              className={`flex shrink-0 items-center gap-1 rounded-full border border-black px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold cursor-pointer whitespace-nowrap ${
+                powerOn
+                  ? 'bg-[#39e658] text-black'
+                  : 'bg-[#e03a3e] text-white'
+              }`}
+            >
+              <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                handleNextChannel();
+              }}
+              title="Switch TV Channel & Unmute"
+              className="flex shrink-0 items-center gap-1 rounded-full border border-black bg-[#f4f4f0] px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
+            >
+              <span>📺 {TV_CHANNELS[tvChannel].code}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setTvMuted((m) => !m);
+                showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+              }}
+              title="Toggle 7.1 Music Audio"
+              className={`flex shrink-0 items-center gap-1 rounded-full border border-black px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold cursor-pointer whitespace-nowrap ${
+                !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-[#f4f4f0] text-black hover:bg-black hover:text-white'
+              }`}
+            >
+              <span>{tvMuted ? '🔇 7.1 OFF' : '🔊 7.1 ON'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowOpen();
+                setIsModalOpen(true);
+              }}
+              title="Open Haris AI Studio Agent"
+              className="flex shrink-0 items-center gap-1 rounded-full border border-black bg-black px-2.5 py-1 text-[10px] sm:text-xs font-bold text-[#d8ee57] hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles size={11} />
+              <span>AI Agent</span>
+            </button>
+
+            <VolumeKnob value={volume} onChange={handleVolumeChange} compact />
+          </div>
+        </div>
+          </>
+        )}
+      </div>
+
+      {/* Pop-up AI Studio Agent / Project Discussion Modal (Room Mode only — inside CRT when OS is focused) */}
+      {viewMode === 'room' && (
+        <ProjectDiscussionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      )}
+
+      {/* Hardware Feedback Toast (Visible in both Room & OS modes) */}
+      <AnimatePresence>
+        {hardwareToast && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            className="pointer-events-none fixed left-1/2 top-14 sm:top-16 z-50 -translate-x-1/2 rounded border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[4px_4px_0px_#000000] whitespace-nowrap"
+          >
+            {hardwareToast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* =====================================================================
+          SYSTEM-INSIDE-SYSTEM: LIVE HARISOS INSIDE THE 3D MACINTOSH CRT SCREEN
+          ===================================================================== */}
+      {viewMode === 'os' && (
+        <>
+          {/* Floating Step-Back & Hardware Strip (Positioned at bottom-right so it never overlaps the top bezel) */}
+          <div className="fixed right-3 bottom-3 sm:right-5 sm:bottom-4 z-40 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowClose();
+                setViewMode('room');
+              }}
+              className="flex items-center gap-1.5 rounded border-2 border-black bg-[#d8ee57] px-3 py-1.5 font-mono text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            >
+              <span>↩ Step Back to Room</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowOpen();
+                handleToggleFloppy();
+              }}
+              className="hidden sm:flex items-center gap-1 rounded border-2 border-black bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            >
+              <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setTvMuted((m) => !m);
+                showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+              }}
+              className={`hidden sm:flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
+                !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-black hover:text-white'
+              }`}
+            >
+              <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setTvMuted((m) => !m);
+                showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+              }}
+              className={`hidden sm:flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
+                !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-black hover:text-white'
+              }`}
+            >
+              <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
+            </button>
+            <div className="hidden sm:flex items-center">
+              <VolumeKnob value={volume} onChange={handleVolumeChange} compact />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                handleTogglePower();
+              }}
+              className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
+                powerOn ? 'bg-[#39e658] text-black' : 'bg-[#e03a3e] text-white'
+              }`}
+            >
+              <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            style={
+              crtBounds && typeof window !== 'undefined' && window.innerWidth >= 640
+                ? {
+                    left: `${crtBounds.left}px`,
+                    top: `${crtBounds.top}px`,
+                    width: `${crtBounds.width}px`,
+                    height: `${crtBounds.height}px`,
+                  }
+                : undefined
+            }
+            className={
+              crtBounds && typeof window !== 'undefined' && window.innerWidth >= 640
+                ? 'fixed z-30 overflow-hidden rounded-[4px] bg-black'
+                : 'fixed inset-x-2 top-14 bottom-2 z-30 overflow-hidden rounded-md border-4 border-[#36383b] bg-black shadow-[0_12px_36px_rgba(0,0,0,0.65)]'
+            }
+          >
+            <motion.div
+              animate={
+                powerOn
+                  ? { scaleY: 1, scaleX: 1, opacity: 1, filter: 'brightness(1)' }
+                  : { scaleY: 0.008, scaleX: 0.12, opacity: 0, filter: 'brightness(2.5)' }
+              }
+              transition={{ duration: powerOn ? 0.35 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="relative h-full w-full overflow-hidden origin-center"
+            >
+              {/* Retro Macintosh Top Menu Bar - INSIDE CRT SCREEN */}
+              <MacMenuBar
+                onOpenWindow={openWindow}
+                crtEnabled={crtEnabled}
+                onToggleCrt={() => setCrtEnabled(!crtEnabled)}
+                soundEnabled={soundEnabled}
+                onToggleSound={toggleSound}
+                dark={dark}
+                onToggleTheme={() => setDark(!dark)}
+                lowLatency={lowLatency}
+                onToggleLowLatency={() => setLowLatency(!lowLatency)}
+                eightBit={eightBit}
+                onToggleEightBit={() => setEightBit(!eightBit)}
+                bgmPlaying={bgmPlaying}
+                onToggleBgm={() => kanyeStrongerPlayer.toggle()}
+                onEnterRoom={() => setViewMode('room')}
+              />
+
+              {/* CRT Scanline & Vignette Effect */}
+              <CrtOverlay enabled={crtEnabled} />
+
+              {/* Pop-up Conversation & Project Discussion Modal - INSIDE CRT SCREEN */}
+              <ProjectDiscussionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+
+              {/* Case Study Detailed View Modal */}
+              <CaseStudyModal
+                study={selectedStudy}
+                isOpen={isStudyModalOpen}
+                onClose={() => setIsStudyModalOpen(false)}
+                onOpenInquire={() => {
+                  setIsStudyModalOpen(false);
+                  setIsModalOpen(true);
+                }}
+              />
+
+              {/* Desktop Workspace Canvas (Clean Macintosh Dotted Background — No GIF inside Mac) */}
+              <div className="relative h-full w-full overflow-hidden">
+                <main className="mac-desktop-bg relative h-full w-full overflow-hidden pt-8 sm:pt-9 pb-2 sm:pb-4 px-2 sm:px-4">
+                  <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
+                    <div className="mac-dotted-overlay absolute inset-0 w-full h-full opacity-75" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85" />
+                  </div>
+
+        {/* Desktop Icons Array (Evenly spaced grid across every viewport) */}
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 grid-flow-row gap-x-3 gap-y-2.5 sm:gap-x-4 sm:gap-y-3 w-fit select-none">
+          <DesktopIcon
+            id="work"
+            title="01_Work.fldr"
+            icon="folder"
+            onClick={() => openWindow('work')}
+            isSelected={windows.work}
+          />
+          <DesktopIcon
+            id="experience"
+            title="02_Exp.log"
+            icon="terminal"
+            onClick={() => openWindow('experience')}
+            isSelected={windows.experience}
+          />
+          <DesktopIcon
+            id="skills"
+            title="03_Skills.sys"
+            icon="document"
+            onClick={() => openWindow('skills')}
+            isSelected={windows.skills}
+          />
+          <DesktopIcon
+            id="about"
+            title="04_About.txt"
+            icon="document"
+            onClick={() => openWindow('about')}
+            isSelected={windows.about}
+          />
+          <DesktopIcon
+            id="contact"
+            title="05_Mail.app"
+            icon="mail"
+            onClick={() => openWindow('contact')}
+            isSelected={windows.contact}
+          />
+          <DesktopIcon
+            id="brief"
+            title="Brief.app"
+            icon="sparkles"
+            onClick={() => openWindow('project-modal')}
+            isSelected={isModalOpen}
+          />
+          <DesktopIcon
+            id="trash"
+            title="Trash"
+            icon="trash"
+            onClick={() => openWindow('trash')}
+            isSelected={windows.trash}
+          />
+          <DesktopIcon
+            id="games"
+            title="Games.app"
+            icon="games"
+            onClick={() => openWindow('games')}
+            isSelected={windows.games}
+          />
+          <DesktopIcon
+            id="disclaimer"
+            title="Disclaimer.fldr"
+            icon="folder"
+            onClick={() => openWindow('disclaimer')}
+            isSelected={windows.disclaimer}
+          />
+        </div>
+
+        {/* =========================================================================
+            WINDOW: System Info Widget (Top Right)
+            ========================================================================= */}
+        <MacWindow
+          id="sysinfo"
+          title="YourOS 7.5.3 — Macintosh Environment"
+          isOpen={windows.sysinfo}
+          onClose={() => closeWindow('sysinfo')}
+          zIndex={zIndices.sysinfo}
+          onFocus={() => bringToFront('sysinfo')}
+          defaultPos={{ x: 740, y: 55 }}
+          defaultSize={{ width: 360, height: 350 }}
+        >
+          <div className="space-y-3 font-mono text-xs text-[#111111]">
+            <div className="flex items-center gap-3 border-b-2 border-black pb-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border-2 border-black bg-black text-[#d8ee57] shadow-[2px_2px_0px_#000]">
+                <HardDrive size={20} />
+              </div>
+              <div className="leading-tight">
+                <h3 className="font-bold text-black text-sm uppercase">YourOS 7.5.3</h3>
+                <p className="text-[10px] text-black/75 font-semibold">Macintosh System Software · 16MHz</p>
+              </div>
+            </div>
+
+            <div className="rounded border-2 border-black bg-[#f4f4f4] p-2.5 text-[11px] leading-relaxed shadow-[2px_2px_0px_#000]">
+              <p className="font-bold text-black">Welcome to Haris Kumaar's Studio.</p>
+              <p className="mt-1 text-black/85 font-medium">
+                AI-Integrated UX &amp; Product Designer based in Erode, TN, India.
+              </p>
+            </div>
+
+            {/* System Memory & Hardware Stats */}
+            <div className="space-y-1.5 border-t border-black/25 pt-2 text-[11px]">
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-black/70">Built-in Memory:</span>
+                <span className="font-bold text-black">Memory: 128 MB RAM</span>
+              </div>
+              <div className="w-full bg-[#e0e0e0] border border-black h-3 rounded-xs overflow-hidden">
+                <div className="bg-black h-full w-[38%]" title="In Use: 48 MB" />
+              </div>
+              <div className="flex justify-between text-[10px] text-black/70 font-semibold">
+                <span>In Use: 48 MB</span>
+                <span>Free: 80 MB</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 pt-1.5 text-[10px]">
+                <div className="border border-black bg-white p-1.5 rounded-xs">
+                  <span className="text-black/60 block">Processor:</span>
+                  <span className="font-bold text-black">Motorola 68040</span>
+                </div>
+                <div className="border border-black bg-white p-1.5 rounded-xs">
+                  <span className="text-black/60 block">Location:</span>
+                  <span className="font-bold text-black">Erode, TN (638004)</span>
+                </div>
+                <div className="border border-black bg-white p-1.5 rounded-xs">
+                  <span className="text-black/60 block">Screen Mode:</span>
+                  <span className="font-bold text-black">8-Bit Pixel Dither</span>
+                </div>
+                <div className="border border-black bg-white p-1.5 rounded-xs">
+                  <span className="text-black/60 block">Status:</span>
+                  <span className="font-bold text-emerald-700">● Online &amp; Ready</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW 1: 01_Selected_Work.fldr
+            ========================================================================= */}
+        <MacWindow
+          id="work"
+          title="01_Selected_Work.fldr — 5 items"
+          isOpen={windows.work}
+          onClose={() => closeWindow('work')}
+          zIndex={zIndices.work}
+          onFocus={() => bringToFront('work')}
+          defaultPos={{ x: 90, y: 50 }}
+          defaultSize={{ width: 920, height: 630 }}
+        >
+          <div className="space-y-6 text-[#111111]">
+            <div className="border-b-2 border-black pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-mono text-xl font-bold uppercase tracking-tight text-black">Selected Projects &amp; Studies</h2>
+                  <p className="font-mono text-xs font-medium text-[#222222]">
+                    Useful systems, beautifully considered. Click "Case Study" on any card for dedicated research &amp; live UI details.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openWindow('project-modal')}
+                  className="mac-button flex items-center gap-1.5 rounded border border-black bg-[#d8ee57] px-3 py-1.5 font-mono text-xs font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+                >
+                  <Sparkles size={13} /> Discuss a Project
+                </button>
+              </div>
+            </div>
+
+            {/* Projects Grid with robust dimensions & spacious placement */}
+            <div className="grid gap-5 md:grid-cols-2">
+              {projects.map((project) => (
+                <motion.div
+                  key={project.id}
+                  whileHover={{ y: -3, scale: 1.01 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                  className="flex flex-col justify-between rounded border-2 border-black bg-white p-4 sm:p-5 shadow-[4px_4px_0px_#000000]"
+                >
+                  <div>
+                    {/* Impeccably aligned header preventing any isolated text wraps */}
+                    <div className="border-b-2 border-black/20 pb-2.5">
+                      <div className="flex flex-col items-start gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-block rounded bg-black px-2 py-0.5 font-mono text-[10px] font-bold text-[#d8ee57] shrink-0">
+                            {project.index}
+                          </span>
+                          <span className="inline-block rounded border border-black bg-[#f0f0f0] px-2 py-0.5 font-mono text-[10px] font-bold text-black">
+                            {project.eyebrow}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] font-bold text-black/75">
+                          {project.meta}
+                        </span>
+                      </div>
+                    </div>
+
+                    <h3 className="mt-3.5 font-mono text-base font-bold text-black leading-snug">{project.title}</h3>
+                    <p className="mt-2 font-mono text-xs font-medium leading-relaxed text-[#222222]">{project.description}</p>
+
+                    {/* Quick Direct Links if present (e.g. Vamvora live & Notion research) */}
+                    {(project.liveUrl || project.userResearchUrl) && (
+                      <div className="mt-3 flex flex-wrap gap-2 pt-2 border-t border-dashed border-black/20">
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-black underline hover:text-emerald-700"
+                          >
+                            <Globe size={11} /> Live Website <ExternalLink size={9} />
+                          </a>
+                        )}
+                        {project.userResearchUrl && (
+                          <a
+                            href={project.userResearchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-black underline hover:text-blue-700"
+                          >
+                            <FileText size={11} /> Notion Research <ExternalLink size={9} />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-5 pt-3 border-t border-black/20 flex flex-col items-start gap-3">
+                    <div className="flex flex-wrap gap-1.5 items-center w-full">
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded border border-black/40 bg-[#f4f4f4] px-2 py-0.5 font-mono text-[10px] font-semibold text-black whitespace-nowrap"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => openCaseStudy(project.id)}
+                        className="mac-button inline-flex items-center gap-1 rounded border border-black bg-[#d8ee57] px-2.5 py-1 font-mono text-[10px] font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+                      >
+                        <BookOpen size={11} /> Case Study <ArrowUpRight size={10} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openWindow('project-modal')}
+                        className="mac-button inline-flex items-center gap-1 rounded border border-black bg-[#ececec] px-2.5 py-1 font-mono text-[10px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+                      >
+                        Inquire <ArrowUpRight size={10} />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW 2: 02_Experience.log
+            ========================================================================= */}
+        <MacWindow
+          id="experience"
+          title="02_Experience.log — Terminal History"
+          isOpen={windows.experience}
+          onClose={() => closeWindow('experience')}
+          zIndex={zIndices.experience}
+          onFocus={() => bringToFront('experience')}
+          defaultPos={{ x: 180, y: 90 }}
+          defaultSize={{ width: 720, height: 500 }}
+        >
+          <div className="space-y-6 text-[#111111]">
+            <div className="border-b-2 border-black pb-3">
+              <span className="inline-block rounded border border-black bg-black px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#d8ee57]">
+                LOG: SYSTEM_EXPERIENCE
+              </span>
+              <h2 className="mt-2 font-mono text-xl font-bold uppercase tracking-tight text-black">Different Rooms. Same Question.</h2>
+              <p className="font-mono text-xs font-medium text-[#222222]">
+                How do we make complex interfaces easier to understand, faster to navigate, and worth returning to?
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {experience.map((item) => (
+                <motion.div
+                  key={item.mark}
+                  whileHover={{ x: 4 }}
+                  transition={{ type: 'spring', stiffness: 350, damping: 20 }}
+                  className="rounded border-2 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/25 pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-black px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                        {item.mark}
+                      </span>
+                      <h3 className="font-mono text-sm font-bold text-black">{item.role}</h3>
+                      <span className="font-mono text-xs font-bold text-black/75">/ {item.company}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="rounded border border-black bg-[#f4f4f4] px-2.5 py-0.5 font-mono text-[10px] font-bold text-black">
+                        {item.period}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="mt-3 font-mono text-xs font-medium leading-relaxed text-[#1a1a1a]">{item.detail}</p>
+
+                  <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-black/80">
+                    <MapPin size={12} />
+                    <span>{item.place}</span>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW 3: 03_Skills.sys
+            ========================================================================= */}
+        <MacWindow
+          id="skills"
+          title="03_Skills &amp; Toolkit.sys — System Capabilities"
+          isOpen={windows.skills}
+          onClose={() => closeWindow('skills')}
+          zIndex={zIndices.skills}
+          onFocus={() => bringToFront('skills')}
+          defaultPos={{ x: 230, y: 120 }}
+          defaultSize={{ width: 750, height: 530 }}
+        >
+          <div className="space-y-6 text-[#111111]">
+            <div className="border-b-2 border-black pb-3">
+              <h2 className="font-mono text-xl font-bold uppercase tracking-tight text-black">Toolkit &amp; Core Capabilities</h2>
+              <p className="font-mono text-xs font-medium text-[#222222]">
+                Working at the intersection of human behaviour, emerging AI technologies, and interaction rhythm.
+              </p>
+            </div>
+
+            {/* Core Capabilities */}
+            <div>
+              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-black mb-3">
+                Core Philosophies
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {capabilities.map((cap) => (
+                  <div
+                    key={cap.number}
+                    className="rounded border-2 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]"
+                  >
+                    <span className="font-mono text-xs font-bold text-emerald-800">{cap.number}</span>
+                    <h4 className="mt-1 font-mono text-sm font-bold text-black">{cap.title}</h4>
+                    <p className="mt-1.5 font-mono text-xs font-medium leading-relaxed text-[#222222]">{cap.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Filterable Tool Registry */}
+            <div className="pt-3 border-t border-black/20">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-black">
+                  Software Stack &amp; Workflow Tools
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'design', 'ai', 'research'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        retroAudio.click();
+                        setSelectedCategory(cat);
+                      }}
+                      className={`mac-button rounded border-2 border-black px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer ${
+                        selectedCategory === cat ? 'bg-black text-white' : 'bg-[#f0f0f0] text-black hover:bg-black/10'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {filteredTools.map((tool) => (
+                  <div
+                    key={tool.name}
+                    className="flex items-center gap-2 rounded border-2 border-black bg-white p-2.5 text-xs shadow-[2px_2px_0px_#000000]"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-[#d8ee57] border border-black" />
+                    <span className="font-mono font-bold text-black truncate">{tool.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW 4: 04_About.txt
+            ========================================================================= */}
+        <MacWindow
+          id="about"
+          title="04_About.txt — TextEdit"
+          isOpen={windows.about}
+          onClose={() => closeWindow('about')}
+          zIndex={zIndices.about}
+          onFocus={() => bringToFront('about')}
+          defaultPos={{ x: 120, y: 65 }}
+          defaultSize={{ width: 680, height: 530 }}
+        >
+          <div className="space-y-6 text-[#111111]">
+            <div className="border-b-2 border-black pb-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-black">
+                <FileCode size={14} />
+                <span>TextEdit Document · UTF-8 Plain Text</span>
+              </div>
+              <h2 className="mt-2 font-mono text-2xl font-bold leading-tight text-black">
+                "I like the part where <span className="underline decoration-[#e97857] decoration-2">it clicks.</span>"
+              </h2>
+              <p className="mt-2 font-mono text-xs font-medium leading-relaxed text-[#1a1a1a]">
+                The moment a product stops asking to be understood and starts making sense. That is the bit I am always chasing — through research, prototypes, odd sketches, and healthy curiosity.
+              </p>
+            </div>
+
+            {/* Current Position & Background */}
+            <div className="grid gap-4 rounded border-2 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] sm:grid-cols-2">
+              <div className="space-y-2.5 text-xs">
+                <div>
+                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">NOW</span>
+                  <span className="font-bold text-black">Freelance product design &amp; UX</span>
+                </div>
+                <div>
+                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">BEFORE</span>
+                  <span className="font-semibold text-black">Simpliaxis · Kanavulabs</span>
+                </div>
+                <div>
+                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">BASE</span>
+                  <span className="font-semibold text-black">Erode — 638004, Tamil Nadu, India</span>
+                </div>
+                <div>
+                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">CALL</span>
+                  <a href="tel:+919360430764" className="font-bold underline text-black hover:text-[#e97857]">
+                    +91 9360430764
+                  </a>
+                </div>
+              </div>
+
+              <div className="border-t border-black/25 pt-3 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0 text-xs space-y-3">
+                <div>
+                  <span className="font-bold uppercase tracking-wider text-[11px] text-black block">Education</span>
+                  <p className="font-bold text-black mt-0.5">Sri Shakthi Institute of Engineering &amp; Technology</p>
+                  <p className="text-black/80 font-medium text-[11px]">B.E. Mechanical Engineering · 2017 — 2022</p>
+                  <p className="font-bold text-black mt-2">Teachnook · IIT Bhubaneswar Regime</p>
+                  <p className="text-black/80 font-medium text-[11px]">UI/UX, Graphic &amp; Motion Design · 2023</p>
+                </div>
+                <div>
+                  <span className="font-bold uppercase tracking-wider text-[11px] text-black block">Languages</span>
+                  <p className="text-sm font-bold text-black">English / Tamil</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick action buttons */}
+            <div className="flex flex-wrap gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => openWindow('contact')}
+                className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-black px-4 py-2 text-xs font-bold text-white hover:bg-[#222222] cursor-pointer"
+              >
+                <Mail size={13} /> Open Contact Desk
+              </button>
+              <button
+                type="button"
+                onClick={() => openWindow('project-modal')}
+                className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-[#d8ee57] px-4 py-2 text-xs font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+              >
+                <Sparkles size={13} /> Open Project Discussion
+              </button>
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW 5: 05_Contact_Desk.app (Vintage Macintosh Mail Dispatcher)
+            ========================================================================= */}
+        <MacWindow
+          id="contact"
+          title="05_Mail_Dispatch.app — Macintosh System 7.5 Mail Gateway"
+          isOpen={windows.contact}
+          onClose={() => closeWindow('contact')}
+          zIndex={zIndices.contact}
+          onFocus={() => bringToFront('contact')}
+          defaultPos={{ x: 180, y: 70 }}
+          defaultSize={{ width: 840, height: 620 }}
+        >
+          <div className="space-y-4 text-[#111111] font-mono">
+            {/* Vintage Macintosh Mail App Top Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#ececec] p-2 text-xs rounded-sm">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => retroAudio.click()}
+                  className="mac-button flex items-center gap-1 rounded border border-black bg-white px-2.5 py-1 text-[11px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+                >
+                  <Mail size={12} /> New Message
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.click();
+                    openWindow('about');
+                  }}
+                  className="mac-button flex items-center gap-1 rounded border border-black bg-white px-2.5 py-1 text-[11px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+                >
+                  <MapPin size={12} /> Haris vCard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.click();
+                    openWindow('project-modal');
+                  }}
+                  className="mac-button flex items-center gap-1 rounded border border-black bg-[#d8ee57] px-2.5 py-1 text-[11px] font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+                >
+                  <Sparkles size={12} /> Full Project Brief
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 text-[10px] font-bold text-black/70">
+                <span className="inline-block h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+                <span>SMTP PORT 587 · ONLINE</span>
+              </div>
+            </div>
+
+            {/* Macintosh Envelope Header with Vintage Airmail Postal Stamp */}
+            <div className="relative rounded border-2 border-black bg-white p-4 shadow-[3px_3px_0px_#000000]">
+              {/* Retro Airmail Postage Stamp */}
+              <div className="absolute right-3 top-3 hidden rounded border-2 border-dashed border-black/60 bg-[#fbfbf8] p-2 text-center text-[9px] font-bold leading-tight text-black/80 sm:block">
+                <div className="tracking-widest uppercase text-[8px] text-[#e97857]">PAR AVION // 1993</div>
+                <div className="mt-0.5 border-t border-black/40 pt-0.5">ERODE · INDIA</div>
+                <div className="text-[8px] text-black/50">AIR DISPATCH</div>
+              </div>
+
+              {/* Envelope Routing Details */}
+              <div className="space-y-2 pr-0 sm:pr-32 text-xs">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="w-16 font-bold uppercase tracking-wider text-[10px] text-black/60">TO:</span>
+                  <span className="font-bold text-black">Haris Kumaar</span>
+                  <span className="rounded border border-black bg-black px-1.5 py-0.5 text-[10px] font-bold text-[#d8ee57]">
+                    hariskumaar.9@gmail.com
+                  </span>
+                  <span className="rounded border border-black/40 bg-[#f0f0f0] px-1.5 py-0.5 text-[9px] font-bold text-black/70">
+                    [PRIMARY TARGET]
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="w-16 font-bold uppercase tracking-wider text-[10px] text-black/60">CHANNELS:</span>
+                  <a
+                    href="mailto:hariskum_ar@zohomail.in"
+                    className="font-bold underline text-black hover:text-[#e97857]"
+                  >
+                    hariskum_ar@zohomail.in
+                  </a>
+                  <span className="text-black/40">·</span>
+                  <a
+                    href="tel:+919360430764"
+                    className="font-bold underline text-black hover:text-[#e97857]"
+                  >
+                    +91 9360430764
+                  </a>
+                  <span className="text-black/40">·</span>
+                  <span className="text-black/75">Erode, TN, India</span>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={copyEmail}
+                    className="mac-button inline-flex items-center gap-1 rounded border border-black bg-[#f0f0f0] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+                  >
+                    {copied ? <Check size={11} /> : <Copy size={11} />}
+                    <span>{copied ? 'Copied to Clipboard!' : 'Copy Direct Email'}</span>
+                  </button>
+                  <a
+                    href="tel:+919360430764"
+                    className="mac-button inline-flex items-center gap-1 rounded border border-black bg-[#f0f0f0] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-black hover:text-white"
+                  >
+                    <Phone size={11} /> Call +91 9360430764
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive Transmission Form */}
+            <form onSubmit={handleContactSubmit} className="space-y-3.5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact-name" className="block font-mono text-[11px] font-bold uppercase text-black mb-1">
+                    FROM: (Your Name / Entity) *
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g. Maya Lin / Product Lead"
+                    className="w-full rounded border-2 border-black bg-white px-3 py-2 font-mono text-xs text-black font-medium placeholder:text-neutral-400 focus:border-black focus:outline-none focus:ring-2 focus:ring-black shadow-[2px_2px_0px_#000000]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-email" className="block font-mono text-[11px] font-bold uppercase text-black mb-1">
+                    REPLY-TO: (Your Email Address) *
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="e.g. maya@studio.design"
+                    className="w-full rounded border-2 border-black bg-white px-3 py-2 font-mono text-xs text-black font-medium placeholder:text-neutral-400 focus:border-black focus:outline-none focus:ring-2 focus:ring-black shadow-[2px_2px_0px_#000000]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="contact-subject" className="block font-mono text-[11px] font-bold uppercase text-black">
+                    SUBJECT: (Project Thread / Scope)
+                  </label>
+                  <span className="font-mono text-[10px] text-black/60 hidden sm:inline">Click tag to append:</span>
+                </div>
+
+                {/* Quick Subject Tags */}
+                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                  {[
+                    'AI-Integrated UX',
+                    'Product Redesign',
+                    'Design Systems',
+                    'Design Consultation',
+                  ].map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        retroAudio.click();
+                        setFormData((prev) => ({
+                          ...prev,
+                          subject: prev.subject ? `${prev.subject} · ${tag}` : tag,
+                        }));
+                      }}
+                      className="mac-button rounded border border-black bg-[#f0f0f0] px-2 py-0.5 font-mono text-[10px] font-semibold text-black hover:bg-black hover:text-white cursor-pointer"
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  id="contact-subject"
+                  type="text"
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  placeholder="e.g. AI-Integrated SaaS Platform UX Redesign"
+                  className="w-full rounded border-2 border-black bg-white px-3 py-2 font-mono text-xs text-black font-medium placeholder:text-neutral-400 focus:border-black focus:outline-none focus:ring-2 focus:ring-black shadow-[2px_2px_0px_#000000]"
+                />
+              </div>
+
+              {/* Message Memo Pad */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="contact-message" className="block font-mono text-[11px] font-bold uppercase text-black">
+                    MEMORANDUM / MESSAGE BODY *
+                  </label>
+                  <span className="font-mono text-[10px] font-semibold text-black/60">
+                    {formData.message.length} characters
+                  </span>
+                </div>
+                <textarea
+                  id="contact-message"
+                  required
+                  rows={5}
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  placeholder="Type your transmission here. Share project objectives, timelines, team context, or questions..."
+                  className="w-full rounded border-2 border-black bg-[#ffffff] p-3 font-mono text-xs text-black font-medium leading-relaxed placeholder:text-neutral-400 focus:border-black focus:outline-none focus:ring-2 focus:ring-black shadow-[2px_2px_0px_#000000]"
+                />
+              </div>
+
+              {formFeedback && (
+                <div
+                  className={`flex items-start gap-2.5 rounded border-2 border-black p-3 text-xs font-mono font-medium ${
+                    formStatus === 'success' ? 'bg-[#d8ee57] text-black shadow-[3px_3px_0px_#000000]' : 'bg-[#ffc8c8] text-black shadow-[3px_3px_0px_#000000]'
+                  }`}
+                >
+                  {formStatus === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+                  <span>{formFeedback}</span>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2 text-[10px] font-semibold text-black/75">
+                  <Sparkles size={12} className="text-black" />
+                  <span>Verified EmailJS Dispatch direct to Haris's Gmail</span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={formStatus === 'sending'}
+                  className="mac-button flex items-center justify-center gap-2 rounded border-2 border-black bg-black px-6 py-2.5 font-mono text-xs font-bold text-white hover:bg-[#222222] disabled:opacity-50 cursor-pointer shadow-[3px_3px_0px_#000000]"
+                >
+                  {formStatus === 'sending' ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" /> Transmitting to Gmail...
+                    </>
+                  ) : formStatus === 'success' ? (
+                    <>
+                      <Check size={14} /> Transmission Delivered!
+                    </>
+                  ) : (
+                    <>
+                      <Send size={14} /> DISPATCH MESSAGE (↵ Return)
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {/* Vintage Macintosh Footer Status */}
+            <div className="flex flex-wrap items-center justify-between border-t-2 border-black/20 pt-2.5 text-[10px] font-bold text-black/60">
+              <span>Encoding: MacRoman / UTF-8</span>
+              <span>Encryption: TLS 1.3 · Verified Service ID service_u830gki</span>
+              <span>Host: HarisOS System 7.5</span>
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW 6: Trash (Easter Egg)
+            ========================================================================= */}
+        <MacWindow
+          id="trash"
+          title="Trash — 3 discarded drafts"
+          isOpen={windows.trash}
+          onClose={() => closeWindow('trash')}
+          zIndex={zIndices.trash}
+          onFocus={() => bringToFront('trash')}
+          defaultPos={{ x: 200, y: 150 }}
+          defaultSize={{ width: 480, height: 320 }}
+        >
+          <div className="space-y-4">
+            <div className="border-b border-black/20 pb-2">
+              <h3 className="font-mono text-sm font-bold">Trash Directory (System Waste)</h3>
+              <p className="font-mono text-xs text-black/60">Items discarded during the creative design journey.</p>
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center gap-2 rounded border border-black/30 bg-white p-2">
+                <Trash2 size={14} className="text-black/50" />
+                <span>Over-complicated_3D_Hero_Concept_v3.fig</span>
+              </div>
+              <div className="flex items-center gap-2 rounded border border-black/30 bg-white p-2">
+                <Trash2 size={14} className="text-black/50" />
+                <span>Unusable_Cryptic_Interface_v1.proto</span>
+              </div>
+              <div className="flex items-center gap-2 rounded border border-black/30 bg-white p-2">
+                <Trash2 size={14} className="text-black/50" />
+                <span>Endless_Critique_Coffee_Cup_empty.png</span>
+              </div>
+            </div>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  retroAudio.click();
+                  closeWindow('trash');
+                }}
+                className="mac-button rounded border border-black bg-white px-3 py-1 font-mono text-xs font-bold hover:bg-black hover:text-white cursor-pointer"
+              >
+                Empty Trash &amp; Close
+              </button>
+            </div>
+          </div>
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW: Games.app (Chrome Dino Runner & Snakes & Ladders)
+            ========================================================================= */}
+        <MacWindow
+          id="games"
+          title="Games.app — Dino & Snakes Arcade"
+          isOpen={windows.games}
+          onClose={() => closeWindow('games')}
+          zIndex={zIndices.games}
+          onFocus={() => bringToFront('games')}
+          defaultPos={{ x: 160, y: 55 }}
+          defaultSize={{ width: 580, height: 540 }}
+        >
+          <RetroGamesArcade isOffline={isOffline} />
+        </MacWindow>
+
+        {/* =========================================================================
+            WINDOW: Disclaimer.fldr (Parody & YouTube Fair-Use Notice)
+            ========================================================================= */}
+        <MacWindow
+          id="disclaimer"
+          title="Disclaimer.fldr — Parody & Fair-Use Notice"
+          isOpen={windows.disclaimer}
+          onClose={() => closeWindow('disclaimer')}
+          zIndex={zIndices.disclaimer}
+          onFocus={() => bringToFront('disclaimer')}
+          defaultPos={{ x: 140, y: 60 }}
+          defaultSize={{ width: 560, height: 430 }}
+        >
+          <div className="space-y-4 font-mono text-xs text-[#111111]">
+            <div className="rounded border-2 border-black bg-[#e03a3e] p-3 text-white shadow-[3px_3px_0px_#000]">
+              <h2 className="text-sm font-bold uppercase tracking-wider">
+                Parody &amp; Fair-Use Disclaimer Notice
+              </h2>
+              <p className="mt-1 text-[11px] font-medium text-white/90">
+                100% Creative Portfolio Tribute · Non-Commercial Parody · Zero Piracy
+              </p>
+            </div>
+
+            <div className="rounded border-2 border-black bg-[#d8ee57] p-3.5 shadow-[3px_3px_0px_#000]">
+              <h3 className="font-bold uppercase text-black">1. &quot;Haris-Tosh 7.5&quot; Hardware &amp; OS Parody</h3>
+              <p className="mt-1 leading-relaxed text-black/85">
+                This 3D retro workstation and desktop interface is an original creative parody inspired by vintage
+                personal computers. It is <strong>not</strong> an official Apple Inc. product and is not affiliated with,
+                endorsed by, or sponsored by Apple Inc.
+              </p>
+            </div>
+
+            <div className="rounded border-2 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000]">
+              <h3 className="font-bold uppercase text-black">2. YouTube TV Streams (Fair Use &amp; Official Embeds)</h3>
+              <p className="mt-1 leading-relaxed text-black/80">
+                All videos played on the room&apos;s wall-mounted TV stream directly through the official{' '}
+                <strong>YouTube Embed Player</strong>. No video or audio files are downloaded, re-hosted, or
+                monetized. All rights belong to their respective creators and copyright holders.
+              </p>
+            </div>
+
+            <div className="rounded border-2 border-black bg-[#f4f4f0] p-3 text-[11px] font-semibold text-black/75">
+              Please no copyright strikes — we&apos;re just vibing in the anti-design studio room!
+            </div>
+          </div>
+        </MacWindow>
+      </main>
+    </div>
+            </motion.div>
+
+            {!powerOn && (
+              <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[#06080a] p-4 text-center font-mono">
+                <p className="text-xs font-bold uppercase tracking-widest text-white/60">
+                  Macintosh Power OFF
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.windowOpen();
+                    handleTogglePower();
+                  }}
+                  className="mt-3 rounded border-2 border-[#d8ee57] bg-[#d8ee57] px-3.5 py-1.5 text-xs font-bold text-black shadow-[3px_3px_0px_#000] hover:bg-white cursor-pointer"
+                >
+                  ⏻ Power ON Macintosh
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Router() {
+  return (
+    <RoutedErrorBoundary>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route component={NotFound} />
+      </Switch>
+    </RoutedErrorBoundary>
+  );
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <Router />
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

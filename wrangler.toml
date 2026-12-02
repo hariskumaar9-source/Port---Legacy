@@ -1,0 +1,8 @@
+name = "haris-kumaar-portfolio"
+compatibility_date = "2024-09-02"
+pages_build_output_dir = "./artifacts/haris-portfolio/dist"
+
+[assets]
+directory = "./artifacts/haris-portfolio/dist"
+html_handling = "auto-trailing-slash"
+not_found_handling = "single-page-application"

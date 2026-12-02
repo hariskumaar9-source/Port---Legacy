@@ -1,0 +1,1922 @@
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { retroAudio } from './retro-os';
+import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
+
+export type RoomAction =
+  | { type: 'enter-os'; windowId?: string }
+  | { type: 'toggle-power' }
+  | { type: 'toggle-floppy' }
+  | { type: 'mouse-click' }
+  | { type: 'next-channel' }
+  | { type: 'toggle-bgm' }
+  | { type: 'toggle-tv-play' };
+
+export interface CrtScreenBounds {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  matrix3d?: string;
+}
+
+/**
+ * Computes an exact CSS matrix3d() homography mapping a (0,0)-(w,h) DOM box
+ * onto 4 projected 2D screen-space corners [topLeft, topRight, botLeft, botRight].
+ */
+function computeMatrix3d(
+  w: number,
+  h: number,
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  p3: [number, number]
+): string {
+  const src: [number, number][] = [
+    [0, 0],
+    [w, 0],
+    [0, h],
+    [w, h],
+  ];
+  const dst = [p0, p1, p2, p3];
+  const A: number[][] = [];
+  const b: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i];
+    const [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+    b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+    b.push(v);
+  }
+  // Solve 8x8 system via Gaussian elimination with partial pivoting
+  for (let col = 0; col < 8; col++) {
+    let pivot = col;
+    for (let row = col + 1; row < 8; row++) {
+      if (Math.abs(A[row][col]) > Math.abs(A[pivot][col])) pivot = row;
+    }
+    [A[col], A[pivot]] = [A[pivot], A[col]];
+    [b[col], b[pivot]] = [b[pivot], b[col]];
+    const div = A[col][col] || 1e-12;
+    for (let j = col; j < 8; j++) A[col][j] /= div;
+    b[col] /= div;
+    for (let row = 0; row < 8; row++) {
+      if (row === col) continue;
+      const factor = A[row][col];
+      for (let j = col; j < 8; j++) A[row][j] -= factor * A[col][j];
+      b[row] -= factor * b[col];
+    }
+  }
+  const [h0, h1, h2, h3, h4, h5, h6, h7] = b;
+  // Column-major 4x4 CSS matrix3d
+  return `matrix3d(${h0},${h3},0,${h6},${h1},${h4},0,${h7},0,0,1,0,${h2},${h5},0,1)`;
+}
+
+export const TV_CHANNELS = [
+  { id: 0, code: 'CH-01', title: 'CHANNEL 01', sub: 'STUDIO TV', videoId: 'LLVzrG0JpNY' },
+  { id: 1, code: 'CH-02', title: 'CHANNEL 02', sub: 'STUDIO TV', videoId: 'v9w9mQx7MN4' },
+  { id: 2, code: 'CH-03', title: 'CHANNEL 03', sub: 'STUDIO TV', videoId: 'Gcg__eDktgY' },
+  { id: 3, code: 'CH-04', title: 'CHANNEL 04', sub: 'STUDIO TV', videoId: 'prmmCg5bKxA' },
+  { id: 4, code: 'CH-05', title: 'CHANNEL 05', sub: 'STUDIO TV', videoId: 'DUT5rEU6pqM' },
+  { id: 5, code: 'CH-06', title: 'CHANNEL 06', sub: 'STUDIO TV', videoId: 'nmnjL26OBcY' },
+  { id: 6, code: 'CH-07', title: 'CHANNEL 07', sub: 'STUDIO TV', videoId: 'YVkUvmDQ3HY' },
+  { id: 7, code: 'CH-08', title: 'CHANNEL 08', sub: 'STUDIO TV', videoId: 'KV2ssT8lzj8' },
+  { id: 8, code: 'CH-09', title: 'CHANNEL 09', sub: 'STUDIO TV', videoId: 'E58qLXBfLrs' },
+  { id: 9, code: 'CH-10', title: 'CHANNEL 10', sub: 'STUDIO TV', videoId: 'r_0JjYUe5jo' },
+  { id: 10, code: 'CH-11', title: 'CHANNEL 11', sub: 'STUDIO TV', videoId: 'XbGs_qK2PQA' },
+  { id: 11, code: 'CH-12', title: 'CHANNEL 12', sub: 'STUDIO TV', videoId: 'iUFlb4YYYKo' },
+  { id: 12, code: 'CH-13', title: 'CHANNEL 13', sub: 'STUDIO TV', videoId: 'SD4yRDY9mek' },
+  { id: 13, code: 'CH-14', title: 'CHANNEL 14', sub: 'STUDIO TV', videoId: 'B5YNiCfWC3A' },
+  { id: 14, code: 'CH-15', title: 'CHANNEL 15', sub: 'STUDIO TV', videoId: 'CdqEe3k1ohc' },
+] as const;
+
+interface MacintoshRoom3DProps {
+  active: boolean;
+  focusedOnMac: boolean;
+  powerOn: boolean;
+  floppyInserted: boolean;
+  tvChannel: number;
+  bgmPlaying: boolean;
+  crtEnabled: boolean;
+  onAction: (action: RoomAction) => void;
+  onCrtBoundsChange?: (bounds: CrtScreenBounds | null) => void;
+  tvOverlayRef?: React.RefObject<HTMLDivElement | null>;
+  activeWindowTitle?: string;
+}
+
+interface HotspotScreenPos {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  visible: boolean;
+  accent?: boolean;
+}
+
+type PosterTheme = 'manga' | 'hiphop' | 'walkman' | 'amp' | 'phone' | 'games' | 'desk-sticker';
+
+function createThemedPosterTexture(theme: PosterTheme): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 680;
+  const ctx = canvas.getContext('2d')!;
+
+  const drawBorder = (bg: string, border = '#111111') => {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 680);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, 492, 660);
+  };
+
+  if (theme === 'manga') {
+    drawBorder('#f7f4eb');
+    ctx.save();
+    ctx.translate(256, 310);
+    ctx.strokeStyle = 'rgba(17,17,17,0.18)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 90, Math.sin(a) * 90);
+      ctx.lineTo(Math.cos(a) * 340, Math.sin(a) * 340);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#e03a3e';
+    ctx.fillRect(32, 32, 448, 92);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(32, 32, 448, 92);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 42px sans-serif';
+    ctx.fillText('MANGA // 90s ERA', 50, 92);
+
+    ctx.fillStyle = '#f5821f';
+    ctx.beginPath();
+    ctx.arc(256, 305, 118, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#111';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(138, 305);
+    ctx.lineTo(374, 305);
+    ctx.moveTo(256, 187);
+    ctx.lineTo(256, 423);
+    ctx.stroke();
+
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(32, 465, 448, 120);
+    ctx.fillStyle = '#d8ee57';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText('SLAM DUNK // VOL.10', 54, 515);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText('SHOHOKU · TOKYO · 1993', 54, 558);
+  } else if (theme === 'hiphop') {
+    drawBorder('#141418');
+    ctx.fillStyle = '#d8ee57';
+    ctx.fillRect(30, 30, 452, 86);
+    ctx.fillStyle = '#111111';
+    ctx.font = '900 44px sans-serif';
+    ctx.fillText('HIP HOP // BEATS', 48, 90);
+
+    ctx.fillStyle = '#25272e';
+    ctx.fillRect(56, 150, 400, 310);
+    ctx.strokeStyle = '#d8ee57';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(56, 150, 400, 310);
+
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(225, 305, 120, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3c3f4a';
+    ctx.lineWidth = 2;
+    for (let r = 45; r < 115; r += 14) {
+      ctx.beginPath();
+      ctx.arc(225, 305, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e03a3e';
+    ctx.beginPath();
+    ctx.arc(225, 305, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(225, 305, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#d8d8d8';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(410, 190);
+    ctx.lineTo(360, 340);
+    ctx.lineTo(315, 365);
+    ctx.stroke();
+
+    const eqColors = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'];
+    for (let i = 0; i < 12; i++) {
+      const h = 35 + ((i * 37) % 85);
+      ctx.fillStyle = eqColors[i % eqColors.length];
+      ctx.fillRect(42 + i * 36, 610 - h, 26, h);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText('STRONGER · 8-BIT MPC MIX', 44, 505);
+  } else if (theme === 'walkman') {
+    drawBorder('#2b59c3');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(30, 30, 452, 82);
+    ctx.fillStyle = '#111111';
+    ctx.font = '900 40px sans-serif';
+    ctx.fillText('WALKMAN // TPS-L2', 46, 86);
+
+    ctx.fillStyle = '#1a367d';
+    ctx.fillRect(116, 155, 280, 360);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(116, 155, 280, 360);
+
+    ctx.fillStyle = '#d9dce3';
+    ctx.fillRect(116, 155, 64, 360);
+    ctx.strokeRect(116, 155, 64, 360);
+
+    ctx.fillStyle = '#111318';
+    ctx.fillRect(210, 215, 145, 210);
+    ctx.strokeStyle = '#8fa3c7';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(210, 215, 145, 210);
+
+    [265, 375].forEach((ry) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(282, ry, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(282, ry, 10, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#f5821f';
+    ctx.fillRect(128, 450, 40, 36);
+    ctx.fillStyle = '#d8ee57';
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText('ANALOG SOUND · 1979-Y2K', 56, 585);
+  } else if (theme === 'amp') {
+    drawBorder('#ece9df');
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(30, 30, 452, 82);
+    ctx.fillStyle = '#d8ee57';
+    ctx.font = '900 40px sans-serif';
+    ctx.fillText('HI-FI STEREO AMP', 50, 86);
+
+    ctx.fillStyle = '#b9bcc2';
+    ctx.fillRect(42, 175, 428, 250);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(42, 175, 428, 250);
+
+    [76, 268].forEach((vx) => {
+      ctx.fillStyle = '#ffbe4d';
+      ctx.fillRect(vx, 210, 168, 96);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(vx, 210, 168, 96);
+      ctx.strokeStyle = '#d93829';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(vx + 84, 302);
+      ctx.lineTo(vx + 126, 224);
+      ctx.stroke();
+    });
+
+    [104, 184, 328, 408].forEach((kx, idx) => {
+      ctx.fillStyle = '#222428';
+      ctx.beginPath();
+      ctx.arc(kx, 368, idx === 3 ? 34 : 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(kx, 368);
+      ctx.lineTo(kx + 12, 352);
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText('PURE CLASS-A · +12dB', 74, 515);
+    ctx.fillText('BASS / TREBLE / DIRECT', 74, 560);
+  } else if (theme === 'phone') {
+    drawBorder('#68c796');
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(30, 30, 452, 82);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px sans-serif';
+    ctx.fillText('Y2K MOBILE // 3310', 48, 86);
+
+    ctx.fillStyle = '#262b38';
+    ctx.fillRect(156, 150, 200, 390);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(156, 150, 200, 390);
+
+    ctx.fillStyle = '#9cc94b';
+    ctx.fillRect(184, 192, 144, 108);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(184, 192, 144, 108);
+    ctx.fillStyle = '#15220a';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('SNAKE II', 206, 232);
+    ctx.fillText('SCORE: 2000', 194, 268);
+
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 3; c++) {
+        ctx.fillStyle = '#cfd5e0';
+        ctx.fillRect(184 + c * 50, 336 + r * 44, 42, 30);
+      }
+    }
+
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 25px monospace';
+    ctx.fillText('POLYPHONIC RINGTONES', 72, 600);
+  } else if (theme === 'games') {
+    drawBorder('#e94735');
+    ctx.fillStyle = '#d8ee57';
+    ctx.fillRect(30, 30, 452, 82);
+    ctx.fillStyle = '#111111';
+    ctx.font = '900 38px sans-serif';
+    ctx.fillText('Y2K VIDEO GAMES', 56, 86);
+
+    ctx.fillStyle = '#dcdad2';
+    ctx.fillRect(76, 210, 360, 175);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(76, 210, 360, 175);
+
+    ctx.fillStyle = '#1d1e22';
+    ctx.fillRect(132, 260, 26, 78);
+    ctx.fillRect(106, 286, 78, 26);
+
+    const btns = [
+      { x: 355, y: 262, c: '#3b62d1' },
+      { x: 390, y: 296, c: '#e03a3e' },
+      { x: 355, y: 330, c: '#61bb46' },
+      { x: 320, y: 296, c: '#fdb827' },
+    ];
+    btns.forEach((b) => {
+      ctx.fillStyle = b.c;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px monospace';
+    ctx.fillText('PS1 · DREAMCAST · GBA', 64, 470);
+    ctx.fillStyle = '#d8ee57';
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText('PRESS START // 1999-2002', 64, 520);
+  } else {
+    // Funny Parody & Fair-Use Disclaimer Poster (Protects HarisTosh & YouTube TV embeds!)
+    drawBorder('#f7f4eb');
+    ctx.fillStyle = '#e03a3e';
+    ctx.fillRect(28, 28, 456, 86);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(28, 28, 456, 86);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 34px sans-serif';
+    ctx.fillText('PARODY // FAIR USE', 46, 85);
+
+    ctx.fillStyle = '#d8ee57';
+    ctx.fillRect(36, 140, 440, 145);
+    ctx.strokeRect(36, 140, 440, 145);
+    ctx.fillStyle = '#111111';
+    ctx.font = '900 32px sans-serif';
+    ctx.fillText('NOT APPLE! IT IS', 54, 188);
+    ctx.fillText('"HARIS-TOSH" 7.5', 54, 232);
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('100% PARODY TRIBUTE · NO SUE PLZ', 54, 268);
+
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('YOUTUBE TV DISCLAIMER:', 36, 338);
+    ctx.font = '20px monospace';
+    ctx.fillText('ALL VIDEOS STREAM VIA OFFICIAL', 36, 380);
+    ctx.fillText('YOUTUBE EMBED PLAYER ONLY.', 36, 415);
+    ctx.fillText('ZERO PIRACY · JUST GOOD VIBES', 36, 450);
+    ctx.fillText('IN HARIS\'S ANTI-DESIGN ROOM.', 36, 485);
+
+    ctx.fillStyle = '#3b62d1';
+    ctx.fillRect(36, 515, 440, 74);
+    ctx.strokeRect(36, 515, 440, 74);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('PLEASE NO COPYRIGHT STRIKE :)', 54, 560);
+  }
+
+  ctx.fillStyle = '#111111';
+  ctx.fillRect(26, 616, 460, 38);
+  ctx.fillStyle = '#d8ee57';
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText('HARIS.STUDIO // ANTI-DESIGN ROOM', 42, 641);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function createTileFloorTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#f2f0e8';
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.02)';
+  for (let i = 0; i < 600; i++) {
+    ctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3);
+  }
+
+  ctx.strokeStyle = '#161616';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(0, 0, 256, 256);
+  ctx.strokeRect(256, 0, 256, 256);
+  ctx.strokeRect(0, 256, 256, 256);
+  ctx.strokeRect(256, 256, 256, 256);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Draws the 4 animated Anime TV channels on the Wall-Mounted Room TV:
+ * 0: Slam Dunk, 1: Golden Boy, 2: Berserk, 3: Benimaru Shinmon (Fire Force)
+ */
+function drawAnimeTvCanvas(ctx: CanvasRenderingContext2D, channel: number, time: number) {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  const ch = TV_CHANNELS[channel % TV_CHANNELS.length];
+
+  if (ch.id === 0) {
+    // SLAM DUNK: Shohoku #10 Red & Court Speedlines
+    ctx.fillStyle = '#1b0b0d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 18; i++) {
+      const x = ((i * 53 + time * 120) % (w + 100)) - 50;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x - 60, h);
+      ctx.stroke();
+    }
+    // Bouncing animated basketball
+    const bx = w * 0.72;
+    const by = h * 0.56 - Math.abs(Math.sin(time * 3.8)) * 95;
+    ctx.fillStyle = '#f5821f';
+    ctx.beginPath();
+    ctx.arc(bx, by, 54, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    // Shohoku #10 Jersey Badge
+    ctx.fillStyle = '#d92b2b';
+    ctx.fillRect(38, 120, 230, 175);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(38, 120, 230, 175);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px sans-serif';
+    ctx.fillText('10', 105, 225);
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('SHOHOKU // DUNK', 56, 272);
+  } else if (ch.id === 1) {
+    // GOLDEN BOY: 90s OVA Neon & Spinning Bicycle Wheel
+    ctx.fillStyle = '#171229';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f7d038';
+    ctx.fillRect(28, 118, w - 56, 190);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(28, 118, w - 56, 190);
+
+    // Spinning bicycle wheel
+    ctx.save();
+    ctx.translate(495, 214);
+    ctx.rotate(time * 4.5);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    for (let s = 0; s < 8; s++) {
+      const a = (s / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 60, Math.sin(a) * 60);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#111111';
+    ctx.font = '900 40px sans-serif';
+    ctx.fillText('GOLDEN BOY', 52, 185);
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('"SO EDUCATIONAL!" // 1995', 52, 236);
+    ctx.fillStyle = '#e03a3e';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('KINTARO OE · STUDY MODE', 52, 278);
+  } else if (ch.id === 2) {
+    // BERSERK: Crimson Eclipse Moon & Brand of Sacrifice
+    ctx.fillStyle = '#090608';
+    ctx.fillRect(0, 0, w, h);
+    // Crimson Eclipse
+    const pulse = 82 + Math.sin(time * 2.2) * 5;
+    ctx.fillStyle = '#b81414';
+    ctx.beginPath();
+    ctx.arc(w * 0.72, h * 0.56, pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#090608';
+    ctx.beginPath();
+    ctx.arc(w * 0.72, h * 0.56, pulse - 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brand of Sacrifice
+    ctx.strokeStyle = '#ff2a2a';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(140, 125);
+    ctx.lineTo(140, 295);
+    ctx.moveTo(100, 175);
+    ctx.lineTo(180, 235);
+    ctx.lineTo(100, 265);
+    ctx.moveTo(180, 175);
+    ctx.lineTo(100, 235);
+    ctx.lineTo(180, 265);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px serif';
+    ctx.fillText('BERSERK // 1997', 210, 200);
+    ctx.fillStyle = '#ff4a4a';
+    ctx.font = 'bold 19px monospace';
+    ctx.fillText('GUTS · DRAGONSLAYER · ECLIPSE', 210, 240);
+  } else {
+    // FIRE FORCE: Benimaru Shinmon (Crimson/Blue Flames & Crescent Moon Eye)
+    ctx.fillStyle = '#0b101d';
+    ctx.fillRect(0, 0, w, h);
+    // Animated blue/crimson flames
+    for (let i = 0; i < 14; i++) {
+      const fx = 30 + i * 44;
+      const fh = 55 + Math.abs(Math.sin(time * 5.2 + i * 0.8)) * 110;
+      ctx.fillStyle = i % 2 === 0 ? '#e03a3e' : '#38a3ff';
+      ctx.fillRect(fx, h - fh, 30, fh);
+    }
+    // Crescent Moon Eye
+    ctx.fillStyle = '#f5e642';
+    ctx.beginPath();
+    ctx.arc(135, 205, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0b101d';
+    ctx.beginPath();
+    ctx.arc(152, 195, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 36px sans-serif';
+    ctx.fillText('BENIMARU SHINMON', 218, 192);
+    ctx.fillStyle = '#38a3ff';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText('FIRE FORCE // COMPANY 7', 218, 234);
+  }
+
+  // Channel OSD Overlay (Top bar)
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
+  ctx.fillRect(18, 16, w - 36, 56);
+  ctx.strokeStyle = '#d8ee57';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(18, 16, w - 36, 56);
+  ctx.fillStyle = '#d8ee57';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText(`${ch.code} · ${ch.title}`, 34, 51);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '15px monospace';
+  ctx.fillText('[USE REMOTE TO SWITCH]', w - 245, 50);
+
+  // CRT scanlines
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  for (let y = 0; y < h; y += 4) {
+    ctx.fillRect(0, y, w, 1);
+  }
+}
+
+function drawCrtScreenCanvas(
+  ctx: CanvasRenderingContext2D,
+  powerLevel: number,
+  floppyInserted: boolean,
+  time: number,
+  activeWindowTitle: string
+) {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+
+  ctx.fillStyle = '#070a0d';
+  ctx.fillRect(0, 0, w, h);
+
+  if (powerLevel <= 0.02) {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+    grad.addColorStop(1, 'rgba(255,255,255,0.03)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+
+  ctx.save();
+  const scaleY = Math.max(0.015, Math.min(1, powerLevel * 1.15));
+  const scaleX = powerLevel < 0.35 ? 0.35 + powerLevel * 1.8 : 1;
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(scaleX, scaleY);
+  ctx.translate(-w / 2, -h / 2);
+
+  ctx.fillStyle = '#1b2b35';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = 'rgba(216, 238, 87, 0.14)';
+  for (let gx = 10; gx < w; gx += 18) {
+    for (let gy = 38; gy < h; gy += 18) {
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+  }
+
+  ctx.fillStyle = '#f0f0f0';
+  ctx.fillRect(0, 0, w, 34);
+  ctx.fillStyle = '#111111';
+  ctx.fillRect(0, 33, w, 2);
+  ctx.font = 'bold 17px monospace';
+  ctx.fillText('   File   View   Special       HarisOS 7.5', 16, 23);
+
+  const icons = ['01_Work', '02_Exp', '03_Skills', '04_About', '05_Mail'];
+  icons.forEach((lbl, idx) => {
+    const iy = 56 + idx * 74;
+    ctx.fillStyle = idx === 0 ? '#d8ee57' : '#ffffff';
+    ctx.fillRect(22, iy, 42, 34);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(22, iy, 42, 34);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(lbl, 16, iy + 52);
+  });
+
+  const wx = 118;
+  const wy = 56;
+  const ww = w - 146;
+  const wh = h - 116;
+
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(wx + 7, wy + 7, ww, wh);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(wx, wy, ww, wh);
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(wx, wy, ww, wh);
+
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(wx, wy, ww, 32);
+  ctx.fillStyle = '#111111';
+  ctx.fillRect(wx, wy + 31, ww, 2);
+  for (let py = wy + 7; py < wy + 26; py += 5) {
+    ctx.fillRect(wx + 34, py, ww - 54, 1.5);
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(wx + 90, wy + 5, ww - 180, 22);
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText(activeWindowTitle || 'HarisOS 7.5 — Portfolio', wx + 104, wy + 21);
+
+  ctx.fillStyle = '#d8ee57';
+  ctx.fillRect(wx + 20, wy + 50, ww - 40, 68);
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(wx + 20, wy + 50, ww - 40, 68);
+  ctx.fillStyle = '#111';
+  ctx.font = 'bold 21px monospace';
+  ctx.fillText('HARIS KUMAAR // PRODUCT & UX', wx + 36, wy + 82);
+  ctx.font = '15px monospace';
+  ctx.fillText('CLICK SCREEN TO FOCUS SYSTEM', wx + 36, wy + 106);
+
+  const cards = ['Aula Dates', 'Vamvora', 'Calli', 'Healora'];
+  cards.forEach((c, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const cx = wx + 20 + col * ((ww - 56) / 2 + 16);
+    const cy = wy + 136 + row * 86;
+    const cw = (ww - 56) / 2;
+    ctx.fillStyle = '#f6f6f2';
+    ctx.fillRect(cx, cy, cw, 70);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx, cy, cw, 70);
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText(`0${i + 1}. ${c}`, cx + 14, cy + 30);
+    ctx.fillStyle = '#555';
+    ctx.font = '14px monospace';
+    ctx.fillText('Case Study ↗', cx + 14, cy + 54);
+  });
+
+  if (floppyInserted) {
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(wx + 20, wy + wh - 44, ww - 40, 28);
+    ctx.fillStyle = '#d8ee57';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('● FLOPPY MOUNTED: HARIS_PORTFOLIO_1.44MB.DSK', wx + 30, wy + wh - 25);
+  }
+
+  const curX = w * 0.55 + Math.sin(time * 1.8) * 70;
+  const curY = h * 0.58 + Math.cos(time * 1.3) * 42;
+  ctx.fillStyle = '#111111';
+  ctx.beginPath();
+  ctx.moveTo(curX, curY);
+  ctx.lineTo(curX, curY + 22);
+  ctx.lineTo(curX + 6, curY + 17);
+  ctx.lineTo(curX + 15, curY + 17);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(0,0,0,0.14)';
+  for (let sy = 0; sy < h; sy += 4) {
+    ctx.fillRect(0, sy, w, 1);
+  }
+
+  ctx.restore();
+}
+
+export function MacintoshRoom3D({
+  active,
+  focusedOnMac,
+  powerOn,
+  floppyInserted,
+  tvChannel,
+  bgmPlaying,
+  onAction,
+  onCrtBoundsChange,
+  tvOverlayRef,
+  activeWindowTitle = 'HarisOS 7.5 — Portfolio',
+}: MacintoshRoom3DProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredPart, setHoveredPart] = useState<string | null>(null);
+  const [hotspots, setHotspots] = useState<HotspotScreenPos[]>([]);
+
+  const propsRef = useRef({
+    active,
+    focusedOnMac,
+    powerOn,
+    floppyInserted,
+    tvChannel,
+    bgmPlaying,
+    onAction,
+    onCrtBoundsChange,
+    tvOverlayRef,
+    activeWindowTitle,
+  });
+  propsRef.current = {
+    active,
+    focusedOnMac,
+    powerOn,
+    floppyInserted,
+    tvChannel,
+    bgmPlaying,
+    onAction,
+    onCrtBoundsChange,
+    tvOverlayRef,
+    activeWindowTitle,
+  };
+
+  const animStateRef = useRef({
+    floppyProgress: floppyInserted ? 1 : 0,
+    powerProgress: powerOn ? 1 : 0,
+    powerSwitchAngle: powerOn ? 0.32 : -0.32,
+    mouseClickProgress: 0,
+    remoteClickProgress: 0,
+    targetMouseX: 0,
+    targetMouseZ: 0,
+    keyPressPulse: 0,
+    activeKeyIdx: -1,
+  });
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#d8de56');
+    scene.fog = new THREE.Fog('#d8de56', 8, 18);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      container.clientWidth / Math.max(1, container.clientHeight),
+      0.1,
+      40
+    );
+
+    const getRoomPose = (aspect: number) => {
+      if (aspect < 0.72) {
+        return { pos: new THREE.Vector3(0, 2.08, 5.15), target: new THREE.Vector3(0, 1.15, -0.35), fov: 56 };
+      }
+      if (aspect < 1.15) {
+        return { pos: new THREE.Vector3(0, 1.88, 4.15), target: new THREE.Vector3(0, 1.12, -0.35), fov: 50 };
+      }
+      return { pos: new THREE.Vector3(0.12, 1.72, 3.55), target: new THREE.Vector3(0, 1.1, -0.35), fov: 44 };
+    };
+
+    // Focused "System Inside System" pose: zooms in so the enlarged CRT fills the viewport cleanly while keeping the 3D bezel & hardware visible!
+    const getFocusedMacPose = (aspect: number) => {
+      if (aspect < 0.72) {
+        return { pos: new THREE.Vector3(-0.1, 1.35, 1.08), target: new THREE.Vector3(-0.1, 1.35, -0.14), fov: 50 };
+      }
+      if (aspect < 1.15) {
+        return { pos: new THREE.Vector3(-0.1, 1.35, 0.78), target: new THREE.Vector3(-0.1, 1.35, -0.14), fov: 46 };
+      }
+      return { pos: new THREE.Vector3(-0.1, 1.35, 0.65), target: new THREE.Vector3(-0.1, 1.35, -0.14), fov: 45 };
+    };
+
+    let roomPose = getRoomPose(container.clientWidth / Math.max(1, container.clientHeight));
+    let macPose = getFocusedMacPose(container.clientWidth / Math.max(1, container.clientHeight));
+    camera.fov = roomPose.fov;
+    camera.position.copy(roomPose.pos);
+    camera.updateProjectionMatrix();
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight('#fffef2', '#3a3a32', 0.95);
+    scene.add(hemiLight);
+
+    const mainLight = new THREE.DirectionalLight('#fffbe8', 1.3);
+    mainLight.position.set(1.6, 4.2, 3.0);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.width = 1024;
+    mainLight.shadow.mapSize.height = 1024;
+    mainLight.shadow.camera.near = 0.5;
+    mainLight.shadow.camera.far = 14;
+    mainLight.shadow.camera.left = -4.5;
+    mainLight.shadow.camera.right = 4.5;
+    mainLight.shadow.camera.top = 4.5;
+    mainLight.shadow.camera.bottom = -4.5;
+    mainLight.shadow.bias = -0.0008;
+    scene.add(mainLight);
+
+    const crtGlowLight = new THREE.PointLight('#d8ee57', 0.7, 3.0);
+    crtGlowLight.position.set(-0.08, 1.28, 0.28);
+    scene.add(crtGlowLight);
+
+    // =========================================================================
+    // 1. ANTI-DESIGN INTERIOR ROOM
+    // =========================================================================
+    const roomGroup = new THREE.Group();
+    scene.add(roomGroup);
+
+    const floorTex = createTileFloorTexture();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 9),
+      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    roomGroup.add(floor);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#dfe35c', roughness: 0.85 });
+    const baseboardMat = new THREE.MeshStandardMaterial({ color: '#c4c845', roughness: 0.7 });
+
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.8), wallMat);
+    backWall.position.set(0, 2.4, -2.5);
+    backWall.receiveShadow = false;
+    roomGroup.add(backWall);
+
+    const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 0.04), baseboardMat);
+    backBaseboard.position.set(0, 0.08, -2.48);
+    roomGroup.add(backBaseboard);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.8), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-4.2, 2.4, 1.5);
+    leftWall.receiveShadow = false;
+    roomGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.8), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(4.2, 2.4, 1.5);
+    rightWall.receiveShadow = false;
+    roomGroup.add(rightWall);
+
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 9),
+      new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9 })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.set(0, 4.6, 1.5);
+    roomGroup.add(ceiling);
+
+    // Fluorescent Tube Lights
+    const tubeMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const fixtureMat = new THREE.MeshStandardMaterial({ color: '#d8d8d0', roughness: 0.4 });
+    const addFluorescent = (x: number, y: number, z: number, ry = 0) => {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.08), fixtureMat);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.42, 12), tubeMat);
+      tube.rotation.z = Math.PI / 2;
+      tube.position.z = 0.04;
+      g.add(base, tube);
+      g.position.set(x, y, z);
+      g.rotation.y = ry;
+      roomGroup.add(g);
+    };
+    addFluorescent(0, 3.85, -2.45, 0);
+    addFluorescent(-4.14, 3.65, -0.4, Math.PI / 2);
+    addFluorescent(4.14, 3.65, -0.4, -Math.PI / 2);
+
+    // =========================================================================
+    // 2. WALL-MOUNTED ANIME TV ON TOP OF THE ROOM
+    // =========================================================================
+    const interactiveMeshes: THREE.Object3D[] = [];
+    const registerInteractive = (mesh: THREE.Object3D, actionId: string, label: string) => {
+      mesh.userData = { actionId, label };
+      interactiveMeshes.push(mesh);
+    };
+
+    const tvGroup = new THREE.Group();
+    tvGroup.position.set(0, 2.95, -2.36);
+    roomGroup.add(tvGroup);
+
+    const tvBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 1.02, 0.1),
+      new THREE.MeshStandardMaterial({ color: '#15171a', roughness: 0.35, metalness: 0.35 })
+    );
+    tvBody.castShadow = false;
+    tvGroup.add(tvBody);
+
+    const tvMount = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.25, 0.14),
+      new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.5 })
+    );
+    tvMount.position.set(0, 0, -0.09);
+    tvGroup.add(tvMount);
+
+    const tvScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.62, 0.90),
+      new THREE.MeshBasicMaterial({ color: '#050608' })
+    );
+    tvScreen.position.set(0, 0, 0.055);
+    tvGroup.add(tvScreen);
+    registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Pause / Play)');
+
+    // =========================================================================
+    // 3. MANGA, HIP HOP, WALKMAN, AMP, Y2K PHONE & VIDEO GAMES POSTERS
+    // =========================================================================
+    const posterTextures: THREE.CanvasTexture[] = [];
+    const addPoster = (
+      x: number,
+      y: number,
+      z: number,
+      ry: number,
+      w: number,
+      h: number,
+      theme: PosterTheme,
+      actionId?: string,
+      label?: string
+    ) => {
+      const tex = createThemedPosterTexture(theme);
+      posterTextures.push(tex);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65 })
+      );
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = ry;
+      roomGroup.add(mesh);
+      if (actionId && label) registerInteractive(mesh, actionId, label);
+      return mesh;
+    };
+
+    addPoster(-1.55, 2.35, -2.46, 0, 1.02, 1.32, 'manga', 'enter-about', 'Manga Poster — About Haris');
+    addPoster(1.55, 2.38, -2.46, 0, 1.02, 1.32, 'hiphop', 'enter-work', 'Hip Hop Poster — View Work');
+    addPoster(-2.78, 2.15, -2.46, 0, 0.96, 1.24, 'walkman', 'enter-skills', 'Walkman Poster — Toolkit');
+    addPoster(2.78, 2.15, -2.46, 0, 0.96, 1.24, 'games', 'enter-work', 'Y2K Games Poster — Projects');
+    addPoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, 'amp', 'enter-experience', 'Hi-Fi Amp — Experience');
+    addPoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, 'phone', 'enter-contact', 'Y2K Mobile — Contact Desk');
+    // Funny Parody & YouTube Fair-Use Disclaimer Poster on the wall beside the TV
+    addPoster(-1.55, 3.65, -2.46, 0, 0.92, 1.15, 'desk-sticker', 'enter-about', 'Parody & Fair-Use Disclaimer');
+
+    // =========================================================================
+    // 3B. 7.1 SURROUND SOUND SPEAKERS AROUND THE ROOM (FL, FC, FR, SL, SR, RL, RR + LFE SUB)
+    // =========================================================================
+    const speakerCabinetMat = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.45, metalness: 0.2 });
+    const speakerConeMat = new THREE.MeshStandardMaterial({ color: '#2b2e35', roughness: 0.5 });
+    const speakerRingMat = new THREE.MeshStandardMaterial({ color: '#d8ee57', roughness: 0.35 });
+    const speakerLedMat = new THREE.MeshBasicMaterial({ color: '#333333' });
+    const wooferCones: THREE.Mesh[] = [];
+
+    const addSurroundSpeaker = (x: number, y: number, z: number, ry: number, scale = 1, label = '7.1 Surround Speaker') => {
+      const spk = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.22 * scale, 0.34 * scale, 0.2 * scale), speakerCabinetMat);
+      box.castShadow = false;
+      spk.add(box);
+
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.058 * scale, 0.072 * scale, 20), speakerRingMat);
+      ring.position.set(0, -0.04 * scale, 0.102 * scale);
+      spk.add(ring);
+
+      const woofer = new THREE.Mesh(new THREE.CircleGeometry(0.058 * scale, 20), speakerConeMat);
+      woofer.position.set(0, -0.04 * scale, 0.103 * scale);
+      spk.add(woofer);
+      wooferCones.push(woofer);
+
+      const tweeter = new THREE.Mesh(new THREE.CircleGeometry(0.025 * scale, 16), speakerConeMat);
+      tweeter.position.set(0, 0.08 * scale, 0.102 * scale);
+      spk.add(tweeter);
+
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.016 * scale, 0.008 * scale, 0.01), speakerLedMat);
+      led.position.set(0.06 * scale, 0.12 * scale, 0.102 * scale);
+      spk.add(led);
+
+      spk.position.set(x, y, z);
+      spk.rotation.y = ry;
+      roomGroup.add(spk);
+      registerInteractive(box, 'toggle-bgm', `${label} (Click for 7.1 Music)`);
+    };
+
+    // Front-Left & Front-Right desk studio monitors
+    addSurroundSpeaker(-1.02, 0.99, -0.45, 0.25, 0.95, '7.1 Front-Left Monitor');
+    addSurroundSpeaker(1.02, 0.99, -0.45, -0.25, 0.95, '7.1 Front-Right Monitor');
+    // Front-Center speaker below the TV
+    addSurroundSpeaker(0, 2.30, -2.35, 0, 0.85, '7.1 Center Channel');
+    // Side-Left & Side-Right wall surrounds
+    addSurroundSpeaker(-4.06, 2.25, 0.45, Math.PI / 2 - 0.15, 1.0, '7.1 Side-Left Surround');
+    addSurroundSpeaker(4.06, 2.25, 0.45, -Math.PI / 2 + 0.15, 1.0, '7.1 Side-Right Surround');
+    // Rear-Left & Rear-Right surrounds
+    addSurroundSpeaker(-2.35, 2.25, 2.35, Math.PI - 0.35, 1.0, '7.1 Rear-Left Surround');
+    addSurroundSpeaker(2.35, 2.25, 2.35, -Math.PI + 0.35, 1.0, '7.1 Rear-Right Surround');
+    // Upper Corner Ceiling Speakers (Front-Left, Front-Right, Rear-Left, Rear-Right corners)
+    addSurroundSpeaker(-3.92, 3.85, -2.28, 0.65, 0.9, 'Corner Top-Left Speaker');
+    addSurroundSpeaker(3.92, 3.85, -2.28, -0.65, 0.9, 'Corner Top-Right Speaker');
+    addSurroundSpeaker(-3.92, 3.85, 2.15, Math.PI - 0.65, 0.9, 'Corner Rear-Left Speaker');
+    addSurroundSpeaker(3.92, 3.85, 2.15, -Math.PI + 0.65, 0.9, 'Corner Rear-Right Speaker');
+    // .1 LFE Floor Subwoofer beside the desk
+    addSurroundSpeaker(1.52, 0.24, -0.35, -0.18, 1.45, '7.1 LFE Subwoofer');
+
+    // =========================================================================
+    // 4. ANTI-DESIGN FURNITURE
+    // =========================================================================
+    const deskGroup = new THREE.Group();
+    const deskMat = new THREE.MeshStandardMaterial({ color: '#1b1d1f', roughness: 0.45, metalness: 0.15 });
+    const deskTopMat = new THREE.MeshStandardMaterial({ color: '#26292c', roughness: 0.35, metalness: 0.2 });
+
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.07, 1.28), deskTopMat);
+    deskTop.position.set(0, 0.78, -0.35);
+    deskTop.castShadow = true;
+    deskTop.receiveShadow = true;
+    deskGroup.add(deskTop);
+
+    const deskFront = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.75, 0.06), deskMat);
+    deskFront.position.set(0, 0.375, -0.92);
+    deskFront.castShadow = true;
+    deskGroup.add(deskFront);
+
+    const deskLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 1.15), deskMat);
+    deskLeftLeg.position.set(-1.19, 0.375, -0.35);
+    deskLeftLeg.castShadow = true;
+    deskGroup.add(deskLeftLeg);
+
+    const deskRightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 1.15), deskMat);
+    deskRightLeg.position.set(1.19, 0.375, -0.35);
+    deskRightLeg.castShadow = true;
+    deskGroup.add(deskRightLeg);
+    roomGroup.add(deskGroup);
+
+    const signGroup = new THREE.Group();
+    const yellowPlastic = new THREE.MeshStandardMaterial({ color: '#e8b923', roughness: 0.4 });
+    const legA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.5, 0.025), yellowPlastic);
+    legA.position.set(0, 0.24, 0.08);
+    legA.rotation.x = -0.22;
+    legA.castShadow = true;
+    const legB = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.5, 0.025), yellowPlastic);
+    legB.position.set(0, 0.24, -0.08);
+    legB.rotation.x = 0.22;
+    legB.castShadow = true;
+    signGroup.add(legA, legB);
+    signGroup.position.set(-1.42, 0, 0.65);
+    signGroup.rotation.y = 0.35;
+    roomGroup.add(signGroup);
+
+    const shelfGroup = new THREE.Group();
+    const shelfMetal = new THREE.MeshStandardMaterial({ color: '#d8d6ce', roughness: 0.5 });
+    const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.75, 0.05), shelfMetal);
+    shelfBack.position.set(0, 0.875, 0);
+    shelfBack.castShadow = true;
+    shelfGroup.add(shelfBack);
+    for (let s = 0; s < 4; s++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.04, 0.4), shelfMetal);
+      plank.position.set(0, 0.22 + s * 0.44, 0.18);
+      plank.castShadow = true;
+      shelfGroup.add(plank);
+    }
+    const shelfBoxes: { mesh: THREE.Mesh; baseY: number }[] = [];
+    ['#d8ee57', '#ff5938', '#3b62d1', '#68c796'].forEach((col, i) => {
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.21, 0.24, 0.21),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+      );
+      const baseY = 0.8 + Math.floor(i / 2) * 0.44;
+      box.position.set(-0.28 + (i % 2) * 0.52, baseY, 0.2);
+      box.rotation.y = (i - 1.5) * 0.15;
+      box.castShadow = true;
+      shelfGroup.add(box);
+      shelfBoxes.push({ mesh: box, baseY });
+    });
+    shelfGroup.position.set(2.55, 0, -1.95);
+    shelfGroup.rotation.y = -0.25;
+    roomGroup.add(shelfGroup);
+    registerInteractive(shelfBack, 'enter-work', 'Projects Shelf');
+
+    const fridge = new THREE.Mesh(
+      new THREE.BoxGeometry(1.05, 0.95, 0.72),
+      new THREE.MeshStandardMaterial({ color: '#d7d5cc', roughness: 0.45 })
+    );
+    fridge.position.set(-2.55, 0.475, -1.85);
+    fridge.rotation.y = 0.25;
+    fridge.castShadow = true;
+    fridge.receiveShadow = true;
+    roomGroup.add(fridge);
+
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.7, 1.75),
+      new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.95 })
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.005, 0.2);
+    rug.receiveShadow = true;
+    roomGroup.add(rug);
+
+    // =========================================================================
+    // 5. PRISTINE 3D APPLE MACINTOSH + ANIMATED KEYBOARD + MOUSE + REMOTE
+    // =========================================================================
+    const macStation = new THREE.Group();
+    macStation.position.set(0, 0.815, -0.35);
+    scene.add(macStation);
+
+    const beigeMat = new THREE.MeshStandardMaterial({ color: '#e2dbcc', roughness: 0.42, metalness: 0.04 });
+    const beigeBevelMat = new THREE.MeshStandardMaterial({ color: '#d5cdbd', roughness: 0.48, metalness: 0.04 });
+    const beigeDarkMat = new THREE.MeshStandardMaterial({ color: '#b4ac9b', roughness: 0.55 });
+    const darkPlasticMat = new THREE.MeshStandardMaterial({ color: '#1e2022', roughness: 0.45 });
+
+    const macBodyGroup = new THREE.Group();
+    macBodyGroup.position.set(-0.1, 0, -0.14);
+    macStation.add(macBodyGroup);
+
+    const macPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.52), beigeDarkMat);
+    macPlinth.position.set(0, 0.03, -0.01);
+    macPlinth.castShadow = true;
+    macBodyGroup.add(macPlinth);
+
+    const cabShape = new THREE.Shape();
+    const cw = 0.445;
+    const ch = 0.375;
+    cabShape.moveTo(-cw, -ch);
+    cabShape.lineTo(cw, -ch);
+    cabShape.lineTo(cw, ch);
+    cabShape.lineTo(-cw, ch);
+    cabShape.closePath();
+
+    const cabGeo = new THREE.ExtrudeGeometry(cabShape, {
+      depth: 0.48,
+      bevelEnabled: true,
+      bevelThickness: 0.022,
+      bevelSize: 0.018,
+      bevelSegments: 3,
+    });
+    cabGeo.center();
+    const macCabinet = new THREE.Mesh(cabGeo, beigeMat);
+    macCabinet.position.set(0, 0.445, 0);
+    macCabinet.castShadow = true;
+    macCabinet.receiveShadow = true;
+    macBodyGroup.add(macCabinet);
+
+    const lowerChin = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.03), beigeBevelMat);
+    lowerChin.position.set(0, 0.145, 0.245);
+    macBodyGroup.add(lowerChin);
+
+    const handleRecess = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.07), beigeDarkMat);
+    handleRecess.position.set(0, 0.835, 0.08);
+    macBodyGroup.add(handleRecess);
+
+    for (let i = -5; i <= 5; i++) {
+      const topVent = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.014, 0.28), beigeDarkMat);
+      topVent.position.set(i * 0.065, 0.835, -0.10);
+      macBodyGroup.add(topVent);
+    }
+
+    [-0.465, 0.465].forEach((sx) => {
+      for (let v = 0; v < 7; v++) {
+        const sVent = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.24), beigeDarkMat);
+        sVent.position.set(sx, 0.60 - v * 0.026, -0.02);
+        macBodyGroup.add(sVent);
+      }
+    });
+
+    const bezelOuter = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.52, 0.03), beigeBevelMat);
+    bezelOuter.position.set(0, 0.535, 0.252);
+    macBodyGroup.add(bezelOuter);
+
+    const bezelInner = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.485, 0.02), darkPlasticMat);
+    bezelInner.position.set(0, 0.535, 0.260);
+    macBodyGroup.add(bezelInner);
+
+    const crtCanvas = document.createElement('canvas');
+    crtCanvas.width = 960;
+    crtCanvas.height = 600;
+    const crtCtx = crtCanvas.getContext('2d')!;
+    const crtTex = new THREE.CanvasTexture(crtCanvas);
+    crtTex.colorSpace = THREE.SRGBColorSpace;
+    const crtMat = new THREE.MeshPhysicalMaterial({
+      map: crtTex,
+      emissiveMap: crtTex,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.35,
+      roughness: 0.14,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.1,
+    });
+    const crtWidth = 0.775;
+    const crtHeight = 0.465;
+    const crtScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(crtWidth, crtHeight), crtMat);
+    crtScreenMesh.position.set(0, 0.535, 0.273);
+    macBodyGroup.add(crtScreenMesh);
+    registerInteractive(crtScreenMesh, 'enter-os', 'Click Screen to Focus HarisOS');
+
+    const appleColors = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'];
+    appleColors.forEach((col, idx) => {
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.038, 0.0065, 0.01),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      stripe.position.set(-0.36, 0.215 - idx * 0.0065, 0.266);
+      macBodyGroup.add(stripe);
+    });
+
+    const floppySlot = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.018, 0.02), darkPlasticMat);
+    floppySlot.position.set(0.18, 0.21, 0.26);
+    macBodyGroup.add(floppySlot);
+    registerInteractive(floppySlot, 'toggle-floppy', 'Insert / Eject Floppy');
+
+    const floppyLedMat = new THREE.MeshBasicMaterial({ color: '#224422' });
+    const floppyLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 0.01), floppyLedMat);
+    floppyLed.position.set(0.30, 0.21, 0.264);
+    macBodyGroup.add(floppyLed);
+
+    const floppyGroup = new THREE.Group();
+    const floppyShell = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.012, 0.165),
+      new THREE.MeshStandardMaterial({ color: '#2552b8', roughness: 0.35 })
+    );
+    const floppyShutter = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, 0.014, 0.055),
+      new THREE.MeshStandardMaterial({ color: '#cfd3d8', metalness: 0.75, roughness: 0.22 })
+    );
+    floppyShutter.position.set(0.01, 0, -0.055);
+    const floppyLabel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.014, 0.065),
+      new THREE.MeshStandardMaterial({ color: '#f5f2e8', roughness: 0.55 })
+    );
+    floppyLabel.position.set(0, 0, 0.04);
+    floppyGroup.add(floppyShell, floppyShutter, floppyLabel);
+    floppyGroup.position.set(0.18, 0.21, 0.36);
+    macBodyGroup.add(floppyGroup);
+    registerInteractive(floppyShell, 'toggle-floppy', 'Floppy Disk (Click to Insert/Eject)');
+
+    const powerHousing = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.025), beigeDarkMat);
+    powerHousing.position.set(0.37, 0.105, 0.258);
+    macBodyGroup.add(powerHousing);
+
+    const powerSwitch = new THREE.Mesh(
+      new THREE.BoxGeometry(0.032, 0.036, 0.03),
+      new THREE.MeshStandardMaterial({ color: '#d93829', roughness: 0.3 })
+    );
+    powerSwitch.position.set(0.37, 0.105, 0.268);
+    macBodyGroup.add(powerSwitch);
+    registerInteractive(powerSwitch, 'toggle-power', 'Power ON / OFF');
+
+    const powerLedMat = new THREE.MeshBasicMaterial({ color: '#39e658' });
+    const powerLed = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 12), powerLedMat);
+    powerLed.position.set(-0.36, 0.105, 0.266);
+    macBodyGroup.add(powerLed);
+
+    // External 1.44MB Drive
+    const extDriveGroup = new THREE.Group();
+    extDriveGroup.position.set(0.47, 0, -0.10);
+    macStation.add(extDriveGroup);
+
+    const extDriveBody = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.115, 0.37), beigeMat);
+    extDriveBody.position.set(0, 0.0575, 0);
+    extDriveBody.castShadow = true;
+    extDriveBody.receiveShadow = true;
+    extDriveGroup.add(extDriveBody);
+
+    const extDriveBevel = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.095, 0.02), beigeBevelMat);
+    extDriveBevel.position.set(0, 0.0575, 0.18);
+    extDriveGroup.add(extDriveBevel);
+
+    const extDriveSlot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.02), darkPlasticMat);
+    extDriveSlot.position.set(0, 0.062, 0.186);
+    extDriveGroup.add(extDriveSlot);
+    registerInteractive(extDriveBody, 'toggle-floppy', 'External 1.44MB Drive');
+
+    // Animated Mechanical Keyboard (tracks real keydown presses!)
+    const kbGroup = new THREE.Group();
+    kbGroup.position.set(-0.1, 0, 0.29);
+    macStation.add(kbGroup);
+
+    const kbBase = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.042, 0.25), beigeMat);
+    kbBase.position.set(0, 0.021, 0);
+    kbBase.rotation.x = 0.09;
+    kbBase.castShadow = true;
+    kbGroup.add(kbBase);
+
+    const alphaKeyMat = new THREE.MeshStandardMaterial({ color: '#f0ece1', roughness: 0.45 });
+    const modKeyMat = new THREE.MeshStandardMaterial({ color: '#c4bdb0', roughness: 0.5 });
+    const keyMeshes: { mesh: THREE.Mesh; baseY: number }[] = [];
+    for (let row = 0; row < 4; row++) {
+      const cols = row === 3 ? 8 : 13;
+      for (let col = 0; col < cols; col++) {
+        const isSpace = row === 3 && col === 3;
+        const isMod = col === 0 || col === cols - 1 || row === 3;
+        const kw = isSpace ? 0.165 : 0.036;
+        const kx = row === 3 ? (col - 3.5) * 0.064 : (col - 6) * 0.045;
+        const key = new THREE.Mesh(
+          new THREE.BoxGeometry(kw, 0.017, 0.032),
+          isMod && !isSpace ? modKeyMat : alphaKeyMat
+        );
+        const baseY = 0.048 - row * 0.0025;
+        key.position.set(kx, baseY, -0.07 + row * 0.045);
+        key.rotation.x = 0.09;
+        kbGroup.add(key);
+        keyMeshes.push({ mesh: key, baseY });
+      }
+    }
+
+    // Sculpted Macintosh Mouse on Mousepad
+    const mousepad = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.006, 0.29),
+      new THREE.MeshStandardMaterial({ color: '#181a1d', roughness: 0.85 })
+    );
+    mousepad.position.set(0.46, 0.003, 0.28);
+    mousepad.receiveShadow = true;
+    macStation.add(mousepad);
+
+    const mouseGroup = new THREE.Group();
+    mouseGroup.position.set(0.46, 0.006, 0.28);
+    macStation.add(mouseGroup);
+
+    const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.038, 0.132), beigeMat);
+    mouseBody.position.set(0, 0.019, 0);
+    mouseBody.castShadow = true;
+    mouseGroup.add(mouseBody);
+
+    const mouseButton = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.014, 0.044), beigeDarkMat);
+    mouseButton.position.set(0, 0.038, -0.034);
+    mouseGroup.add(mouseButton);
+    registerInteractive(mouseBody, 'mouse-click', 'Macintosh Mouse (Click!)');
+
+    // TV Remote Control Next to the Mac (Left of Macintosh on the Desk!)
+    const remoteGroup = new THREE.Group();
+    remoteGroup.position.set(-0.62, 0.016, 0.16);
+    remoteGroup.rotation.y = 0.2;
+    macStation.add(remoteGroup);
+
+    const remoteBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.10, 0.026, 0.25),
+      new THREE.MeshStandardMaterial({ color: '#181a1d', roughness: 0.35 })
+    );
+    remoteBody.castShadow = true;
+    remoteGroup.add(remoteBody);
+
+    const remotePowerBtn = new THREE.Mesh(
+      new THREE.BoxGeometry(0.022, 0.01, 0.022),
+      new THREE.MeshStandardMaterial({ color: '#e03a3e', roughness: 0.3 })
+    );
+    remotePowerBtn.position.set(-0.022, 0.015, -0.09);
+    remoteGroup.add(remotePowerBtn);
+
+    const remoteChBtn = new THREE.Mesh(
+      new THREE.BoxGeometry(0.038, 0.01, 0.038),
+      new THREE.MeshStandardMaterial({ color: '#d8ee57', roughness: 0.4 })
+    );
+    remoteChBtn.position.set(0, 0.015, -0.03);
+    remoteGroup.add(remoteChBtn);
+
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const btn = new THREE.Mesh(
+          new THREE.BoxGeometry(0.016, 0.007, 0.016),
+          new THREE.MeshStandardMaterial({ color: '#6b7078', roughness: 0.5 })
+        );
+        btn.position.set((c - 1) * 0.024, 0.014, 0.025 + r * 0.028);
+        remoteGroup.add(btn);
+      }
+    }
+
+    const remoteIrMat = new THREE.MeshBasicMaterial({ color: '#330000' });
+    const remoteIrLed = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), remoteIrMat);
+    remoteIrLed.position.set(0, 0.006, -0.128);
+    remoteGroup.add(remoteIrLed);
+
+    // Generous invisible hit-box so clicking anywhere on or around the 3D remote always works
+    const remoteHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.12, 0.36),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    remoteHitBox.position.set(0, 0.04, 0);
+    remoteGroup.add(remoteHitBox);
+    registerInteractive(remoteHitBox, 'next-channel', 'TV Remote (Click to Switch Channel)');
+    registerInteractive(remoteBody, 'next-channel', 'TV Remote (Click to Switch Channel)');
+    registerInteractive(remoteChBtn, 'next-channel', 'TV Remote CH+');
+    registerInteractive(remotePowerBtn, 'next-channel', 'TV Remote');
+
+    // Connecting Cables
+    const cableMat = new THREE.MeshStandardMaterial({ color: '#9c9689', roughness: 0.6 });
+    const addCable = (pts: THREE.Vector3[]) => {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.008, 8, false), cableMat);
+      macStation.add(mesh);
+    };
+    addCable([
+      new THREE.Vector3(-0.22, 0.03, 0.17),
+      new THREE.Vector3(-0.26, 0.015, 0.06),
+      new THREE.Vector3(-0.22, 0.05, -0.08),
+    ]);
+    addCable([
+      new THREE.Vector3(0.46, 0.02, 0.20),
+      new THREE.Vector3(0.42, 0.012, 0.08),
+      new THREE.Vector3(0.24, 0.05, -0.02),
+    ]);
+
+    // =========================================================================
+    // 6. CAMERA ORBIT, KEYBOARD ANIMATION & INTERACTION HANDLERS
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    let isDragging = false;
+    let dragDistance = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let orbitYaw = 0;
+    let orbitPitch = 0;
+    let targetYaw = 0;
+    let targetPitch = 0;
+
+    const onKeyDown = () => {
+      animStateRef.current.keyPressPulse = 1;
+      animStateRef.current.activeKeyIdx = Math.floor(Math.random() * keyMeshes.length);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!propsRef.current.active) return;
+      // Trigger 3D mouse click animation when interacting in focused OS mode too!
+      animStateRef.current.mouseClickProgress = 1;
+      if (propsRef.current.focusedOnMac) return;
+      isDragging = true;
+      dragDistance = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!propsRef.current.active) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      pointer.set(nx, ny);
+
+      animStateRef.current.targetMouseX = THREE.MathUtils.clamp(nx * 0.07, -0.075, 0.075);
+      animStateRef.current.targetMouseZ = THREE.MathUtils.clamp(-ny * 0.07, -0.075, 0.075);
+
+      if (propsRef.current.focusedOnMac) return;
+
+      if (isDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        dragDistance += Math.abs(dx) + Math.abs(dy);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        targetYaw = THREE.MathUtils.clamp(targetYaw - dx * 0.0045, -0.65, 0.65);
+        targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.0035, -0.22, 0.32);
+        return;
+      }
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0) {
+        setHoveredPart(hits[0].object.userData.label || null);
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        setHoveredPart(null);
+        renderer.domElement.style.cursor = 'grab';
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!propsRef.current.active) {
+        isDragging = false;
+        return;
+      }
+      const wasTap = dragDistance < 8;
+      isDragging = false;
+      if (!wasTap) return;
+      // Only raycast 3D hardware if the click landed on the WebGL canvas itself (not inside DOM overlays)
+      if (e.target !== renderer.domElement) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+
+      if (hits.length > 0) {
+        const actionId = hits[0].object.userData.actionId as string;
+        if (actionId === 'toggle-power') {
+          retroAudio.click();
+          propsRef.current.onAction({ type: 'toggle-power' });
+        } else if (actionId === 'toggle-floppy') {
+          retroAudio.windowOpen();
+          propsRef.current.onAction({ type: 'toggle-floppy' });
+        } else if (actionId === 'mouse-click') {
+          retroAudio.click();
+          animStateRef.current.mouseClickProgress = 1;
+          propsRef.current.onAction({ type: 'mouse-click' });
+        } else if (actionId === 'next-channel') {
+          retroAudio.click();
+          animStateRef.current.remoteClickProgress = 1;
+          propsRef.current.onAction({ type: 'next-channel' });
+        } else if (actionId === 'toggle-bgm') {
+          retroAudio.click();
+          propsRef.current.onAction({ type: 'toggle-bgm' });
+        } else if (actionId === 'toggle-tv-play') {
+          retroAudio.click();
+          propsRef.current.onAction({ type: 'toggle-tv-play' });
+        } else if (actionId === 'enter-os') {
+          retroAudio.windowOpen();
+          propsRef.current.onAction({ type: 'enter-os' });
+        } else if (actionId.startsWith('enter-')) {
+          retroAudio.windowOpen();
+          propsRef.current.onAction({ type: 'enter-os', windowId: actionId.replace('enter-', '') });
+        }
+      }
+    };
+
+    const domEl = renderer.domElement;
+    domEl.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('keydown', onKeyDown);
+
+    const handleResize = () => {
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = Math.max(1, container.clientHeight);
+      const aspect = w / h;
+      roomPose = getRoomPose(aspect);
+      macPose = getFocusedMacPose(aspect);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+    };
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
+
+    // =========================================================================
+    // 7. MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    let rafId = 0;
+    const clock = new THREE.Clock();
+    const currentCamPos = roomPose.pos.clone();
+    const currentLookTarget = roomPose.target.clone();
+    const projVec = new THREE.Vector3();
+    const crtTopLeftWorld = new THREE.Vector3();
+    const crtBotRightWorld = new THREE.Vector3();
+
+    const hotspotAnchors = [
+      { id: 'mac-os', label: 'HarisTosh OS (Parody)', pos: new THREE.Vector3(-0.1, 1.72, -0.22), accent: true },
+      { id: 'floppy', label: 'Floppy 1.44MB', pos: new THREE.Vector3(0.08, 1.03, 0.14) },
+      { id: 'power', label: 'Power', pos: new THREE.Vector3(0.32, 0.92, -0.18) },
+      { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.62, 0.94, -0.14) },
+      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.55, -2.28) },
+      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.55, 1.35, -1.75) },
+    ];
+
+    let frameCount = 0;
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      if (!propsRef.current.active) return;
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+      const anim = animStateRef.current;
+
+      const targetPower = propsRef.current.powerOn ? 1 : 0;
+      anim.powerProgress = THREE.MathUtils.lerp(anim.powerProgress, targetPower, dt * 7);
+      anim.powerSwitchAngle = THREE.MathUtils.lerp(
+        anim.powerSwitchAngle,
+        propsRef.current.powerOn ? 0.32 : -0.32,
+        dt * 14
+      );
+      powerSwitch.rotation.x = anim.powerSwitchAngle;
+      powerLedMat.color.setHex(propsRef.current.powerOn ? 0x39e658 : 0x263829);
+      crtGlowLight.intensity = anim.powerProgress * 0.7;
+      crtMat.emissiveIntensity = anim.powerProgress * 0.35;
+
+      const targetFloppy = propsRef.current.floppyInserted ? 1 : 0;
+      anim.floppyProgress = THREE.MathUtils.lerp(anim.floppyProgress, targetFloppy, dt * 8);
+      floppyGroup.position.z = THREE.MathUtils.lerp(0.36, 0.19, anim.floppyProgress);
+      const isFloppyMoving = Math.abs(anim.floppyProgress - targetFloppy) > 0.02;
+      floppyLedMat.color.setHex(isFloppyMoving ? 0xffb830 : propsRef.current.floppyInserted ? 0x39e658 : 0x223322);
+
+      // Mouse glide & click animation
+      mouseGroup.position.x = THREE.MathUtils.lerp(mouseGroup.position.x, 0.46 + anim.targetMouseX, dt * 12);
+      mouseGroup.position.z = THREE.MathUtils.lerp(mouseGroup.position.z, 0.28 + anim.targetMouseZ, dt * 12);
+      if (anim.mouseClickProgress > 0.01) {
+        anim.mouseClickProgress = THREE.MathUtils.lerp(anim.mouseClickProgress, 0, dt * 14);
+        mouseButton.position.y = 0.038 - anim.mouseClickProgress * 0.007;
+      } else {
+        mouseButton.position.y = 0.038;
+      }
+
+      // Keyboard keycap depression animation
+      if (anim.keyPressPulse > 0.01) {
+        anim.keyPressPulse = THREE.MathUtils.lerp(anim.keyPressPulse, 0, dt * 15);
+      }
+      keyMeshes.forEach((k, idx) => {
+        const dip = idx === anim.activeKeyIdx ? anim.keyPressPulse * 0.008 : 0;
+        k.mesh.position.y = k.baseY - dip;
+      });
+
+      // TV Remote click & IR LED flash
+      if (anim.remoteClickProgress > 0.01) {
+        anim.remoteClickProgress = THREE.MathUtils.lerp(anim.remoteClickProgress, 0, dt * 10);
+        remoteGroup.position.y = 0.015 - anim.remoteClickProgress * 0.005;
+        remoteIrMat.color.setHex(anim.remoteClickProgress > 0.2 ? 0xff2222 : 0x330000);
+      } else {
+        remoteGroup.position.y = 0.015;
+        remoteIrMat.color.setHex(0x330000);
+      }
+
+      frameCount++;
+      if (frameCount % 3 === 0) {
+        drawCrtScreenCanvas(
+          crtCtx,
+          anim.powerProgress,
+          propsRef.current.floppyInserted,
+          elapsed,
+          propsRef.current.activeWindowTitle || 'HarisOS 7.5'
+        );
+        crtTex.needsUpdate = true;
+      }
+
+      // 7.1 Surround Speaker Cone Pulse & LEDs when music is playing
+      const isPlayingBgm = propsRef.current.bgmPlaying;
+      speakerLedMat.color.setHex(isPlayingBgm ? 0x39e658 : 0x333333);
+      const bassBeat = isPlayingBgm ? 1 + Math.abs(Math.sin(elapsed * 5.44)) * 0.12 : 1;
+      wooferCones.forEach((cone) => {
+        cone.scale.set(bassBeat, bassBeat, 1);
+      });
+
+      // Jumping Standee Loop on Projects Shelf Boxes
+      shelfBoxes.forEach((sb, idx) => {
+        sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 3.6 + idx * 0.9)) * 0.085;
+      });
+
+      // Smoothly interpolate between Room View and Focused System-in-System Mac View
+      const isFocused = propsRef.current.focusedOnMac;
+      if (isFocused) {
+        targetYaw = 0;
+        targetPitch = 0;
+        orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, dt * 10);
+        orbitPitch = THREE.MathUtils.lerp(orbitPitch, 0, dt * 10);
+      } else {
+        orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw, dt * 6);
+        orbitPitch = THREE.MathUtils.lerp(orbitPitch, targetPitch, dt * 6);
+      }
+      if (isPlayingBgm) {
+        kanyeStrongerPlayer.setListenerYaw(orbitYaw);
+      }
+
+      const goalPose = isFocused ? macPose : roomPose;
+      const offset = goalPose.pos.clone().sub(goalPose.target);
+      if (!isFocused) {
+        offset.applyAxisAngle(new THREE.Vector3(1, 0, 0), orbitPitch);
+        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), orbitYaw);
+      }
+      const desiredCamPos = goalPose.target.clone().add(offset);
+
+      currentCamPos.lerp(desiredCamPos, dt * 6.5);
+      currentLookTarget.lerp(goalPose.target, dt * 6.5);
+      camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, dt * 6.5);
+      camera.updateProjectionMatrix();
+      camera.position.copy(currentCamPos);
+      camera.lookAt(currentLookTarget);
+
+      renderer.render(scene, camera);
+
+      // Project CRT Screen bounds when focused so HarisOS sits INSIDE the 3D Macintosh bezel!
+      // Synchronously update TV overlay transform in the exact same RAF frame as WebGL render (0-frame lag!)
+      const tvEl = propsRef.current.tvOverlayRef?.current;
+      if (container && tvEl) {
+        if (isFocused) {
+          tvEl.style.opacity = '0';
+          tvEl.style.pointerEvents = 'none';
+        } else {
+          const cw = container.clientWidth;
+          const ch = Math.max(1, container.clientHeight);
+          tvScreen.updateWorldMatrix(true, false);
+          const tvTopLeft = new THREE.Vector3(-1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          const tvTopRight = new THREE.Vector3(1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          const tvBotLeft = new THREE.Vector3(-1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          const tvBotRight = new THREE.Vector3(1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+
+          const toPx = (v: THREE.Vector3): [number, number] => [
+            (v.x * 0.5 + 0.5) * cw,
+            (-v.y * 0.5 + 0.5) * ch,
+          ];
+          const p0 = toPx(tvTopLeft);
+          const p1 = toPx(tvTopRight);
+          const p2 = toPx(tvBotLeft);
+          const p3 = toPx(tvBotRight);
+
+          if (tvTopLeft.z < 1 && Math.abs(p1[0] - p0[0]) > 40) {
+            tvEl.style.opacity = '1';
+            tvEl.style.pointerEvents = 'auto';
+            tvEl.style.transform = computeMatrix3d(640, 360, p0, p1, p2, p3);
+          } else {
+            tvEl.style.opacity = '0';
+            tvEl.style.pointerEvents = 'none';
+          }
+        }
+      }
+
+      if (frameCount % 2 === 0 && container) {
+        const cw = container.clientWidth;
+        const ch = Math.max(1, container.clientHeight);
+
+        if (isFocused && propsRef.current.onCrtBoundsChange) {
+          crtScreenMesh.updateWorldMatrix(true, false);
+          // Project slightly wider (0.795 x 0.48) to sit 100% flush inside bezelInner with zero gap
+          crtTopLeftWorld.set(-0.795 / 2, 0.48 / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+          crtBotRightWorld.set(0.795 / 2, -0.48 / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+
+          const x1 = (crtTopLeftWorld.x * 0.5 + 0.5) * cw;
+          const y1 = (-crtTopLeftWorld.y * 0.5 + 0.5) * ch;
+          const x2 = (crtBotRightWorld.x * 0.5 + 0.5) * cw;
+          const y2 = (-crtBotRightWorld.y * 0.5 + 0.5) * ch;
+
+          propsRef.current.onCrtBoundsChange({
+            left: Math.max(0, x1),
+            top: Math.max(0, y1),
+            width: Math.max(240, x2 - x1),
+            height: Math.max(180, y2 - y1),
+          });
+        }
+
+        if (!isFocused) {
+          const nextHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
+            projVec.copy(h.pos).project(camera);
+            const visible = projVec.z < 1 && projVec.x > -0.92 && projVec.x < 0.92 && projVec.y > -0.88 && projVec.y < 0.88;
+            return {
+              id: h.id,
+              label: h.label,
+              x: (projVec.x * 0.5 + 0.5) * cw,
+              y: (-projVec.y * 0.5 + 0.5) * ch,
+              visible,
+              accent: h.accent,
+            };
+          });
+          setHotspots(nextHotspots);
+        }
+      }
+    };
+
+    animate();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      domEl.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('keydown', onKeyDown);
+      posterTextures.forEach((t) => t.dispose());
+      floorTex.dispose();
+      crtTex.dispose();
+      renderer.dispose();
+      if (domEl.parentNode === container) {
+        container.removeChild(domEl);
+      }
+    };
+  }, []);
+
+  const handleHotspotClick = (id: string) => {
+    if (id === 'mac-os') {
+      retroAudio.windowOpen();
+      onAction({ type: 'enter-os' });
+    } else if (id === 'floppy') {
+      retroAudio.windowOpen();
+      onAction({ type: 'toggle-floppy' });
+    } else if (id === 'power') {
+      retroAudio.click();
+      onAction({ type: 'toggle-power' });
+    } else if (id === 'remote') {
+      retroAudio.click();
+      animStateRef.current.remoteClickProgress = 1;
+      onAction({ type: 'next-channel' });
+    } else if (id === 'room-tv') {
+      retroAudio.click();
+      onAction({ type: 'toggle-tv-play' });
+    } else if (id === 'projects-shelf') {
+      retroAudio.windowOpen();
+      onAction({ type: 'enter-os', windowId: 'work' });
+    }
+  };
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#d8de56] select-none">
+      <div ref={containerRef} className="h-full w-full touch-none" />
+
+      {!focusedOnMac && (
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          {hotspots.map(
+            (h) =>
+              h.visible && (
+                <button
+                  key={h.id}
+                  type="button"
+                  onClick={() => handleHotspotClick(h.id)}
+                  style={{
+                    transform: `translate3d(${h.x}px, ${h.y}px, 0) translate(-50%, -50%)`,
+                  }}
+                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border-2 border-black px-2.5 py-1 font-mono text-[10px] sm:text-[11px] font-bold shadow-[3px_3px_0px_#000000] transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
+                    h.accent
+                      ? 'bg-[#d8ee57] text-black'
+                      : 'bg-white/95 text-black hover:bg-black hover:text-[#d8ee57]'
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-full bg-black shrink-0" />
+                  <span>{h.label}</span>
+                </button>
+              )
+          )}
+        </div>
+      )}
+
+      {!focusedOnMac && hoveredPart && (
+        <div className="pointer-events-none absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded border-2 border-black bg-black px-3 py-1 font-mono text-[11px] font-bold text-[#d8ee57] shadow-[3px_3px_0px_#000000] whitespace-nowrap">
+          {hoveredPart}
+        </div>
+      )}
+    </div>
+  );
+}
