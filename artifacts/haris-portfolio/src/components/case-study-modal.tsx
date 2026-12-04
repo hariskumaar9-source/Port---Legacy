@@ -385,6 +385,7 @@ export function CaseStudyModal({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
+        e.stopPropagation();
         retroAudio.windowClose();
         onClose();
       }
@@ -403,7 +404,7 @@ export function CaseStudyModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 sm:p-4 backdrop-blur-sm select-none font-mono"
+      className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 pt-9 pb-3 px-3 sm:pt-10 sm:pb-4 sm:px-5 backdrop-blur-sm select-none font-mono"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -413,7 +414,7 @@ export function CaseStudyModal({
         }
       }}
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-[920px] flex-col overflow-hidden rounded-none border-2 sm:border-4 border-black bg-[#f2f2f2] text-black shadow-[8px_8px_0px_#000000] mac-window-frame animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-none border-2 sm:border-4 border-black bg-[#f2f2f2] text-black shadow-[8px_8px_0px_#000000] mac-window-frame animate-in fade-in zoom-in-95 duration-200">
         {/* Vintage Macintosh Title Bar */}
         <div className="flex h-8 sm:h-9 items-center justify-between border-b-2 sm:border-b-4 border-black bg-[#e2e2e2] px-2 sm:px-3 shrink-0">
           <button
