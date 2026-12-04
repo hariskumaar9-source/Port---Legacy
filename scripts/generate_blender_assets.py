@@ -1,7 +1,7 @@
 """
 Blender Python script to generate Subdivision-Surface 3D GLB assets for Haris-Kumaar-Portfolio.
-Run after installing Blender 5.3.0:
-  & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python scripts\generate_blender_assets.py
+Run with:
+  & "G:\Blender\blender.exe" --background --python scripts\generate_blender_assets.py
 """
 import os
 import math
@@ -17,7 +17,7 @@ def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def make_mat(name, color, roughness=0.5, metallic=0.0):
+def make_mat(name, color, roughness=0.5, metallic=0.0, emission=None):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
@@ -25,6 +25,9 @@ def make_mat(name, color, roughness=0.5, metallic=0.0):
         bsdf.inputs["Base Color"].default_value = (*color, 1.0)
         bsdf.inputs["Roughness"].default_value = roughness
         bsdf.inputs["Metallic"].default_value = metallic
+        if emission and "Emission Color" in bsdf.inputs:
+            bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
+            bsdf.inputs["Emission Strength"].default_value = 0.8
     return mat
 
 
@@ -46,35 +49,37 @@ def export_glb(filename):
 
 def build_persian_cat():
     clear_scene()
-    fur = make_mat("PersianFur", (0.97, 0.94, 0.90), roughness=0.78)
-    fluff = make_mat("PersianFluff", (0.93, 0.89, 0.83), roughness=0.82)
+    fur = make_mat("PersianFur", (0.97, 0.94, 0.90), roughness=0.75)
+    fluff = make_mat("PersianFluff", (0.93, 0.89, 0.83), roughness=0.80)
     pink = make_mat("PinkNose", (0.95, 0.60, 0.65), roughness=0.4)
-    amber = make_mat("AmberEye", (1.0, 0.68, 0.10), roughness=0.1)
+    amber = make_mat("AmberEye", (1.0, 0.68, 0.10), roughness=0.08, emission=(0.4, 0.25, 0.0))
+    pupil = make_mat("Pupil", (0.03, 0.03, 0.03), roughness=0.1)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(0, 0.21, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.115, location=(0, 0.21, 0))
     torso = bpy.context.active_object
-    torso.scale = (0.95, 1.65, 0.9)
+    torso.scale = (0.95, 1.65, 0.92)
     torso.data.materials.append(fur)
     add_subsurf(torso, 2)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, location=(0, 0.24, 0.15))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.132, location=(0, 0.24, 0.15))
     ruff = bpy.context.active_object
-    ruff.scale = (1.05, 0.85, 0.95)
+    ruff.scale = (1.08, 0.85, 0.95)
     ruff.data.materials.append(fluff)
     add_subsurf(ruff, 2)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(0, 0.30, 0.24))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.122, location=(0, 0.30, 0.24))
     head = bpy.context.active_object
-    head.scale = (1.12, 0.92, 0.96)
+    head.scale = (1.14, 0.92, 0.95)
     head.data.materials.append(fur)
     add_subsurf(head, 2)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=(0, 0.285, 0.355))
-    nose = bpy.context.active_object
-    nose.data.materials.append(pink)
-
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_cone_add(radius1=0.04, depth=0.075, location=(s * 0.08, 0.39, 0.22))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.052, location=(s * 0.052, 0.275, 0.30))
+        cheek = bpy.context.active_object
+        cheek.data.materials.append(fluff)
+        add_subsurf(cheek, 1)
+
+        bpy.ops.mesh.primitive_cone_add(radius1=0.04, depth=0.075, location=(s * 0.082, 0.39, 0.22))
         ear = bpy.context.active_object
         ear.rotation_euler = (0, 0, s * -0.25)
         ear.data.materials.append(fluff)
@@ -84,13 +89,27 @@ def build_persian_cat():
         eye = bpy.context.active_object
         eye.data.materials.append(amber)
 
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.01, location=(s * 0.048, 0.315, 0.351))
+        pup = bpy.context.active_object
+        pup.data.materials.append(pupil)
+
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=(0, 0.285, 0.355))
+    nose = bpy.context.active_object
+    nose.data.materials.append(pink)
+
     for lx, lz in ((-0.07, 0.13), (0.07, 0.13), (-0.07, -0.13), (0.07, -0.13)):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.16, location=(lx, 0.08, lz))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.15, location=(lx, 0.085, lz))
         leg = bpy.context.active_object
         leg.data.materials.append(fur)
         add_subsurf(leg, 1)
 
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.036, depth=0.28, location=(0, 0.31, -0.24))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.036, location=(lx, 0.022, lz + 0.012))
+        paw = bpy.context.active_object
+        paw.scale = (1.0, 0.65, 1.2)
+        paw.data.materials.append(fluff)
+        add_subsurf(paw, 1)
+
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.036, depth=0.28, location=(0, 0.32, -0.24))
     tail = bpy.context.active_object
     tail.rotation_euler = (-0.65, 0, 0)
     tail.data.materials.append(fluff)
@@ -101,9 +120,10 @@ def build_persian_cat():
 
 def build_white_owl():
     clear_scene()
-    white = make_mat("OwlWhite", (0.98, 0.98, 0.99), roughness=0.7)
-    shade = make_mat("OwlShade", (0.84, 0.86, 0.90), roughness=0.75)
-    amber = make_mat("OwlAmber", (1.0, 0.68, 0.10), roughness=0.1)
+    white = make_mat("OwlWhite", (0.98, 0.98, 0.99), roughness=0.68)
+    shade = make_mat("OwlShade", (0.83, 0.85, 0.90), roughness=0.74)
+    amber = make_mat("OwlAmber", (1.0, 0.68, 0.10), roughness=0.08, emission=(0.45, 0.28, 0.0))
+    pupil = make_mat("OwlPupil", (0.03, 0.03, 0.03), roughness=0.1)
     beak_mat = make_mat("OwlBeak", (0.20, 0.22, 0.26), roughness=0.35)
 
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.145, location=(0, 0.17, 0))
@@ -114,7 +134,7 @@ def build_white_owl():
 
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=(0, 0.355, 0.01))
     head = bpy.context.active_object
-    head.scale = (1.05, 0.96, 0.96)
+    head.scale = (1.06, 0.96, 0.96)
     head.data.materials.append(white)
     add_subsurf(head, 2)
 
@@ -129,10 +149,15 @@ def build_white_owl():
         eye = bpy.context.active_object
         eye.data.materials.append(amber)
 
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(s * 0.042, 0.37, 0.114))
+        pup = bpy.context.active_object
+        pup.data.materials.append(pupil)
+
         bpy.ops.mesh.primitive_cone_add(radius1=0.024, depth=0.06, location=(s * 0.068, 0.445, 0))
         tuft = bpy.context.active_object
         tuft.rotation_euler = (0, 0, s * -0.4)
         tuft.data.materials.append(shade)
+        add_subsurf(tuft, 1)
 
     bpy.ops.mesh.primitive_cone_add(radius1=0.016, depth=0.044, location=(0, 0.345, 0.112))
     beak = bpy.context.active_object
@@ -142,6 +167,125 @@ def build_white_owl():
     export_glb("white_owl.glb")
 
 
+def build_action_figures():
+    # Batman
+    clear_scene()
+    armor = make_mat("BatArmor", (0.10, 0.11, 0.14), roughness=0.38, metallic=0.35)
+    gold = make_mat("BatGold", (0.92, 0.70, 0.10), roughness=0.3, metallic=0.6)
+    skin = make_mat("BatSkin", (0.87, 0.71, 0.60), roughness=0.55)
+    white_eye = make_mat("BatEye", (0.98, 0.99, 1.0), roughness=0.2, emission=(0.8, 0.9, 1.0))
+
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.088, depth=0.016, location=(0, 0.008, 0))
+    bpy.context.active_object.data.materials.append(armor)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.11, location=(0, 0.195, 0))
+    chest = bpy.context.active_object
+    chest.scale = (1.05, 0.7, 1.0)
+    chest.data.materials.append(armor)
+    add_subsurf(chest, 2)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.042, depth=0.018, location=(0, 0.138, 0))
+    bpy.context.active_object.data.materials.append(gold)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.038, location=(0, 0.282, 0))
+    cowl = bpy.context.active_object
+    cowl.data.materials.append(armor)
+    add_subsurf(cowl, 2)
+    bpy.ops.mesh.primitive_cube_add(size=0.028, location=(0, 0.264, 0.022))
+    jaw = bpy.context.active_object
+    jaw.scale = (1.2, 0.8, 0.9)
+    jaw.data.materials.append(skin)
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.11, location=(s * 0.026, 0.075, 0))
+        leg = bpy.context.active_object
+        leg.data.materials.append(armor)
+        add_subsurf(leg, 1)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.015, depth=0.095, location=(s * 0.064, 0.19, 0.005))
+        arm = bpy.context.active_object
+        arm.rotation_euler = (0, 0, s * 0.16)
+        arm.data.materials.append(armor)
+        add_subsurf(arm, 1)
+        bpy.ops.mesh.primitive_cone_add(radius1=0.009, depth=0.042, location=(s * 0.025, 0.324, 0))
+        bpy.context.active_object.data.materials.append(armor)
+        bpy.ops.mesh.primitive_cube_add(size=0.01, location=(s * 0.014, 0.286, 0.035))
+        eye = bpy.context.active_object
+        eye.scale = (1.2, 0.5, 0.5)
+        eye.data.materials.append(white_eye)
+    export_glb("batman.glb")
+
+    # Itachi Uchiha
+    clear_scene()
+    cloak_m = make_mat("AkatsukiCloak", (0.08, 0.08, 0.10), roughness=0.55)
+    red_m = make_mat("AkatsukiRed", (0.86, 0.12, 0.15), roughness=0.35, emission=(0.5, 0.05, 0.05))
+    skin_m = make_mat("ItachiSkin", (0.92, 0.81, 0.74), roughness=0.55)
+    hair_m = make_mat("ItachiHair", (0.05, 0.05, 0.07), roughness=0.65)
+    metal_m = make_mat("Headband", (0.65, 0.68, 0.72), roughness=0.25, metallic=0.75)
+
+    bpy.ops.mesh.primitive_cone_add(radius1=0.072, radius2=0.046, depth=0.23, location=(0, 0.125, 0))
+    cloak = bpy.context.active_object
+    cloak.data.materials.append(cloak_m)
+    add_subsurf(cloak, 2)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.052, depth=0.048, location=(0, 0.245, 0))
+    collar = bpy.context.active_object
+    collar.data.materials.append(cloak_m)
+    add_subsurf(collar, 1)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.038, location=(0, 0.278, 0))
+    head = bpy.context.active_object
+    head.data.materials.append(skin_m)
+    add_subsurf(head, 2)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.041, location=(0, 0.288, -0.008))
+    hair = bpy.context.active_object
+    hair.data.materials.append(hair_m)
+    add_subsurf(hair, 1)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.04, depth=0.015, location=(0, 0.292, 0))
+    bpy.context.active_object.data.materials.append(metal_m)
+    for cx, cy, cz in ((-0.032, 0.11, 0.046), (0.03, 0.165, 0.04), (-0.015, 0.06, 0.054)):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.014, location=(cx, cy, cz))
+        cl = bpy.context.active_object
+        cl.scale = (1.3, 0.8, 0.5)
+        cl.data.materials.append(red_m)
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0055, location=(s * 0.014, 0.278, 0.036))
+        bpy.context.active_object.data.materials.append(red_m)
+    export_glb("itachi.glb")
+
+    # Optimus Prime
+    clear_scene()
+    m_red = make_mat("OptRed", (0.78, 0.12, 0.15), roughness=0.28, metallic=0.45)
+    m_blue = make_mat("OptBlue", (0.11, 0.28, 0.62), roughness=0.30, metallic=0.45)
+    m_silv = make_mat("OptSilver", (0.85, 0.87, 0.91), roughness=0.20, metallic=0.80)
+    m_optic = make_mat("OptBlueEye", (0.22, 0.74, 0.97), roughness=0.1, emission=(0.2, 0.7, 1.0))
+
+    bpy.ops.mesh.primitive_cube_add(size=0.08, location=(0, 0.215, 0))
+    chest = bpy.context.active_object
+    chest.scale = (1.3, 1.0, 0.8)
+    chest.data.materials.append(m_red)
+    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0.155, 0))
+    abs_m = bpy.context.active_object
+    abs_m.scale = (1.4, 0.95, 0.9)
+    abs_m.data.materials.append(m_silv)
+    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0.292, 0))
+    head = bpy.context.active_object
+    head.data.materials.append(m_blue)
+    bpy.ops.mesh.primitive_cube_add(size=0.03, location=(0, 0.282, 0.022))
+    fp = bpy.context.active_object
+    fp.scale = (1.1, 0.8, 0.4)
+    fp.data.materials.append(m_silv)
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_cube_add(size=0.04, location=(s * 0.028, 0.078, 0))
+        leg = bpy.context.active_object
+        leg.scale = (0.95, 3.0, 1.1)
+        leg.data.materials.append(m_blue)
+        bpy.ops.mesh.primitive_cube_add(size=0.036, location=(s * 0.072, 0.19, 0.004))
+        arm = bpy.context.active_object
+        arm.scale = (0.9, 2.5, 1.0)
+        arm.data.materials.append(m_red)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.005, depth=0.095, location=(s * 0.088, 0.245, -0.012))
+        bpy.context.active_object.data.materials.append(m_silv)
+        bpy.ops.mesh.primitive_cube_add(size=0.01, location=(s * 0.012, 0.298, 0.024))
+        op = bpy.context.active_object
+        op.data.materials.append(m_optic)
+    export_glb("optimus.glb")
+
+
 if __name__ == "__main__":
     build_persian_cat()
     build_white_owl()
+    build_action_figures()

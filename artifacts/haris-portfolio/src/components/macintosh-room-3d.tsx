@@ -1930,6 +1930,7 @@ export function MacintoshRoom3D({
       }
 
       shelfGroup.add(fig);
+      void tryLoadBlenderGlb(`/models/${type}.glb`, fig, 1);
       fig.traverse((c) => {
         if ((c as THREE.Mesh).isMesh) registerInteractive(c, 'focus-rack', label);
       });
@@ -2621,7 +2622,7 @@ export function MacintoshRoom3D({
       const catZ = 2.15 + Math.cos(catT) * 1.35;
       const dxCat = Math.cos(catT) * 1.85;
       const dzCat = -Math.sin(catT) * 1.35;
-      catGroup.position.set(catX, 0, catZ);
+      catGroup.position.set(catX, Math.abs(Math.sin(elapsed * 7.5)) * 0.016, catZ);
       catGroup.rotation.y = Math.atan2(dxCat, dzCat);
       const stride = Math.sin(elapsed * 7.5) * 0.32;
       catLegs[0].rotation.x = stride;
@@ -2647,9 +2648,9 @@ export function MacintoshRoom3D({
       }
 
       const rackPose = {
-        pos: new THREE.Vector3(2.08, 1.02, -0.35),
-        target: new THREE.Vector3(2.55, 0.92, -1.95),
-        fov: 42,
+        pos: new THREE.Vector3(1.96, 0.96, -0.02),
+        target: new THREE.Vector3(2.55, 0.88, -1.95),
+        fov: 45,
       };
       const goalPose = isFocused ? macPose : isRackFocused ? rackPose : roomPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
@@ -2794,7 +2795,7 @@ export function MacintoshRoom3D({
       <div ref={containerRef} className="h-full w-full touch-none" />
 
       {!focusedOnMac && focusedOnRack && (
-        <div className="absolute top-16 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2">
+        <div className="absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
           <button
             type="button"
             onClick={() => {
