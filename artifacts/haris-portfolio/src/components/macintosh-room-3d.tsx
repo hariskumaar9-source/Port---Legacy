@@ -436,6 +436,97 @@ function createThemedPosterTexture(theme: PosterTheme): THREE.CanvasTexture {
   return tex;
 }
 
+function createBookCoverTexture(
+  bg: string,
+  fg: string,
+  accent: string,
+  title: string,
+  author: string
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 360);
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(6, 6, 244, 348);
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(18, 22, 220, 44);
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText(author.toUpperCase(), 26, 50);
+
+  ctx.fillStyle = fg;
+  ctx.font = '900 28px sans-serif';
+  const words = title.split(' ');
+  let y = 128;
+  let line = '';
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > 210) {
+      ctx.fillText(line, 20, y);
+      line = w;
+      y += 34;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, 20, y);
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(20, 290, 216, 40);
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('HARIS LIBRARY', 30, 316);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCautionSignTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 420;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#e8b923';
+  ctx.fillRect(0, 0, 256, 420);
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 240, 404);
+
+  ctx.fillStyle = '#111111';
+  ctx.font = '900 28px sans-serif';
+  ctx.fillText('CAUTION', 56, 58);
+
+  // Warning triangle
+  ctx.beginPath();
+  ctx.moveTo(128, 82);
+  ctx.lineTo(188, 182);
+  ctx.lineTo(68, 182);
+  ctx.closePath();
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.font = '900 54px sans-serif';
+  ctx.fillText('!', 118, 168);
+
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText('PARODY NOTICE:', 36, 226);
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('HARIS-TOSH 7.5', 42, 256);
+  ctx.fillText('NOT APPLE INC.', 42, 280);
+  ctx.fillText('OFFICIAL YT EMBED', 32, 314);
+  ctx.fillText('NO COPYRIGHT', 54, 344);
+  ctx.fillText('STRIKE PLZ :)', 50, 368);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createTileFloorTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -1009,7 +1100,7 @@ export function MacintoshRoom3D({
     // =========================================================================
     // 3. MANGA, HIP HOP, WALKMAN, AMP, Y2K PHONE & VIDEO GAMES POSTERS
     // =========================================================================
-    const posterTextures: THREE.CanvasTexture[] = [];
+    const posterTextures: THREE.Texture[] = [];
     const addPoster = (
       x: number,
       y: number,
@@ -1034,14 +1125,38 @@ export function MacintoshRoom3D({
       return mesh;
     };
 
+    const textureLoader = new THREE.TextureLoader();
+    const addImagePoster = (
+      x: number,
+      y: number,
+      z: number,
+      ry: number,
+      w: number,
+      h: number,
+      url: string,
+      actionId?: string,
+      label?: string
+    ) => {
+      const tex = textureLoader.load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      posterTextures.push(tex);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65 })
+      );
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = ry;
+      roomGroup.add(mesh);
+      if (actionId && label) registerInteractive(mesh, actionId, label);
+      return mesh;
+    };
+
     addPoster(-1.55, 2.35, -2.46, 0, 1.02, 1.32, 'manga', 'enter-about', 'Manga Poster — About Haris');
-    addPoster(1.55, 2.38, -2.46, 0, 1.02, 1.32, 'hiphop', 'enter-work', 'Hip Hop Poster — View Work');
-    addPoster(-2.78, 2.15, -2.46, 0, 0.96, 1.24, 'walkman', 'enter-skills', 'Walkman Poster — Toolkit');
-    addPoster(2.78, 2.15, -2.46, 0, 0.96, 1.24, 'games', 'enter-work', 'Y2K Games Poster — Projects');
-    addPoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, 'amp', 'enter-experience', 'Hi-Fi Amp — Experience');
-    addPoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, 'phone', 'enter-contact', 'Y2K Mobile — Contact Desk');
-    // Funny Parody & YouTube Fair-Use Disclaimer Poster on the wall beside the TV
-    addPoster(-1.55, 3.65, -2.46, 0, 0.92, 1.15, 'desk-sticker', 'enter-about', 'Parody & Fair-Use Disclaimer');
+    addImagePoster(1.55, 2.38, -2.46, 0, 1.02, 1.32, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
+    addImagePoster(-2.78, 2.15, -2.46, 0, 0.96, 1.24, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
+    addImagePoster(2.78, 2.15, -2.46, 0, 0.96, 1.24, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
+    addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/spiderman-pixel.jpg', 'enter-skills', 'Pixel Spider-Man — Toolkit');
+    addImagePoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, '/posters/batman.jpg', 'enter-contact', 'Batman — Contact Desk');
 
     // =========================================================================
     // 3B. 7.1 SURROUND SOUND SPEAKERS AROUND THE ROOM (FL, FC, FR, SL, SR, RL, RR + LFE SUB)
@@ -1130,52 +1245,88 @@ export function MacintoshRoom3D({
     roomGroup.add(deskGroup);
 
     const signGroup = new THREE.Group();
+    const cautionTex = createCautionSignTexture();
+    posterTextures.push(cautionTex);
     const yellowPlastic = new THREE.MeshStandardMaterial({ color: '#e8b923', roughness: 0.4 });
+    const cautionFaceMat = new THREE.MeshStandardMaterial({ map: cautionTex, roughness: 0.45 });
     const legA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.5, 0.025), yellowPlastic);
     legA.position.set(0, 0.24, 0.08);
     legA.rotation.x = -0.22;
     legA.castShadow = true;
+    const faceA = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.46), cautionFaceMat);
+    faceA.position.set(0, 0, 0.014);
+    legA.add(faceA);
+
     const legB = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.5, 0.025), yellowPlastic);
     legB.position.set(0, 0.24, -0.08);
     legB.rotation.x = 0.22;
     legB.castShadow = true;
+    const faceB = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.46), cautionFaceMat);
+    faceB.position.set(0, 0, -0.014);
+    faceB.rotation.y = Math.PI;
+    legB.add(faceB);
+
     signGroup.add(legA, legB);
     signGroup.position.set(-1.42, 0, 0.65);
     signGroup.rotation.y = 0.35;
     roomGroup.add(signGroup);
+    registerInteractive(legA, 'enter-disclaimer', 'Parody & Fair-Use Disclaimer');
 
     const shelfGroup = new THREE.Group();
     const shelfMetal = new THREE.MeshStandardMaterial({ color: '#d8d6ce', roughness: 0.5 });
-    const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.75, 0.05), shelfMetal);
+    const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.75, 0.05), shelfMetal);
     shelfBack.position.set(0, 0.875, 0);
     shelfBack.castShadow = true;
     shelfGroup.add(shelfBack);
     for (let s = 0; s < 4; s++) {
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.04, 0.4), shelfMetal);
-      plank.position.set(0, 0.22 + s * 0.44, 0.18);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.04, 0.42), shelfMetal);
+      plank.position.set(0, 0.22 + s * 0.44, 0.19);
       plank.castShadow = true;
       shelfGroup.add(plank);
     }
-    const shelfBoxes: { mesh: THREE.Mesh; baseY: number }[] = [];
-    ['#d8ee57', '#ff5938', '#3b62d1', '#68c796'].forEach((col, i) => {
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(0.21, 0.24, 0.21),
-        new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+
+    // 6 Floating Books on Projects Shelf (Japanese Manga, Sigmund Freud, Godfather, American Psycho, Fight Club, Batman)
+    const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
+    const booksSpec = [
+      { title: 'JAPANESE MANGA VOL.1', author: 'SLAM DUNK', bg: '#f7f4eb', fg: '#111111', accent: '#e03a3e', x: -0.34, y: 0.84, z: 0.21 },
+      { title: 'PSYCHOLOGY OF MIND', author: 'SIGMUND FREUD', bg: '#1e2c3a', fg: '#ffffff', accent: '#d8ee57', x: 0.0, y: 0.84, z: 0.21 },
+      { title: 'THE GODFATHER', author: 'MARIO PUZO', bg: '#111111', fg: '#ffffff', accent: '#c9a227', x: 0.34, y: 0.84, z: 0.21 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', fg: '#111111', accent: '#d93829', x: -0.34, y: 1.28, z: 0.21 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', fg: '#111111', accent: '#ffffff', x: 0.0, y: 1.28, z: 0.21 },
+      { title: 'BATMAN COMICS', author: 'DC DETECTIVE', bg: '#141619', fg: '#f5d938', accent: '#f5d938', x: 0.34, y: 1.28, z: 0.21 },
+    ];
+    const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
+    booksSpec.forEach((bk, idx) => {
+      const bookGrp = new THREE.Group();
+      const coverTex = createBookCoverTexture(bk.bg, bk.fg, bk.accent, bk.title, bk.author);
+      posterTextures.push(coverTex);
+      const coverMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.28, 0.045),
+        [
+          pagesMat,
+          new THREE.MeshStandardMaterial({ color: bk.accent, roughness: 0.5 }),
+          pagesMat,
+          pagesMat,
+          new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.45 }),
+          new THREE.MeshStandardMaterial({ color: bk.bg, roughness: 0.5 }),
+        ]
       );
-      const baseY = 0.8 + Math.floor(i / 2) * 0.44;
-      box.position.set(-0.28 + (i % 2) * 0.52, baseY, 0.2);
-      box.rotation.y = (i - 1.5) * 0.15;
-      box.castShadow = true;
-      shelfGroup.add(box);
-      shelfBoxes.push({ mesh: box, baseY });
+      coverMesh.castShadow = true;
+      bookGrp.add(coverMesh);
+      bookGrp.position.set(bk.x, bk.y, bk.z);
+      bookGrp.rotation.y = (idx % 2 === 0 ? 1 : -1) * 0.14;
+      shelfGroup.add(bookGrp);
+      shelfBooks.push({ mesh: bookGrp, baseY: bk.y });
+      registerInteractive(coverMesh, 'enter-work', `${bk.title} — ${bk.author}`);
     });
     shelfGroup.position.set(2.55, 0, -1.95);
     shelfGroup.rotation.y = -0.25;
     roomGroup.add(shelfGroup);
     registerInteractive(shelfBack, 'enter-work', 'Projects Shelf');
 
+    // Left Studio Deck + 6 Jumping 3D Retro Tech Objects (Walkman, CD Player, Game Boy, Cassette, Memory Card, VCR Tape)
     const fridge = new THREE.Mesh(
-      new THREE.BoxGeometry(1.05, 0.95, 0.72),
+      new THREE.BoxGeometry(1.15, 0.95, 0.78),
       new THREE.MeshStandardMaterial({ color: '#d7d5cc', roughness: 0.45 })
     );
     fridge.position.set(-2.55, 0.475, -1.85);
@@ -1183,6 +1334,97 @@ export function MacintoshRoom3D({
     fridge.castShadow = true;
     fridge.receiveShadow = true;
     roomGroup.add(fridge);
+
+    const deckGroup = new THREE.Group();
+    deckGroup.position.set(-2.55, 0.95, -1.85);
+    deckGroup.rotation.y = 0.25;
+    roomGroup.add(deckGroup);
+
+    const jumpingTech: { mesh: THREE.Group; baseY: number }[] = [];
+    const registerTechJump = (grp: THREE.Group, x: number, z: number, label: string) => {
+      const baseY = 0.09;
+      grp.position.set(x, baseY, z);
+      deckGroup.add(grp);
+      jumpingTech.push({ mesh: grp, baseY });
+      grp.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          registerInteractive(child, 'enter-skills', label);
+        }
+      });
+    };
+
+    const walkmanGrp = new THREE.Group();
+    walkmanGrp.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.045), new THREE.MeshStandardMaterial({ color: '#2148a8', roughness: 0.35 })),
+      (() => {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.047), new THREE.MeshStandardMaterial({ color: '#d5d8de', metalness: 0.5 }));
+        trim.position.x = -0.05;
+        return trim;
+      })(),
+      (() => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.008), new THREE.MeshStandardMaterial({ color: '#111318' }));
+        win.position.set(0.02, 0.01, 0.024);
+        return win;
+      })()
+    );
+    registerTechJump(walkmanGrp, -0.36, -0.14, 'Sony Walkman Player');
+
+    const cdGrp = new THREE.Group();
+    const cdBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.032, 24), new THREE.MeshStandardMaterial({ color: '#c4c7ce', metalness: 0.6, roughness: 0.25 }));
+    const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.035, 24), new THREE.MeshStandardMaterial({ color: '#7dd3fc', metalness: 0.85, roughness: 0.15 }));
+    cdGrp.add(cdBody, cdDisc);
+    cdGrp.rotation.x = 0.22;
+    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player');
+
+    const gbGrp = new THREE.Group();
+    gbGrp.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.20, 0.04), new THREE.MeshStandardMaterial({ color: '#d6d2c4', roughness: 0.45 })),
+      (() => {
+        const scr = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.075, 0.008), new THREE.MeshStandardMaterial({ color: '#7d9b38' }));
+        scr.position.set(0, 0.042, 0.02);
+        return scr;
+      })(),
+      (() => {
+        const btnA = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 12), new THREE.MeshStandardMaterial({ color: '#a81c4b' }));
+        btnA.rotation.x = Math.PI / 2;
+        btnA.position.set(0.035, -0.04, 0.022);
+        return btnA;
+      })()
+    );
+    registerTechJump(gbGrp, 0.36, -0.14, 'Classic Game Boy');
+
+    const cassGrp = new THREE.Group();
+    cassGrp.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.022), new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.4 })),
+      (() => {
+        const lbl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.048, 0.024), new THREE.MeshStandardMaterial({ color: '#f5821f' }));
+        lbl.position.y = 0.008;
+        return lbl;
+      })()
+    );
+    registerTechJump(cassGrp, -0.36, 0.16, 'Retro Cassette Tape');
+
+    const memGrp = new THREE.Group();
+    memGrp.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, 0.018), new THREE.MeshStandardMaterial({ color: '#454852', roughness: 0.45 })),
+      (() => {
+        const sticker = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 0.02), new THREE.MeshStandardMaterial({ color: '#d8ee57' }));
+        sticker.position.y = -0.01;
+        return sticker;
+      })()
+    );
+    registerTechJump(memGrp, 0.0, 0.16, '8MB Memory Card');
+
+    const vcrGrp = new THREE.Group();
+    vcrGrp.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.032), new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.5 })),
+      (() => {
+        const lbl = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.034), new THREE.MeshStandardMaterial({ color: '#f5f2e8' }));
+        lbl.position.y = 0.01;
+        return lbl;
+      })()
+    );
+    registerTechJump(vcrGrp, 0.36, 0.16, 'VHS / VCR Tape');
 
     const rug = new THREE.Mesh(
       new THREE.PlaneGeometry(2.7, 1.75),
@@ -1726,9 +1968,14 @@ export function MacintoshRoom3D({
         cone.scale.set(bassBeat, bassBeat, 1);
       });
 
-      // Jumping Standee Loop on Projects Shelf Boxes
-      shelfBoxes.forEach((sb, idx) => {
-        sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 3.6 + idx * 0.9)) * 0.085;
+      // Floating Books Loop on Projects Shelf
+      shelfBooks.forEach((sb, idx) => {
+        sb.mesh.position.y = sb.baseY + Math.sin(elapsed * 2.6 + idx * 0.85) * 0.045;
+      });
+
+      // Jumping Retro Tech Loop on Left Studio Deck (Walkman, CD, Game Boy, Cassette, Memory Card, VCR)
+      jumpingTech.forEach((jt, idx) => {
+        jt.mesh.position.y = jt.baseY + Math.abs(Math.sin(elapsed * 3.4 + idx * 0.75)) * 0.095;
       });
 
       // Smoothly interpolate between Room View and Focused System-in-System Mac View
