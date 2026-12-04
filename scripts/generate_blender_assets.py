@@ -254,43 +254,102 @@ def build_action_figures():
         eye.data.materials.append(white_eye)
     export_glb("batman.glb")
 
-    # Itachi Uchiha
+    # Itachi Uchiha (Detailed Open-Front Akatsuki Cloak, Sleeves, Legs, Konoha Headband & Hair)
     clear_scene()
-    cloak_m = make_mat("AkatsukiCloak", (0.10, 0.10, 0.13), roughness=0.52)
-    red_m = make_mat("AkatsukiRed", (0.90, 0.12, 0.15), roughness=0.32, emission=(0.65, 0.06, 0.06), emission_strength=0.7)
+    cloak_m = make_mat("AkatsukiCloak", (0.09, 0.09, 0.11), roughness=0.50)
+    red_m = make_mat("AkatsukiRed", (0.90, 0.12, 0.15), roughness=0.32, emission=(0.65, 0.06, 0.06), emission_strength=0.6)
+    lining_m = make_mat("AkatsukiLining", (0.55, 0.08, 0.10), roughness=0.55)
     skin_m = make_mat("ItachiSkin", (0.93, 0.82, 0.74), roughness=0.52)
-    hair_m = make_mat("ItachiHair", (0.05, 0.05, 0.07), roughness=0.62)
-    metal_m = make_mat("Headband", (0.72, 0.75, 0.80), roughness=0.22, metallic=0.80)
+    hair_m = make_mat("ItachiHair", (0.05, 0.05, 0.07), roughness=0.60)
+    metal_m = make_mat("Headband", (0.76, 0.80, 0.86), roughness=0.20, metallic=0.85)
+    cloth_m = make_mat("HeadbandCloth", (0.10, 0.14, 0.24), roughness=0.65)
 
+    # Display base
     bpy.ops.mesh.primitive_cylinder_add(radius=0.09, depth=0.016, location=(0, 0, 0.008))
     bpy.context.active_object.data.materials.append(cloak_m)
-    bpy.ops.mesh.primitive_cone_add(radius1=0.072, radius2=0.046, depth=0.23, location=(0, 0, 0.13))
-    cloak = bpy.context.active_object
-    cloak.data.materials.append(cloak_m)
-    add_subsurf(cloak, 2)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.052, depth=0.048, location=(0, 0, 0.25))
+
+    # Legs & sandals
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.016, depth=0.10, location=(s * 0.022, 0, 0.068))
+        leg = bpy.context.active_object
+        leg.data.materials.append(cloth_m)
+        bpy.ops.mesh.primitive_cube_add(size=0.026, location=(s * 0.022, -0.006, 0.022))
+        sandal = bpy.context.active_object
+        sandal.scale = (1.0, 1.4, 0.5)
+        sandal.data.materials.append(cloak_m)
+
+    # Inner black tunic
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.036, depth=0.14, location=(0, 0, 0.175))
+    tunic = bpy.context.active_object
+    tunic.scale = (1.0, 0.75, 1.0)
+    tunic.data.materials.append(hair_m)
+
+    # Akatsuki Coat (open front via 2 front lapels + back coat + high red-lined collar)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.056, depth=0.19, location=(0, 0.014, 0.145))
+    back_coat = bpy.context.active_object
+    back_coat.scale = (1.05, 0.65, 1.0)
+    back_coat.data.materials.append(cloak_m)
+    add_subsurf(back_coat, 1)
+
+    for s in (-1, 1):
+        # Front lapels
+        bpy.ops.mesh.primitive_cube_add(size=0.042, location=(s * 0.026, -0.024, 0.148))
+        lapel = bpy.context.active_object
+        lapel.scale = (0.95, 0.32, 4.1)
+        lapel.rotation_euler = (0, s * -0.06, 0)
+        lapel.data.materials.append(cloak_m)
+        add_bevel(lapel, 0.003, 2)
+
+        # Wide flared Akatsuki sleeves
+        bpy.ops.mesh.primitive_cone_add(radius1=0.030, radius2=0.020, depth=0.095, location=(s * 0.058, -0.010, 0.185))
+        sleeve = bpy.context.active_object
+        sleeve.rotation_euler = (0.35, s * -0.35, 0)
+        sleeve.data.materials.append(cloak_m)
+        add_subsurf(sleeve, 1)
+
+        # Crisp red Akatsuki cloud on lapel
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(s * 0.028, -0.032, 0.12 + (0.04 if s > 0 else 0)))
+        cl = bpy.context.active_object
+        cl.scale = (1.35, 0.35, 0.85)
+        cl.data.materials.append(red_m)
+
+    # High Akatsuki collar + red inner lining
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.050, depth=0.046, location=(0, 0.004, 0.252))
     collar = bpy.context.active_object
     collar.data.materials.append(cloak_m)
     add_subsurf(collar, 1)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.039, location=(0, 0, 0.282))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.046, depth=0.044, location=(0, 0.004, 0.253))
+    lining = bpy.context.active_object
+    lining.data.materials.append(lining_m)
+
+    # Head, Konoha headband, ponytail & Sharingan eyes
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.037, location=(0, -0.004, 0.285))
     head = bpy.context.active_object
     head.data.materials.append(skin_m)
     add_subsurf(head, 2)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.042, location=(0, 0.008, 0.292))
+
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.040, location=(0, 0.006, 0.296))
     hair = bpy.context.active_object
     hair.data.materials.append(hair_m)
     add_subsurf(hair, 1)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.041, depth=0.015, location=(0, 0, 0.296))
-    bpy.context.active_object.data.materials.append(metal_m)
-    for cx, cy, cz in ((-0.032, -0.046, 0.115), (0.03, -0.04, 0.17), (-0.015, -0.054, 0.065), (0.025, -0.052, 0.09)):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.014, location=(cx, cy, cz))
-        cl = bpy.context.active_object
-        cl.scale = (1.3, 0.5, 0.8)
-        cl.data.materials.append(red_m)
+
+    bpy.ops.mesh.primitive_cone_add(radius1=0.022, radius2=0.006, depth=0.085, location=(0, 0.038, 0.265))
+    ponytail = bpy.context.active_object
+    ponytail.rotation_euler = (-0.55, 0, 0)
+    ponytail.data.materials.append(hair_m)
+    add_subsurf(ponytail, 1)
+
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.039, depth=0.015, location=(0, -0.002, 0.300))
+    bpy.context.active_object.data.materials.append(cloth_m)
+    bpy.ops.mesh.primitive_cube_add(size=0.016, location=(0, -0.040, 0.300))
+    plate = bpy.context.active_object
+    plate.scale = (2.1, 0.3, 0.85)
+    plate.data.materials.append(metal_m)
+
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0055, location=(s * 0.014, -0.036, 0.282))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0052, location=(s * 0.013, -0.039, 0.285))
         bpy.context.active_object.data.materials.append(red_m)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.007, depth=0.05, location=(s * 0.028, -0.022, 0.262))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.0065, depth=0.055, location=(s * 0.026, -0.024, 0.266))
         st = bpy.context.active_object
         st.data.materials.append(hair_m)
     export_glb("itachi.glb")

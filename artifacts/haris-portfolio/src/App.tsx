@@ -204,6 +204,43 @@ function Home() {
 
   // Unified 3D Room + Macintosh Hardware State
   const [viewMode, setViewMode] = useState<'room' | 'os'>('room');
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [isRoomLoaded, setIsRoomLoaded] = useState(false);
+
+  useEffect(() => {
+    if (loadProgress >= 100) {
+      const t = window.setTimeout(() => setIsRoomLoaded(true), 350);
+      return () => window.clearTimeout(t);
+    }
+    const fallback = window.setTimeout(() => {
+      setLoadProgress(100);
+      setIsRoomLoaded(true);
+    }, 3200);
+    return () => window.clearTimeout(fallback);
+  }, [loadProgress]);
+
+  useEffect(() => {
+    if (viewMode !== 'os') return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        retroAudio.click();
+        setViewMode('room');
+      }
+    };
+    const onRightClick = (e: globalThis.MouseEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      e.preventDefault();
+      retroAudio.click();
+      setViewMode('room');
+    };
+    window.addEventListener('keydown', onEsc);
+    window.addEventListener('contextmenu', onRightClick);
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      window.removeEventListener('contextmenu', onRightClick);
+    };
+  }, [viewMode]);
   const [powerOn, setPowerOn] = useState(true);
   const [floppyInserted, setFloppyInserted] = useState(false);
   const [tvChannel, setTvChannel] = useState(0);
@@ -336,6 +373,8 @@ function Home() {
       if (action.windowId) {
         openWindow(action.windowId);
       }
+    } else if (action.type === 'exit-os') {
+      setViewMode('room');
     }
   };
 
@@ -546,6 +585,7 @@ function Home() {
           crtEnabled={crtEnabled}
           onAction={handleRoomAction}
           onCrtBoundsChange={setCrtBounds}
+          onLoadProgress={setLoadProgress}
           tvOverlayRef={tvOverlayRef}
           activeWindowTitle={
             windows.work
@@ -592,6 +632,26 @@ function Home() {
             {TV_CHANNELS[tvChannel].code} {tvPaused ? '⏸' : tvMuted ? '🔇' : '🔊'}
           </div>
         </div>
+
+        {!isRoomLoaded && (
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0c101b] text-[#d8ee57] font-mono select-none">
+            <div className="w-[300px] sm:w-[360px] rounded border-2 border-[#d8ee57] bg-[#131826] p-5 shadow-[6px_6px_0px_#000000]">
+              <div className="flex items-center justify-between text-xs font-bold tracking-wider mb-2">
+                <span>HARIS.ROOM // 3D STUDIO</span>
+                <span>{loadProgress}%</span>
+              </div>
+              <div className="h-3 w-full overflow-hidden border-2 border-black bg-black">
+                <div
+                  className="h-full bg-[#d8ee57] transition-all duration-200"
+                  style={{ width: `${Math.max(8, loadProgress)}%` }}
+                />
+              </div>
+              <div className="mt-2.5 text-[10px] text-white/75">
+                Loading Blender 3D models, posters &amp; HarisOS 7.5...
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Room Mode HUD */}
         {viewMode === 'room' && (

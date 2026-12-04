@@ -6,6 +6,7 @@ import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
 
 export type RoomAction =
   | { type: 'enter-os'; windowId?: string }
+  | { type: 'exit-os' }
   | { type: 'toggle-power' }
   | { type: 'toggle-floppy' }
   | { type: 'mouse-click' }
@@ -112,6 +113,7 @@ interface MacintoshRoom3DProps {
   crtEnabled: boolean;
   onAction: (action: RoomAction) => void;
   onCrtBoundsChange?: (bounds: CrtScreenBounds | null) => void;
+  onLoadProgress?: (pct: number) => void;
   tvOverlayRef?: React.RefObject<HTMLDivElement | null>;
   activeWindowTitle?: string;
 }
@@ -889,6 +891,7 @@ export function MacintoshRoom3D({
   bgmPlaying,
   onAction,
   onCrtBoundsChange,
+  onLoadProgress,
   tvOverlayRef,
   activeWindowTitle = 'HarisOS 7.5 — Portfolio',
 }: MacintoshRoom3DProps) {
@@ -1545,6 +1548,14 @@ export function MacintoshRoom3D({
       return frame;
     };
 
+    const loadingMgr = THREE.DefaultLoadingManager;
+    loadingMgr.onProgress = (_url, loaded, total) => {
+      onLoadProgress?.(Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)));
+    };
+    loadingMgr.onLoad = () => {
+      onLoadProgress?.(100);
+    };
+
     const textureLoader = new THREE.TextureLoader();
     const addImagePoster = (
       x: number,
@@ -1557,20 +1568,34 @@ export function MacintoshRoom3D({
       actionId?: string,
       label?: string
     ) => {
-      const tex = textureLoader.load(url);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      posterTextures.push(tex);
       const group = new THREE.Group();
       group.position.set(x, y, z);
       group.rotation.y = ry;
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62 })
+        new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.62 })
       );
       mesh.position.z = 0.008;
-      group.add(mesh, buildWoodenFrame(w, h));
+      let frameGroup = buildWoodenFrame(w, h);
+      group.add(mesh, frameGroup);
       roomGroup.add(group);
       if (actionId && label) registerInteractive(mesh, actionId, label);
+
+      const tex = textureLoader.load(url, (loadedTex) => {
+        const img = loadedTex.image as { width?: number; height?: number } | undefined;
+        if (img && img.width && img.height) {
+          const exactW = h * (img.width / img.height);
+          mesh.geometry.dispose();
+          mesh.geometry = new THREE.PlaneGeometry(exactW, h);
+          group.remove(frameGroup);
+          frameGroup = buildWoodenFrame(exactW, h);
+          group.add(frameGroup);
+        }
+      });
+      tex.colorSpace = THREE.SRGBColorSpace;
+      posterTextures.push(tex);
+      (mesh.material as THREE.MeshStandardMaterial).map = tex;
+      (mesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
       return mesh;
     };
 
@@ -2497,10 +2522,33 @@ export function MacintoshRoom3D({
     };
 
     const domEl = renderer.domElement;
+    const onKeyDownZoomOut = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (focusedOnRackRef.current) {
+          retroAudio.click();
+          setFocusedOnRack(false);
+        } else if (propsRef.current.focusedOnMac) {
+          retroAudio.click();
+          propsRef.current.onAction({ type: 'exit-os' });
+        }
+      }
+      onKeyDown();
+    };
+    const onContextMenuZoomOut = (e: MouseEvent) => {
+      e.preventDefault();
+      if (focusedOnRackRef.current) {
+        retroAudio.click();
+        setFocusedOnRack(false);
+      } else if (propsRef.current.focusedOnMac) {
+        retroAudio.click();
+        propsRef.current.onAction({ type: 'exit-os' });
+      }
+    };
     domEl.addEventListener('pointerdown', onPointerDown);
+    domEl.addEventListener('contextmenu', onContextMenuZoomOut);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDownZoomOut);
 
     const handleResize = () => {
       if (!container) return;
@@ -2788,9 +2836,10 @@ export function MacintoshRoom3D({
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       domEl.removeEventListener('pointerdown', onPointerDown);
+      domEl.removeEventListener('contextmenu', onContextMenuZoomOut);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDownZoomOut);
       posterTextures.forEach((t) => t.dispose());
       floorTex.dispose();
       crtTex.dispose();
