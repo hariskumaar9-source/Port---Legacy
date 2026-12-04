@@ -919,8 +919,8 @@ function Home() {
                     <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85" />
                   </div>
 
-        {/* Desktop Icons Array (Evenly spaced grid across every viewport) */}
-        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 grid-flow-row gap-x-3 gap-y-2.5 sm:gap-x-4 sm:gap-y-3 w-fit select-none">
+        {/* Desktop Icons Array (6 per column, flowing into next column) */}
+        <div className="relative z-10 grid grid-flow-col grid-rows-6 gap-x-2.5 gap-y-1.5 w-fit select-none">
           <DesktopIcon
             id="work"
             title="01_Work.fldr"
