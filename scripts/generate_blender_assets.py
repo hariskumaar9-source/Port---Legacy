@@ -1,11 +1,14 @@
 r"""
-Blender 5.3 Python script to generate Subdivision-Surface & Beveled 3D GLB assets
+Blender 5.3 Python script to generate upright, Y-up-compatible GLB assets
 for Haris-Kumaar-Portfolio.
+Blender uses Z-up (X = right, -Y = front/+Z in Three.js, Z = height/+Y in Three.js).
+With export_yup=True, all models stand upright at Y=0 and face +Z in Three.js.
 Run with:
   & "G:\Blender\blender.exe" --background --python scripts\generate_blender_assets.py
 """
 import os
 import math
+import random
 import bpy
 
 OUT_DIR = os.path.abspath(
@@ -49,11 +52,12 @@ def add_bevel(obj, width=0.004, segments=2):
 
 def export_glb(filename):
     path = os.path.join(OUT_DIR, filename)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, use_selection=False)
     print(f"Exported: {path}")
 
 
 def build_persian_cat():
+    """Upright Persian Cat in Blender Z-up, facing -Y (= +Z in Three.js)."""
     clear_scene()
     fur = make_mat("PersianFur", (0.97, 0.94, 0.90), roughness=0.75)
     fluff = make_mat("PersianFluff", (0.93, 0.89, 0.83), roughness=0.80)
@@ -61,58 +65,62 @@ def build_persian_cat():
     amber = make_mat("AmberEye", (1.0, 0.68, 0.10), roughness=0.08, emission=(0.4, 0.25, 0.0))
     pupil = make_mat("Pupil", (0.03, 0.03, 0.03), roughness=0.1)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.115, location=(0, 0.21, 0))
+    # Torso elongated along Y (front-back)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.115, location=(0, 0, 0.21))
     torso = bpy.context.active_object
-    torso.scale = (0.95, 1.65, 0.92)
+    torso.scale = (0.92, 1.65, 0.92)
     torso.data.materials.append(fur)
     add_subsurf(torso, 2)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.132, location=(0, 0.24, 0.15))
+    # Fluffy chest ruff at front (-Y)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.132, location=(0, -0.15, 0.24))
     ruff = bpy.context.active_object
-    ruff.scale = (1.08, 0.85, 0.95)
+    ruff.scale = (1.06, 0.92, 0.88)
     ruff.data.materials.append(fluff)
     add_subsurf(ruff, 2)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.122, location=(0, 0.30, 0.24))
+    # Rounded Persian head
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.122, location=(0, -0.23, 0.31))
     head = bpy.context.active_object
     head.scale = (1.14, 0.92, 0.95)
     head.data.materials.append(fur)
     add_subsurf(head, 2)
 
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.052, location=(s * 0.052, 0.275, 0.30))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.052, location=(s * 0.052, -0.29, 0.285))
         cheek = bpy.context.active_object
         cheek.data.materials.append(fluff)
         add_subsurf(cheek, 1)
 
-        bpy.ops.mesh.primitive_cone_add(radius1=0.04, depth=0.075, location=(s * 0.082, 0.39, 0.22))
+        bpy.ops.mesh.primitive_cone_add(radius1=0.04, depth=0.075, location=(s * 0.082, -0.21, 0.405))
         ear = bpy.context.active_object
-        ear.rotation_euler = (0, 0, s * -0.25)
+        ear.rotation_euler = (0, s * 0.25, 0)
         ear.data.materials.append(fluff)
         add_subsurf(ear, 1)
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.02, location=(s * 0.048, 0.315, 0.335))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.02, location=(s * 0.048, -0.325, 0.325))
         bpy.context.active_object.data.materials.append(amber)
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.01, location=(s * 0.048, 0.315, 0.351))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.01, location=(s * 0.048, -0.341, 0.325))
         bpy.context.active_object.data.materials.append(pupil)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=(0, 0.285, 0.355))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=(0, -0.345, 0.295))
     bpy.context.active_object.data.materials.append(pink)
 
-    for lx, lz in ((-0.07, 0.13), (0.07, 0.13), (-0.07, -0.13), (0.07, -0.13)):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.15, location=(lx, 0.085, lz))
+    for lx, ly in ((-0.07, -0.13), (0.07, -0.13), (-0.07, 0.13), (0.07, 0.13)):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.15, location=(lx, ly, 0.085))
         leg = bpy.context.active_object
         leg.data.materials.append(fur)
         add_subsurf(leg, 1)
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.036, location=(lx, 0.022, lz + 0.012))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.036, location=(lx, ly - 0.012, 0.022))
         paw = bpy.context.active_object
-        paw.scale = (1.0, 0.65, 1.2)
+        paw.scale = (1.0, 1.2, 0.65)
         paw.data.materials.append(fluff)
         add_subsurf(paw, 1)
 
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.036, depth=0.28, location=(0, 0.32, -0.24))
+    # Curved upright fluffy tail at back (+Y)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.036, depth=0.28, location=(0, 0.24, 0.32))
     tail = bpy.context.active_object
     tail.rotation_euler = (-0.65, 0, 0)
     tail.data.materials.append(fluff)
@@ -121,89 +129,111 @@ def build_persian_cat():
 
 
 def build_white_owl():
+    """Upright White Owl in Blender Z-up, standing at Z=0, facing -Y (= +Z in Three.js)."""
     clear_scene()
     white = make_mat("OwlWhite", (0.98, 0.98, 0.99), roughness=0.68)
     shade = make_mat("OwlShade", (0.83, 0.85, 0.90), roughness=0.74)
     amber = make_mat("OwlAmber", (1.0, 0.68, 0.10), roughness=0.08, emission=(0.45, 0.28, 0.0))
     pupil = make_mat("OwlPupil", (0.03, 0.03, 0.03), roughness=0.1)
     beak_mat = make_mat("OwlBeak", (0.20, 0.22, 0.26), roughness=0.35)
+    talon_m = make_mat("OwlTalon", (0.28, 0.29, 0.33), roughness=0.5)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.145, location=(0, 0.17, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.142, location=(0, 0, 0.17))
     body = bpy.context.active_object
-    body.scale = (0.95, 0.9, 1.25)
+    body.scale = (0.95, 0.88, 1.25)
     body.data.materials.append(white)
     add_subsurf(body, 2)
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=(0, 0.355, 0.01))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=(0, -0.01, 0.355))
     head = bpy.context.active_object
     head.scale = (1.06, 0.96, 0.96)
     head.data.materials.append(white)
     add_subsurf(head, 2)
 
+    # Tail feathers at back (+Y)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.065, depth=0.16, location=(0, 0.10, 0.04))
+    tail = bpy.context.active_object
+    tail.scale = (1.15, 0.35, 1.0)
+    tail.rotation_euler = (math.pi - 0.35, 0, 0)
+    tail.data.materials.append(shade)
+    add_subsurf(tail, 1)
+
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(s * 0.125, 0.17, -0.01))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(s * 0.122, 0.01, 0.17))
         wing = bpy.context.active_object
-        wing.scale = (0.38, 0.75, 1.15)
+        wing.scale = (0.36, 0.72, 1.15)
         wing.data.materials.append(shade)
         add_subsurf(wing, 2)
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(s * 0.042, 0.37, 0.098))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(s * 0.042, -0.098, 0.37))
         bpy.context.active_object.data.materials.append(amber)
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(s * 0.042, 0.37, 0.114))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(s * 0.042, -0.114, 0.37))
         bpy.context.active_object.data.materials.append(pupil)
 
-        bpy.ops.mesh.primitive_cone_add(radius1=0.024, depth=0.06, location=(s * 0.068, 0.445, 0))
+        bpy.ops.mesh.primitive_cone_add(radius1=0.024, depth=0.06, location=(s * 0.068, 0, 0.445))
         tuft = bpy.context.active_object
-        tuft.rotation_euler = (0, 0, s * -0.4)
+        tuft.rotation_euler = (0, s * 0.4, 0)
         tuft.data.materials.append(shade)
         add_subsurf(tuft, 1)
 
-    bpy.ops.mesh.primitive_cone_add(radius1=0.016, depth=0.044, location=(0, 0.345, 0.112))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=0.04, location=(s * 0.052, -0.02, 0.015))
+        t = bpy.context.active_object
+        t.rotation_euler = (math.pi / 2, 0, 0)
+        t.data.materials.append(talon_m)
+
+    bpy.ops.mesh.primitive_cone_add(radius1=0.016, depth=0.044, location=(0, -0.112, 0.345))
     beak = bpy.context.active_object
-    beak.rotation_euler = (math.pi / 2 + 0.4, 0, 0)
+    beak.rotation_euler = (math.pi / 2 + 0.35, 0, 0)
     beak.data.materials.append(beak_mat)
     export_glb("white_owl.glb")
 
 
 def build_action_figures():
+    """All 3 action figures upright in Blender Z-up, standing on Z=0, facing -Y (= +Z Three.js)."""
     # Batman
     clear_scene()
     armor = make_mat("BatArmor", (0.10, 0.11, 0.14), roughness=0.38, metallic=0.35)
+    cape_m = make_mat("BatCape", (0.05, 0.05, 0.07), roughness=0.7)
     gold = make_mat("BatGold", (0.92, 0.70, 0.10), roughness=0.3, metallic=0.6)
     skin = make_mat("BatSkin", (0.87, 0.71, 0.60), roughness=0.55)
     white_eye = make_mat("BatEye", (0.98, 0.99, 1.0), roughness=0.2, emission=(0.8, 0.9, 1.0))
 
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.088, depth=0.016, location=(0, 0.008, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.088, depth=0.016, location=(0, 0, 0.008))
     bpy.context.active_object.data.materials.append(armor)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.11, location=(0, 0.195, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.11, location=(0, 0, 0.195))
     chest = bpy.context.active_object
-    chest.scale = (1.05, 0.7, 1.0)
+    chest.scale = (1.05, 0.68, 1.0)
     chest.data.materials.append(armor)
     add_subsurf(chest, 2)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.042, depth=0.018, location=(0, 0.138, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.042, depth=0.018, location=(0, 0, 0.138))
     bpy.context.active_object.data.materials.append(gold)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.038, location=(0, 0.282, 0))
+    bpy.ops.mesh.primitive_cube_add(size=0.032, location=(0, 0.036, 0.14))
+    cape = bpy.context.active_object
+    cape.scale = (3.4, 0.35, 6.2)
+    cape.rotation_euler = (-0.12, 0, 0)
+    cape.data.materials.append(cape_m)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.038, location=(0, 0, 0.282))
     cowl = bpy.context.active_object
     cowl.data.materials.append(armor)
     add_subsurf(cowl, 2)
-    bpy.ops.mesh.primitive_cube_add(size=0.028, location=(0, 0.264, 0.022))
+    bpy.ops.mesh.primitive_cube_add(size=0.028, location=(0, -0.022, 0.264))
     jaw = bpy.context.active_object
-    jaw.scale = (1.2, 0.8, 0.9)
+    jaw.scale = (1.2, 0.9, 0.8)
     jaw.data.materials.append(skin)
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.11, location=(s * 0.026, 0.075, 0))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.11, location=(s * 0.026, 0, 0.075))
         leg = bpy.context.active_object
         leg.data.materials.append(armor)
         add_subsurf(leg, 1)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.015, depth=0.095, location=(s * 0.064, 0.19, 0.005))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.015, depth=0.095, location=(s * 0.064, -0.005, 0.19))
         arm = bpy.context.active_object
-        arm.rotation_euler = (0, 0, s * 0.16)
+        arm.rotation_euler = (0, s * -0.16, 0)
         arm.data.materials.append(armor)
         add_subsurf(arm, 1)
-        bpy.ops.mesh.primitive_cone_add(radius1=0.009, depth=0.042, location=(s * 0.025, 0.324, 0))
+        bpy.ops.mesh.primitive_cone_add(radius1=0.009, depth=0.042, location=(s * 0.025, 0, 0.324))
         bpy.context.active_object.data.materials.append(armor)
-        bpy.ops.mesh.primitive_cube_add(size=0.01, location=(s * 0.014, 0.286, 0.035))
+        bpy.ops.mesh.primitive_cube_add(size=0.01, location=(s * 0.014, -0.035, 0.286))
         eye = bpy.context.active_object
         eye.scale = (1.2, 0.5, 0.5)
         eye.data.materials.append(white_eye)
@@ -217,31 +247,33 @@ def build_action_figures():
     hair_m = make_mat("ItachiHair", (0.05, 0.05, 0.07), roughness=0.65)
     metal_m = make_mat("Headband", (0.65, 0.68, 0.72), roughness=0.25, metallic=0.75)
 
-    bpy.ops.mesh.primitive_cone_add(radius1=0.072, radius2=0.046, depth=0.23, location=(0, 0.125, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.088, depth=0.016, location=(0, 0, 0.008))
+    bpy.context.active_object.data.materials.append(cloak_m)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.072, radius2=0.046, depth=0.23, location=(0, 0, 0.13))
     cloak = bpy.context.active_object
     cloak.data.materials.append(cloak_m)
     add_subsurf(cloak, 2)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.052, depth=0.048, location=(0, 0.245, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.052, depth=0.048, location=(0, 0, 0.25))
     collar = bpy.context.active_object
     collar.data.materials.append(cloak_m)
     add_subsurf(collar, 1)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.038, location=(0, 0.278, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.038, location=(0, 0, 0.282))
     head = bpy.context.active_object
     head.data.materials.append(skin_m)
     add_subsurf(head, 2)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.041, location=(0, 0.288, -0.008))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.041, location=(0, 0.008, 0.292))
     hair = bpy.context.active_object
     hair.data.materials.append(hair_m)
     add_subsurf(hair, 1)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.04, depth=0.015, location=(0, 0.292, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.04, depth=0.015, location=(0, 0, 0.296))
     bpy.context.active_object.data.materials.append(metal_m)
-    for cx, cy, cz in ((-0.032, 0.11, 0.046), (0.03, 0.165, 0.04), (-0.015, 0.06, 0.054)):
+    for cx, cy, cz in ((-0.032, -0.046, 0.115), (0.03, -0.04, 0.17), (-0.015, -0.054, 0.065)):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.014, location=(cx, cy, cz))
         cl = bpy.context.active_object
-        cl.scale = (1.3, 0.8, 0.5)
+        cl.scale = (1.3, 0.5, 0.8)
         cl.data.materials.append(red_m)
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0055, location=(s * 0.014, 0.278, 0.036))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0055, location=(s * 0.014, -0.036, 0.282))
         bpy.context.active_object.data.materials.append(red_m)
     export_glb("itachi.glb")
 
@@ -252,40 +284,43 @@ def build_action_figures():
     m_silv = make_mat("OptSilver", (0.85, 0.87, 0.91), roughness=0.20, metallic=0.80)
     m_optic = make_mat("OptBlueEye", (0.22, 0.74, 0.97), roughness=0.1, emission=(0.2, 0.7, 1.0))
 
-    bpy.ops.mesh.primitive_cube_add(size=0.08, location=(0, 0.215, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.088, depth=0.016, location=(0, 0, 0.008))
+    bpy.context.active_object.data.materials.append(m_blue)
+    bpy.ops.mesh.primitive_cube_add(size=0.08, location=(0, 0, 0.215))
     chest = bpy.context.active_object
-    chest.scale = (1.3, 1.0, 0.8)
+    chest.scale = (1.3, 0.8, 1.0)
     chest.data.materials.append(m_red)
     add_bevel(chest, 0.004)
-    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0.155, 0))
+    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0, 0.155))
     abs_m = bpy.context.active_object
-    abs_m.scale = (1.4, 0.95, 0.9)
+    abs_m.scale = (1.4, 0.9, 0.95)
     abs_m.data.materials.append(m_silv)
-    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0.292, 0))
+    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0, 0.292))
     head = bpy.context.active_object
     head.data.materials.append(m_blue)
     add_bevel(head, 0.003)
-    bpy.ops.mesh.primitive_cube_add(size=0.03, location=(0, 0.282, 0.022))
+    bpy.ops.mesh.primitive_cube_add(size=0.03, location=(0, -0.022, 0.282))
     fp = bpy.context.active_object
-    fp.scale = (1.1, 0.8, 0.4)
+    fp.scale = (1.1, 0.4, 0.8)
     fp.data.materials.append(m_silv)
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_cube_add(size=0.04, location=(s * 0.028, 0.078, 0))
+        bpy.ops.mesh.primitive_cube_add(size=0.04, location=(s * 0.028, 0, 0.082))
         leg = bpy.context.active_object
-        leg.scale = (0.95, 3.0, 1.1)
+        leg.scale = (0.95, 1.1, 3.0)
         leg.data.materials.append(m_blue)
-        bpy.ops.mesh.primitive_cube_add(size=0.036, location=(s * 0.072, 0.19, 0.004))
+        bpy.ops.mesh.primitive_cube_add(size=0.036, location=(s * 0.072, -0.004, 0.195))
         arm = bpy.context.active_object
-        arm.scale = (0.9, 2.5, 1.0)
+        arm.scale = (0.9, 1.0, 2.5)
         arm.data.materials.append(m_red)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.005, depth=0.095, location=(s * 0.088, 0.245, -0.012))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.005, depth=0.095, location=(s * 0.088, 0.012, 0.245))
         bpy.context.active_object.data.materials.append(m_silv)
-        bpy.ops.mesh.primitive_cube_add(size=0.01, location=(s * 0.012, 0.298, 0.024))
+        bpy.ops.mesh.primitive_cube_add(size=0.01, location=(s * 0.012, -0.024, 0.298))
         bpy.context.active_object.data.materials.append(m_optic)
     export_glb("optimus.glb")
 
 
 def build_rolling_chair():
+    """Upright 5-star ergonomic studio chair in Blender Z-up, facing -Y (= +Z Three.js)."""
     clear_scene()
     chrome = make_mat("ChairChrome", (0.83, 0.85, 0.88), roughness=0.18, metallic=0.88)
     leather = make_mat("ChairLeather", (0.11, 0.12, 0.15), roughness=0.45, metallic=0.05)
@@ -294,52 +329,52 @@ def build_rolling_chair():
 
     for i in range(5):
         ang = (i / 5) * math.pi * 2
-        bpy.ops.mesh.primitive_cube_add(size=0.03, location=(math.sin(ang) * 0.14, 0.065, math.cos(ang) * 0.14))
+        bpy.ops.mesh.primitive_cube_add(size=0.03, location=(math.sin(ang) * 0.14, math.cos(ang) * 0.14, 0.065))
         arm = bpy.context.active_object
-        arm.scale = (1.1, 0.7, 9.0)
-        arm.rotation_euler = (0.08, ang, 0)
+        arm.scale = (1.1, 9.0, 0.7)
+        arm.rotation_euler = (-0.08, 0, -ang)
         arm.data.materials.append(chrome)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.024, depth=0.022, location=(math.sin(ang) * 0.27, 0.026, math.cos(ang) * 0.27))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.024, depth=0.022, location=(math.sin(ang) * 0.27, math.cos(ang) * 0.27, 0.026))
         c = bpy.context.active_object
-        c.rotation_euler = (0, 0, math.pi / 2)
+        c.rotation_euler = (0, math.pi / 2, 0)
         c.data.materials.append(wheel_m)
 
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=0.36, location=(0, 0.25, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=0.36, location=(0, 0, 0.25))
     bpy.context.active_object.data.materials.append(chrome)
 
-    bpy.ops.mesh.primitive_cube_add(size=0.44, location=(0, 0.45, 0))
+    bpy.ops.mesh.primitive_cube_add(size=0.44, location=(0, 0, 0.45))
     seat = bpy.context.active_object
-    seat.scale = (1.05, 0.17, 1.02)
+    seat.scale = (1.05, 1.02, 0.17)
     seat.data.materials.append(leather)
     add_bevel(seat, 0.015, 3)
 
-    bpy.ops.mesh.primitive_cube_add(size=0.45, location=(0, 0.42, 0))
+    bpy.ops.mesh.primitive_cube_add(size=0.45, location=(0, 0, 0.42))
     trim = bpy.context.active_object
-    trim.scale = (1.05, 0.03, 1.02)
+    trim.scale = (1.05, 1.02, 0.03)
     trim.data.materials.append(accent)
 
-    bpy.ops.mesh.primitive_cube_add(size=0.42, location=(0, 0.78, 0.23))
+    bpy.ops.mesh.primitive_cube_add(size=0.42, location=(0, 0.23, 0.78))
     back = bpy.context.active_object
-    back.scale = (1.0, 1.15, 0.15)
+    back.scale = (1.0, 0.15, 1.15)
     back.rotation_euler = (-0.12, 0, 0)
     back.data.materials.append(leather)
     add_bevel(back, 0.015, 3)
 
-    bpy.ops.mesh.primitive_cube_add(size=0.22, location=(0, 1.09, 0.255))
+    bpy.ops.mesh.primitive_cube_add(size=0.22, location=(0, 0.255, 1.09))
     head = bpy.context.active_object
-    head.scale = (1.05, 0.55, 0.24)
+    head.scale = (1.05, 0.24, 0.55)
     head.rotation_euler = (-0.08, 0, 0)
     head.data.materials.append(leather)
     add_bevel(head, 0.012, 2)
 
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_cube_add(size=0.03, location=(s * 0.245, 0.54, 0.02))
+        bpy.ops.mesh.primitive_cube_add(size=0.03, location=(s * 0.245, -0.02, 0.54))
         post = bpy.context.active_object
-        post.scale = (0.9, 6.2, 0.9)
+        post.scale = (0.9, 0.9, 6.2)
         post.data.materials.append(chrome)
-        bpy.ops.mesh.primitive_cube_add(size=0.055, location=(s * 0.245, 0.64, 0.01))
+        bpy.ops.mesh.primitive_cube_add(size=0.055, location=(s * 0.245, -0.01, 0.64))
         pad = bpy.context.active_object
-        pad.scale = (1.0, 0.5, 4.5)
+        pad.scale = (1.0, 4.5, 0.5)
         pad.data.materials.append(leather)
         add_bevel(pad, 0.008, 2)
 
@@ -347,60 +382,86 @@ def build_rolling_chair():
 
 
 def build_lantern_and_sakura():
-    # Standing Lantern Lamp
+    """Upright Standing Lantern Lamp + Natural Multi-Cluster Sakura Tree in Blender Z-up."""
     clear_scene()
     dark_wood = make_mat("LanternWood", (0.17, 0.11, 0.07), roughness=0.55)
     shoji = make_mat("ShojiPaper", (1.0, 0.95, 0.81), roughness=0.45, emission=(1.0, 0.74, 0.35), emission_strength=0.85)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.20, depth=0.05, location=(0, 0.025, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.20, depth=0.05, location=(0, 0, 0.025))
     bpy.context.active_object.data.materials.append(dark_wood)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=1.45, location=(0, 0.74, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=1.45, location=(0, 0, 0.74))
     bpy.context.active_object.data.materials.append(dark_wood)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.17, depth=0.36, location=(0, 1.55, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.17, depth=0.36, location=(0, 0, 1.55))
     bpy.context.active_object.data.materials.append(shoji)
-    bpy.ops.mesh.primitive_cone_add(radius1=0.22, depth=0.08, location=(0, 1.76, 0))
+    bpy.ops.mesh.primitive_cone_add(radius1=0.22, depth=0.08, location=(0, 0, 1.76))
     bpy.context.active_object.data.materials.append(dark_wood)
     export_glb("lantern_lamp.glb")
 
-    # Sakura Cherry Blossom Tree Pot
+    # Delicate Multi-Branch Sakura Cherry Blossom Tree
     clear_scene()
-    pot_m = make_mat("SakuraPot", (0.17, 0.19, 0.23), roughness=0.6)
-    bark_m = make_mat("SakuraBark", (0.28, 0.17, 0.11), roughness=0.85)
-    pink1 = make_mat("SakuraPink1", (1.0, 0.72, 0.84), roughness=0.68)
-    pink2 = make_mat("SakuraPink2", (1.0, 0.58, 0.76), roughness=0.68)
+    random.seed(42)
+    pot_m = make_mat("SakuraPot", (0.18, 0.20, 0.25), roughness=0.55)
+    soil_m = make_mat("SakuraSoil", (0.14, 0.10, 0.07), roughness=0.92)
+    bark_m = make_mat("SakuraBark", (0.24, 0.14, 0.09), roughness=0.85)
+    blossom_mats = [
+        make_mat("SakuraBlossomLight", (1.0, 0.84, 0.91), roughness=0.65),
+        make_mat("SakuraBlossomMid", (1.0, 0.71, 0.83), roughness=0.65),
+        make_mat("SakuraBlossomDeep", (0.98, 0.56, 0.74), roughness=0.68),
+        make_mat("SakuraBlossomWhite", (1.0, 0.93, 0.96), roughness=0.62),
+    ]
 
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.23, depth=0.38, location=(0, 0.19, 0))
+    bpy.ops.mesh.primitive_cone_add(radius1=0.17, radius2=0.24, depth=0.36, location=(0, 0, 0.18))
     pot = bpy.context.active_object
     pot.data.materials.append(pot_m)
     add_subsurf(pot, 1)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.06, depth=1.05, location=(0, 0.86, 0))
+
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.22, depth=0.03, location=(0, 0, 0.35))
+    bpy.context.active_object.data.materials.append(soil_m)
+
+    # Curved trunk + 4 natural limbs
+    bpy.ops.mesh.primitive_cone_add(radius1=0.068, radius2=0.036, depth=0.95, location=(0, 0, 0.82))
     tr = bpy.context.active_object
-    tr.rotation_euler = (0, 0, 0.08)
+    tr.rotation_euler = (0.04, 0.08, 0)
     tr.data.materials.append(bark_m)
     add_subsurf(tr, 1)
-    for bx, by, bz, rz in ((-0.18, 1.32, 0.05, 0.68), (0.20, 1.38, -0.05, -0.62)):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.56, location=(bx, by, bz))
+
+    branch_specs = [
+        ((-0.18, -0.05, 1.30), (0.18, -0.58, 0), 0.56, 0.028),
+        ((0.20, 0.06, 1.36), (-0.15, 0.55, 0), 0.54, 0.026),
+        ((-0.05, 0.20, 1.40), (-0.52, -0.15, 0), 0.48, 0.022),
+        ((0.08, -0.18, 1.42), (0.48, 0.22, 0), 0.46, 0.022),
+    ]
+    canopy_centers = [(0.0, 0.0, 1.62), (-0.32, -0.10, 1.50), (0.34, 0.12, 1.56), (-0.10, 0.32, 1.58), (0.14, -0.30, 1.58)]
+    for loc, rot, length, rad in branch_specs:
+        bpy.ops.mesh.primitive_cone_add(radius1=rad, radius2=rad * 0.45, depth=length, location=loc)
         br = bpy.context.active_object
-        br.rotation_euler = (0, 0, rz)
+        br.rotation_euler = rot
         br.data.materials.append(bark_m)
-    for i, (cx, cy, cz, cr) in enumerate([
-        (0, 1.62, 0, 0.25), (-0.32, 1.48, 0.08, 0.21), (0.34, 1.54, -0.06, 0.22),
-        (-0.14, 1.72, -0.16, 0.19), (0.16, 1.68, 0.18, 0.18), (0.02, 1.44, 0.22, 0.17),
-    ]):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=cr, location=(cx, cy, cz))
+
+    # 36 delicate small blossom puffs clustered around the branch tips
+    for idx in range(36):
+        cx, cy, cz = canopy_centers[idx % len(canopy_centers)]
+        ox = cx + random.uniform(-0.20, 0.20)
+        oy = cy + random.uniform(-0.20, 0.20)
+        oz = cz + random.uniform(-0.14, 0.18)
+        r = random.uniform(0.055, 0.105)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r, location=(ox, oy, oz))
         p = bpy.context.active_object
-        p.data.materials.append(pink1 if i % 2 == 0 else pink2)
+        p.scale = (random.uniform(0.85, 1.2), random.uniform(0.85, 1.2), random.uniform(0.7, 1.0))
+        p.data.materials.append(blossom_mats[idx % len(blossom_mats)])
         add_subsurf(p, 1)
+
     export_glb("sakura_tree.glb")
 
 
 def build_retro_tech_props():
+    """Upright retro tech props in Blender Z-up, facing -Y (= +Z Three.js)."""
     specs = [
-        ("walkman.glb", (0.13, 0.28, 0.66), (0.14, 0.18, 0.045)),
-        ("cd_player.glb", (0.76, 0.78, 0.82), (0.20, 0.035, 0.20)),
-        ("game_boy.glb", (0.83, 0.81, 0.75), (0.12, 0.19, 0.04)),
-        ("cassette_tape.glb", (0.12, 0.13, 0.15), (0.15, 0.095, 0.024)),
-        ("memory_card.glb", (0.15, 0.16, 0.20), (0.09, 0.11, 0.018)),
-        ("vcr_tape.glb", (0.09, 0.10, 0.11), (0.22, 0.04, 0.13)),
+        ("walkman.glb", (0.13, 0.28, 0.66), (0.14, 0.045, 0.18)),
+        ("cd_player.glb", (0.76, 0.78, 0.82), (0.20, 0.20, 0.035)),
+        ("game_boy.glb", (0.83, 0.81, 0.75), (0.12, 0.04, 0.19)),
+        ("cassette_tape.glb", (0.12, 0.13, 0.15), (0.15, 0.024, 0.095)),
+        ("memory_card.glb", (0.15, 0.16, 0.20), (0.09, 0.018, 0.11)),
+        ("vcr_tape.glb", (0.09, 0.10, 0.11), (0.22, 0.13, 0.04)),
     ]
     for fname, col, (sx, sy, sz) in specs:
         clear_scene()
@@ -411,9 +472,9 @@ def build_retro_tech_props():
         obj.scale = (sx, sy, sz)
         obj.data.materials.append(m)
         add_bevel(obj, 0.003, 2)
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, sy * 0.1, sz * 0.52))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -sy * 0.52, sz * 0.1))
         det = bpy.context.active_object
-        det.scale = (sx * 0.65, sy * 0.45, 0.006)
+        det.scale = (sx * 0.65, 0.006, sy * 0.45 if sy > sz else sz * 0.45)
         det.data.materials.append(accent)
         export_glb(fname)
 
