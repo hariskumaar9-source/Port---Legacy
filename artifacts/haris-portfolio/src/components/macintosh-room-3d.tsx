@@ -1782,6 +1782,7 @@ export function MacintoshRoom3D({
     addImagePoster(-1.55, 2.35, -2.46, 0, 1.02, 1.32, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
     addImagePoster(1.55, 2.38, -2.46, 0, 1.02, 1.32, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
     addImagePoster(-2.78, 2.15, -2.46, 0, 0.96, 1.24, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
+    addImagePoster(2.78, 2.15, -2.46, 0, 0.96, 1.24, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
     addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/spiderman-pixel.jpg', 'enter-skills', 'Pixel Spider-Man — Toolkit');
     addImagePoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, '/posters/benimaru-tarot.jpg', 'enter-contact', 'Benimaru Shinmon — Contact Desk');
 

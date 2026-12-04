@@ -474,7 +474,7 @@ export function DesktopIcon({
       whileHover={{ scale: 1.06, y: -2 }}
       whileTap={{ scale: 0.94 }}
       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-      className="group flex w-[96px] sm:w-[104px] flex-col items-center justify-center p-0.5 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
+      className="group flex h-[64px] w-[104px] flex-col items-center justify-start pt-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
     >
       <div className="relative mb-0.5 flex h-7 w-7 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
         {getIcon()}

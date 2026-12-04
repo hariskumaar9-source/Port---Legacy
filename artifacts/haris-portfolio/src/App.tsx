@@ -372,6 +372,8 @@ function Home() {
       setViewMode('os');
       if (action.windowId) {
         openWindow(action.windowId);
+      } else if (!Object.values(windows).some(Boolean)) {
+        openWindow('work');
       }
     } else if (action.type === 'exit-os') {
       setViewMode('room');
@@ -979,8 +981,8 @@ function Home() {
                     <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85" />
                   </div>
 
-        {/* Desktop Icons Array (5 per column, flowing into next column) */}
-        <div className="relative z-10 grid grid-flow-col grid-rows-5 gap-x-2.5 gap-y-1.5 w-fit select-none">
+        {/* Desktop Icons Array (Uniform 5-row vertical columns) */}
+        <div className="relative z-10 grid grid-flow-col grid-rows-5 gap-x-3 gap-y-2.5 items-start justify-items-center w-fit select-none">
           <DesktopIcon
             id="work"
             title="01_Work.fldr"
