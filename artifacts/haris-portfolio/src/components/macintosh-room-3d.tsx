@@ -995,11 +995,11 @@ export function MacintoshRoom3D({
     camera.position.copy(roomPose.pos);
     camera.updateProjectionMatrix();
 
-    // Night Studio Lighting (cozy moonlight + warm room key light + CRT/Lantern glow)
-    const hemiLight = new THREE.HemisphereLight('#c8d4f0', '#232634', 0.72);
+    // Warm Night Studio Lighting (cozy moonlight + warm room key light + Lantern & Shelf glow)
+    const hemiLight = new THREE.HemisphereLight('#fff7eb', '#383a44', 1.15);
     scene.add(hemiLight);
 
-    const mainLight = new THREE.DirectionalLight('#e8ecff', 0.95);
+    const mainLight = new THREE.DirectionalLight('#fffaf0', 1.32);
     mainLight.position.set(1.6, 4.2, 3.0);
     mainLight.castShadow = true;
     mainLight.shadow.mapSize.width = 1024;
@@ -1013,9 +1013,13 @@ export function MacintoshRoom3D({
     mainLight.shadow.bias = -0.0008;
     scene.add(mainLight);
 
-    const crtGlowLight = new THREE.PointLight('#d8ee57', 0.85, 3.2);
+    const crtGlowLight = new THREE.PointLight('#d8ee57', 0.35, 2.0);
     crtGlowLight.position.set(-0.08, 1.28, 0.28);
     scene.add(crtGlowLight);
+
+    const shelfLight = new THREE.PointLight('#fff4e0', 1.25, 4.2);
+    shelfLight.position.set(2.15, 1.55, -1.05);
+    scene.add(shelfLight);
 
     // =========================================================================
     // 1. ANTI-DESIGN INTERIOR ROOM
@@ -1032,7 +1036,7 @@ export function MacintoshRoom3D({
     floor.receiveShadow = true;
     roomGroup.add(floor);
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#dfe35c', roughness: 0.85 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#dfe35c', roughness: 0.85, side: THREE.DoubleSide });
     const baseboardMat = new THREE.MeshStandardMaterial({ color: '#c4c845', roughness: 0.7 });
 
     const backWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.8), wallMat);
@@ -1072,8 +1076,8 @@ export function MacintoshRoom3D({
     // Studio Door on Front Wall
     const doorGroup = new THREE.Group();
     doorGroup.position.set(-2.35, 0, 5.46);
-    const doorFrameMat = new THREE.MeshStandardMaterial({ color: '#3b2616', roughness: 0.6 });
-    const doorWoodMat = new THREE.MeshStandardMaterial({ color: '#5b3a22', roughness: 0.55 });
+    const doorFrameMat = new THREE.MeshStandardMaterial({ color: '#4c301c', roughness: 0.55 });
+    const doorWoodMat = new THREE.MeshStandardMaterial({ color: '#7a4e2d', roughness: 0.5 });
     const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.32, 0.05), doorWoodMat);
     doorPanel.position.set(0, 1.16, 0);
     const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.09, 0.08), doorFrameMat);
@@ -1192,14 +1196,14 @@ export function MacintoshRoom3D({
       new THREE.MeshStandardMaterial({ color: '#2b1d12', roughness: 0.6 })
     );
     lanternCap.position.y = 1.76;
-    const lanternLight = new THREE.PointLight('#ffbe63', 0.9, 5.5);
+    const lanternLight = new THREE.PointLight('#ffbe63', 2.4, 7.5);
     lanternLight.position.set(0, 1.55, 0);
     lanternGroup.add(lanternBase, lanternPole, lanternShade, lanternCap, lanternLight);
     roomGroup.add(lanternGroup);
 
     // Sakura Cherry Blossom Tree Pot next to the Door
     const sakuraGroup = new THREE.Group();
-    sakuraGroup.position.set(-1.35, 0, 4.78);
+    sakuraGroup.position.set(-0.98, 0, 4.72);
     const sakuraPot = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.17, 0.38, 16),
       new THREE.MeshStandardMaterial({ color: '#2c303a', roughness: 0.65 })
@@ -1429,20 +1433,18 @@ export function MacintoshRoom3D({
     catGroup.add(catTorso, catRuff, catHead, catTail, ...catLegs);
     roomGroup.add(catGroup);
 
-    // Optional Blender GLB upgrade loader (activates automatically if /models/*.glb exist)
+    // Optional Blender GLB upgrade loader (activates automatically for /models/*.glb)
     const gltfLoader = new GLTFLoader();
-    const tryLoadBlenderGlb = async (
+    const tryLoadBlenderGlb = (
       url: string,
       targetGroup: THREE.Group,
       scale = 1,
       actionId?: string,
       label?: string
     ) => {
-      try {
-        const res = await fetch(url, { method: 'HEAD' });
-        const ct = res.headers.get('content-type') || '';
-        if (!res.ok || ct.includes('text/html')) return;
-        gltfLoader.load(url, (gltf) => {
+      gltfLoader.load(
+        url,
+        (gltf) => {
           targetGroup.clear();
           gltf.scene.scale.setScalar(scale);
           targetGroup.add(gltf.scene);
@@ -1451,15 +1453,17 @@ export function MacintoshRoom3D({
               if ((c as THREE.Mesh).isMesh) registerInteractive(c, actionId, label);
             });
           }
-        });
-      } catch {
-        // Keep procedural Three.js sculpted fallback
-      }
+        },
+        undefined,
+        () => {
+          // Keep procedural Three.js sculpted fallback
+        }
+      );
     };
-    void tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1);
-    void tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1);
-    void tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
-    void tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
+    tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1);
+    tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1);
+    tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
+    tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
@@ -1623,14 +1627,11 @@ export function MacintoshRoom3D({
     // Side-Left & Side-Right wall surrounds (mounted flush on side walls)
     addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '7.1 Side-Left Surround');
     addSurroundSpeaker(4.08, 2.25, 0.85, -Math.PI / 2, 1.0, '7.1 Side-Right Surround');
-    // Rear-Left & Rear-Right surrounds (tucked into the rear room corners)
-    addSurroundSpeaker(-3.96, 2.45, 5.26, Math.PI - 0.72, 1.0, '7.1 Rear-Left Corner Surround');
-    addSurroundSpeaker(3.96, 2.45, 5.26, -Math.PI + 0.72, 1.0, '7.1 Rear-Right Corner Surround');
-    // Upper Corner Ceiling Speakers (all 4 exact room corners)
-    addSurroundSpeaker(-3.96, 3.92, -2.28, 0.72, 0.9, 'Corner Top-Left Speaker');
-    addSurroundSpeaker(3.96, 3.92, -2.28, -0.72, 0.9, 'Corner Top-Right Speaker');
-    addSurroundSpeaker(-3.96, 3.92, 5.26, Math.PI - 0.72, 0.9, 'Corner Rear-Left Speaker');
-    addSurroundSpeaker(3.96, 3.92, 5.26, -Math.PI + 0.72, 0.9, 'Corner Rear-Right Speaker');
+    // Upper Corner Ceiling Speakers (1 clean speaker per room corner)
+    addSurroundSpeaker(-3.96, 3.85, -2.28, 0.72, 0.9, 'Corner Top-Left Speaker');
+    addSurroundSpeaker(3.96, 3.85, -2.28, -0.72, 0.9, 'Corner Top-Right Speaker');
+    addSurroundSpeaker(-3.96, 3.85, 5.26, Math.PI - 0.72, 0.9, 'Corner Rear-Left Speaker');
+    addSurroundSpeaker(3.96, 3.85, 5.26, -Math.PI + 0.72, 0.9, 'Corner Rear-Right Speaker');
     // .1 LFE Floor Subwoofer beside the desk
     addSurroundSpeaker(1.52, 0.24, -0.35, -0.18, 1.45, '7.1 LFE Subwoofer');
 
@@ -1944,7 +1945,7 @@ export function MacintoshRoom3D({
       }
 
       shelfGroup.add(fig);
-      void tryLoadBlenderGlb(`/models/${type}.glb`, fig, 1, 'focus-rack', label);
+      tryLoadBlenderGlb(`/models/${type}.glb`, fig, 1.15, 'focus-rack', label);
       fig.traverse((c) => {
         if ((c as THREE.Mesh).isMesh) registerInteractive(c, 'focus-rack', label);
       });
@@ -2533,7 +2534,7 @@ export function MacintoshRoom3D({
       { id: 'power', label: 'Power', pos: new THREE.Vector3(0.32, 0.92, -0.18) },
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.62, 0.94, -0.14) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.55, -2.28) },
-      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.55, 1.35, -1.75) },
+      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.55, 1.85, -1.75) },
     ];
 
     let frameCount = 0;
@@ -2554,7 +2555,7 @@ export function MacintoshRoom3D({
       );
       powerSwitch.rotation.x = anim.powerSwitchAngle;
       powerLedMat.color.setHex(propsRef.current.powerOn ? 0x39e658 : 0x263829);
-      crtGlowLight.intensity = anim.powerProgress * 0.7;
+      crtGlowLight.intensity = anim.powerProgress * 0.35;
       crtMat.emissiveIntensity = anim.powerProgress * 0.35;
 
       const targetFloppy = propsRef.current.floppyInserted ? 1 : 0;
@@ -2633,12 +2634,12 @@ export function MacintoshRoom3D({
       owlHead.rotation.z = Math.sin(elapsed * 1.4) * 0.06;
       owlGroup.scale.y = 1 + Math.sin(elapsed * 2.2) * 0.025;
 
-      // Persian Cat smooth walking loop around the studio floor
+      // Persian Cat smooth walking loop in open right-center floor (never clips chair or desk)
       const catT = elapsed * 0.42;
-      const catX = Math.sin(catT) * 1.85;
-      const catZ = 2.15 + Math.cos(catT) * 1.35;
-      const dxCat = Math.cos(catT) * 1.85;
-      const dzCat = -Math.sin(catT) * 1.35;
+      const catX = 1.35 + Math.sin(catT) * 1.15;
+      const catZ = 2.15 + Math.cos(catT) * 1.25;
+      const dxCat = Math.cos(catT) * 1.15;
+      const dzCat = -Math.sin(catT) * 1.25;
       catGroup.position.set(catX, Math.abs(Math.sin(elapsed * 7.5)) * 0.016, catZ);
       catGroup.rotation.y = Math.atan2(dxCat, dzCat);
       const stride = Math.sin(elapsed * 7.5) * 0.32;
@@ -2676,6 +2677,11 @@ export function MacintoshRoom3D({
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), orbitYaw);
       }
       const desiredCamPos = goalPose.target.clone().add(offset);
+      if (!isFocused && !isRackFocused) {
+        desiredCamPos.x = THREE.MathUtils.clamp(desiredCamPos.x, -3.65, 3.65);
+        desiredCamPos.y = THREE.MathUtils.clamp(desiredCamPos.y, 0.55, 4.05);
+        desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.05, 4.95);
+      }
 
       currentCamPos.lerp(desiredCamPos, dt * 6.5);
       currentLookTarget.lerp(goalPose.target, dt * 6.5);
@@ -2713,7 +2719,12 @@ export function MacintoshRoom3D({
 
           const camDir = new THREE.Vector3();
           camera.getWorldDirection(camDir);
-          if (camDir.z < -0.15 && tvTopLeft.z < 1 && Math.abs(p1[0] - p0[0]) > 40) {
+          const allCornersInFront =
+            tvTopLeft.z > -1 && tvTopLeft.z < 1 &&
+            tvTopRight.z > -1 && tvTopRight.z < 1 &&
+            tvBotLeft.z > -1 && tvBotLeft.z < 1 &&
+            tvBotRight.z > -1 && tvBotRight.z < 1;
+          if (!isRackFocused && camDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
             tvEl.style.opacity = '1';
             tvEl.style.pointerEvents = 'auto';
             tvEl.style.transform = computeMatrix3d(640, 360, p0, p1, p2, p3);
@@ -2748,9 +2759,15 @@ export function MacintoshRoom3D({
         }
 
         if (!isFocused) {
+          const camDir = new THREE.Vector3();
+          camera.getWorldDirection(camDir);
+          const behindDesk = currentCamPos.z < -0.35;
           const nextHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
+            const toAnchor = h.pos.clone().sub(currentCamPos).normalize();
+            const inFront = toAnchor.dot(camDir) > 0.15;
+            const occludedByMac = behindDesk && (h.id === 'floppy' || h.id === 'power' || h.id === 'remote' || h.id === 'mac-os');
             projVec.copy(h.pos).project(camera);
-            const visible = projVec.z < 1 && projVec.x > -0.92 && projVec.x < 0.92 && projVec.y > -0.88 && projVec.y < 0.88;
+            const visible = inFront && !occludedByMac && projVec.z < 1 && projVec.x > -0.92 && projVec.x < 0.92 && projVec.y > -0.88 && projVec.y < 0.88;
             return {
               id: h.id,
               label: h.label,

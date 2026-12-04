@@ -572,7 +572,7 @@ function Home() {
             transformOrigin: '0 0',
             opacity: 0,
           }}
-          className="pointer-events-none fixed z-10 overflow-hidden bg-black will-change-transform cursor-pointer"
+          className="pointer-events-none absolute z-[5] overflow-hidden bg-black will-change-transform cursor-pointer"
         >
           <iframe
             ref={tvIframeRef}
@@ -597,7 +597,7 @@ function Home() {
         {viewMode === 'room' && (
           <>
             {/* Top-Left Studio Brand Badge */}
-            <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-30 flex items-center gap-2">
+            <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-40 flex items-center gap-2">
               <div className="pointer-events-auto flex items-center gap-2 rounded border-2 border-black bg-white px-2.5 py-1.5 shadow-[4px_4px_0px_#000000]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#d8ee57] border border-black" />
                 <div className="leading-none">
@@ -612,7 +612,7 @@ function Home() {
             </div>
 
             {/* Top-Right Reference-Style MENU + CRT View Toggle */}
-            <div className="absolute right-3 top-3 sm:right-5 sm:top-5 z-30 flex items-center gap-1.5">
+            <div className="absolute right-3 top-3 sm:right-5 sm:top-5 z-40 flex items-center gap-1.5">
           <div className="relative">
             <button
               type="button"
