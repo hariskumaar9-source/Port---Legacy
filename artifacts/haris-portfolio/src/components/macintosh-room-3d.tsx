@@ -1604,6 +1604,19 @@ export function MacintoshRoom3D({
     roomGroup.add(sofaGroup);
     tryLoadBlenderGlb('/models/cushion_sofa.glb', sofaGroup, 1);
 
+    // 3D Studio Bed below the Front Night Window next to Sakura Tree & Corner Lamp
+    const bedGroup = new THREE.Group();
+    bedGroup.position.set(1.45, 0, 4.45);
+    bedGroup.rotation.y = Math.PI;
+    const bedFallback = new THREE.Mesh(
+      new THREE.BoxGeometry(1.36, 0.48, 1.94),
+      new THREE.MeshStandardMaterial({ color: '#2b3545', roughness: 0.8 })
+    );
+    bedFallback.position.y = 0.24;
+    bedGroup.add(bedFallback);
+    roomGroup.add(bedGroup);
+    tryLoadBlenderGlb('/models/studio_bed.glb', bedGroup, 1);
+
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
       new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9 })
@@ -2883,12 +2896,12 @@ export function MacintoshRoom3D({
       riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
       owlGroup.scale.y = 1 + Math.sin(elapsed * 2.2) * 0.025;
 
-      // Persian Cat revolving around the room with working legs & tail
+      // Persian Cat revolving around the room with working legs & tail (clear of bed, sofa & chair)
       const catT = elapsed * 0.36;
-      const catX = 0.65 + Math.sin(catT) * 2.05;
-      const catZ = 2.55 + Math.cos(catT) * 1.65;
-      const dxCat = Math.cos(catT) * 2.05;
-      const dzCat = -Math.sin(catT) * 1.65;
+      const catX = 0.55 + Math.sin(catT) * 1.85;
+      const catZ = 1.85 + Math.cos(catT) * 1.15;
+      const dxCat = Math.cos(catT) * 1.85;
+      const dzCat = -Math.sin(catT) * 1.15;
       catGroup.position.set(catX, Math.abs(Math.sin(elapsed * 7.5)) * 0.012, catZ);
       catGroup.rotation.y = Math.atan2(dxCat, dzCat);
       const stride = Math.sin(elapsed * 7.5) * 0.38;

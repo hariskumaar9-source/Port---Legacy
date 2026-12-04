@@ -728,6 +728,67 @@ def build_cushion_sofa():
     export_glb("cushion_sofa.glb")
 
 
+def build_studio_bed():
+    """Cozy 3D Studio Bed with headboard, mattress, duvet, throw & pillows in Blender Z-up, facing -Y (+Z Three.js)."""
+    clear_scene()
+    wood = make_mat("BedWood", (0.28, 0.16, 0.09), roughness=0.50)
+    mattress_m = make_mat("BedMattress", (0.95, 0.93, 0.89), roughness=0.78)
+    duvet_m = make_mat("BedDuvet", (0.17, 0.21, 0.27), roughness=0.82)
+    throw_m = make_mat("BedThrow", (0.85, 0.90, 0.34), roughness=0.74)
+    pillow_m = make_mat("BedPillow", (0.98, 0.97, 0.94), roughness=0.75)
+
+    # 4 wooden legs
+    for lx in (-0.62, 0.62):
+        for ly in (-0.90, 0.90):
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.18, location=(lx, ly, 0.09))
+            bpy.context.active_object.data.materials.append(wood)
+
+    # Wooden bed frame + headboard at +Y (against wall)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0.22))
+    frame = bpy.context.active_object
+    frame.scale = (1.36, 1.94, 0.10)
+    frame.data.materials.append(wood)
+    add_bevel(frame, 0.008, 2)
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0.93, 0.54))
+    headboard = bpy.context.active_object
+    headboard.scale = (1.38, 0.08, 0.72)
+    headboard.data.materials.append(wood)
+    add_bevel(headboard, 0.010, 2)
+
+    # Plush mattress
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.02, 0.36))
+    mattress = bpy.context.active_object
+    mattress.scale = (1.28, 1.82, 0.20)
+    mattress.data.materials.append(mattress_m)
+    add_bevel(mattress, 0.028, 3)
+
+    # Cozy duvet covering lower 2/3 of bed + mustard throw blanket
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.30, 0.42))
+    duvet = bpy.context.active_object
+    duvet.scale = (1.32, 1.24, 0.14)
+    duvet.data.materials.append(duvet_m)
+    add_bevel(duvet, 0.032, 3)
+    add_subsurf(duvet, 1)
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.68, 0.45))
+    throw_b = bpy.context.active_object
+    throw_b.scale = (1.34, 0.42, 0.10)
+    throw_b.data.materials.append(throw_m)
+    add_bevel(throw_b, 0.024, 2)
+
+    # 2 fluffy pillows
+    for sx in (-0.30, 0.30):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.18, location=(sx, 0.68, 0.52))
+        pil = bpy.context.active_object
+        pil.scale = (1.45, 0.85, 0.42)
+        pil.rotation_euler = (-0.25, 0, 0)
+        pil.data.materials.append(pillow_m)
+        add_subsurf(pil, 2)
+
+    export_glb("studio_bed.glb")
+
+
 if __name__ == "__main__":
     build_persian_cat()
     build_white_owl()
@@ -736,3 +797,4 @@ if __name__ == "__main__":
     build_lantern_and_sakura()
     build_retro_tech_props()
     build_cushion_sofa()
+    build_studio_bed()
