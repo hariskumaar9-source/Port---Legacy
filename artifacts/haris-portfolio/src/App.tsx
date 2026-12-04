@@ -975,14 +975,14 @@ function Home() {
 
               {/* Desktop Workspace Canvas (Clean Macintosh Dotted Background — No GIF inside Mac) */}
               <div className="relative h-full w-full overflow-hidden">
-                <main className="mac-desktop-bg relative h-full w-full overflow-hidden pt-8 sm:pt-9 pb-2 sm:pb-4 px-2 sm:px-4">
+                <main className="mac-desktop-bg relative h-full w-full overflow-hidden pt-12 sm:pt-14 pb-6 sm:pb-8 px-4 sm:px-6">
                   <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
                     <div className="mac-dotted-overlay absolute inset-0 w-full h-full opacity-75" />
                     <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85" />
                   </div>
 
-        {/* Desktop Icons Array (Uniform 5-row vertical columns) */}
-        <div className="relative z-10 grid grid-flow-col grid-rows-5 gap-x-3 gap-y-2.5 items-start justify-items-center w-fit select-none">
+        {/* Desktop Icons Array (Medium icons, vertical columns with ample top/bottom/between gaps) */}
+        <div className="relative z-10 grid h-full grid-flow-col grid-rows-5 content-between gap-x-5 sm:gap-x-7 gap-y-3 items-center justify-items-center w-fit select-none">
           <DesktopIcon
             id="work"
             title="01_Work.fldr"

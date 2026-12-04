@@ -1097,12 +1097,17 @@ export function MacintoshRoom3D({
     doorGroup.add(doorPanel, doorFrameTop, doorFrameL, doorFrameR, doorKnob);
     roomGroup.add(doorGroup);
 
-    // Real-Time Animated Night-Sky Window (Twinkling Stars, Shooting Star & Glowing Moon)
+    // Real-Time Animated Night-Sky Windows (Twinkling Stars, Shooting Star & Moon on Right Window only)
     const nightWinCanvas = document.createElement('canvas');
     nightWinCanvas.width = 256;
     nightWinCanvas.height = 256;
     const nightWinCtx = nightWinCanvas.getContext('2d')!;
-    const drawNightSky = (g: CanvasRenderingContext2D, t: number) => {
+    const nightWinNoMoonCanvas = document.createElement('canvas');
+    nightWinNoMoonCanvas.width = 256;
+    nightWinNoMoonCanvas.height = 256;
+    const nightWinNoMoonCtx = nightWinNoMoonCanvas.getContext('2d')!;
+
+    const drawNightSky = (g: CanvasRenderingContext2D, t: number, showMoon = true) => {
       const sky = g.createLinearGradient(0, 0, 0, 256);
       sky.addColorStop(0, '#040814');
       sky.addColorStop(0.65, '#0b1630');
@@ -1136,20 +1141,22 @@ export function MacintoshRoom3D({
         g.stroke();
       }
 
-      // Glowing Moon with pulsing outer corona
-      const moonPulse = 36 + Math.sin(t * 1.8) * 4;
-      const moonGrad = g.createRadialGradient(192, 60, 12, 192, 60, moonPulse + 14);
-      moonGrad.addColorStop(0, 'rgba(255, 249, 214, 0.95)');
-      moonGrad.addColorStop(0.4, 'rgba(255, 244, 185, 0.38)');
-      moonGrad.addColorStop(1, 'rgba(255, 244, 185, 0)');
-      g.fillStyle = moonGrad;
-      g.beginPath();
-      g.arc(192, 60, moonPulse + 14, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = '#fffbe0';
-      g.beginPath();
-      g.arc(192, 60, 18, 0, Math.PI * 2);
-      g.fill();
+      // Glowing Moon with pulsing outer corona (only when showMoon is true)
+      if (showMoon) {
+        const moonPulse = 36 + Math.sin(t * 1.8) * 4;
+        const moonGrad = g.createRadialGradient(192, 60, 12, 192, 60, moonPulse + 14);
+        moonGrad.addColorStop(0, 'rgba(255, 249, 214, 0.95)');
+        moonGrad.addColorStop(0.4, 'rgba(255, 244, 185, 0.38)');
+        moonGrad.addColorStop(1, 'rgba(255, 244, 185, 0)');
+        g.fillStyle = moonGrad;
+        g.beginPath();
+        g.arc(192, 60, moonPulse + 14, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#fffbe0';
+        g.beginPath();
+        g.arc(192, 60, 18, 0, Math.PI * 2);
+        g.fill();
+      }
 
       // Distant Night Skyline
       g.fillStyle = '#060a16';
@@ -1163,22 +1170,28 @@ export function MacintoshRoom3D({
         g.fillRect(10 + (w * 29) % 232, 182 + (w * 13) % 58, 3, 4);
       }
     };
-    drawNightSky(nightWinCtx, 0);
+    drawNightSky(nightWinCtx, 0, true);
+    drawNightSky(nightWinNoMoonCtx, 0, false);
     const nightWinTex = new THREE.CanvasTexture(nightWinCanvas);
     nightWinTex.colorSpace = THREE.SRGBColorSpace;
-    posterTextures.push(nightWinTex);
+    const nightWinNoMoonTex = new THREE.CanvasTexture(nightWinNoMoonCanvas);
+    nightWinNoMoonTex.colorSpace = THREE.SRGBColorSpace;
+    posterTextures.push(nightWinTex, nightWinNoMoonTex);
 
-    const addNightWindow = (x: number, y: number, z: number, ry: number, w = 1.65, h = 1.45) => {
+    const addNightWindow = (x: number, y: number, z: number, ry: number, w = 1.65, h = 1.45, hasMoon = true) => {
       const wg = new THREE.Group();
       wg.position.set(x, y, z);
       wg.rotation.y = ry;
       const pane = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
-        new THREE.MeshBasicMaterial({ map: nightWinTex })
+        new THREE.MeshBasicMaterial({ map: hasMoon ? nightWinTex : nightWinNoMoonTex })
       );
       pane.position.z = 0.015;
-      const moonLight = new THREE.PointLight('#fff4c4', 0.9, 4.2);
-      moonLight.position.set(0.35, 0.25, 0.45);
+      if (hasMoon) {
+        const moonLight = new THREE.PointLight('#fff4c4', 0.9, 4.2);
+        moonLight.position.set(0.35, 0.25, 0.45);
+        wg.add(moonLight);
+      }
       const winFrameMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.4 });
       const topF = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.07, 0.06), winFrameMat);
       topF.position.y = h / 2 + 0.03;
@@ -1192,11 +1205,12 @@ export function MacintoshRoom3D({
       mullionV.position.z = 0.025;
       const mullionH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, 0.04), winFrameMat);
       mullionH.position.z = 0.025;
-      wg.add(pane, moonLight, topF, botF, leftF, rightF, mullionV, mullionH);
+      wg.add(pane, topF, botF, leftF, rightF, mullionV, mullionH);
       roomGroup.add(wg);
     };
-    addNightWindow(1.25, 2.35, 5.45, Math.PI, 1.85, 1.5);
-    addNightWindow(4.16, 2.35, 2.25, -Math.PI / 2, 1.65, 1.45);
+    // Sakura-side front window: no moon; Owl-side right window: glowing moon
+    addNightWindow(1.25, 2.35, 5.45, Math.PI, 1.85, 1.5, false);
+    addNightWindow(4.16, 2.35, 2.25, -Math.PI / 2, 1.65, 1.45, true);
 
     // Tall Corner Floor Lamp (as sketched in corner next to Night Window)
     const cornerLampGroup = new THREE.Group();
@@ -2845,8 +2859,10 @@ export function MacintoshRoom3D({
         );
         crtTex.needsUpdate = true;
 
-        drawNightSky(nightWinCtx, elapsed);
+        drawNightSky(nightWinCtx, elapsed, true);
         nightWinTex.needsUpdate = true;
+        drawNightSky(nightWinNoMoonCtx, elapsed, false);
+        nightWinNoMoonTex.needsUpdate = true;
       }
 
       // 7.1 Surround Speaker Cone Pulse & LEDs when music is playing
