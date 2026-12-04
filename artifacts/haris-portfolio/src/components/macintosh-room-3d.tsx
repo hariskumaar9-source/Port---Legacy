@@ -1338,6 +1338,24 @@ export function MacintoshRoom3D({
     });
     roomGroup.add(sakuraGroup);
 
+    // Real-Time Drifting Sakura Petals around the Cherry Blossom Tree
+    const sakuraPetals: { mesh: THREE.Mesh; ox: number; oz: number; speed: number; phase: number }[] = [];
+    const petalMat = new THREE.MeshStandardMaterial({
+      color: '#ffb7d8',
+      emissive: '#ff6ca8',
+      emissiveIntensity: 0.25,
+      roughness: 0.5,
+      side: THREE.DoubleSide,
+    });
+    for (let p = 0; p < 24; p++) {
+      const petal = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.018), petalMat);
+      const ox = (Math.sin(p * 2.1) * 0.48);
+      const oz = (Math.cos(p * 1.7) * 0.48);
+      petal.position.set(-0.98 + ox, 0.2 + (p / 24) * 1.65, 4.72 + oz);
+      roomGroup.add(petal);
+      sakuraPetals.push({ mesh: petal, ox, oz, speed: 0.22 + (p % 5) * 0.05, phase: p * 0.8 });
+    }
+
     // Realistic 3D White Owl Resting on a Bird Stand (right next to the Right Night Window)
     const owlStandGroup = new THREE.Group();
     owlStandGroup.position.set(3.52, 0, 2.25);
@@ -1633,6 +1651,49 @@ export function MacintoshRoom3D({
     tvScreen.position.set(0, 0, 0.055);
     tvGroup.add(tvScreen);
     registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Pause / Play)');
+
+    // Split Wall-Mounted Air Conditioner Parallel to the TV (Back Wall, y = 3.55)
+    const acGroup = new THREE.Group();
+    acGroup.position.set(2.38, 3.55, -2.38);
+    const acBodyMat = new THREE.MeshStandardMaterial({ color: '#f2f4f7', roughness: 0.28, metalness: 0.08 });
+    const acBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.30, 0.22), acBodyMat);
+    const acVent = new THREE.Mesh(
+      new THREE.BoxGeometry(1.06, 0.045, 0.02),
+      new THREE.MeshStandardMaterial({ color: '#1a1d24', roughness: 0.6 })
+    );
+    acVent.position.set(0, -0.105, 0.105);
+    const acLouver = new THREE.Mesh(
+      new THREE.BoxGeometry(1.04, 0.028, 0.014),
+      new THREE.MeshStandardMaterial({ color: '#d8dde6', roughness: 0.3 })
+    );
+    acLouver.position.set(0, -0.115, 0.115);
+
+    const acLedCanvas = document.createElement('canvas');
+    acLedCanvas.width = 128;
+    acLedCanvas.height = 48;
+    const acCtx = acLedCanvas.getContext('2d')!;
+    acCtx.fillStyle = '#0d1118';
+    acCtx.fillRect(0, 0, 128, 48);
+    acCtx.fillStyle = '#38bdf8';
+    acCtx.font = 'bold 26px monospace';
+    acCtx.textAlign = 'center';
+    acCtx.textBaseline = 'middle';
+    acCtx.fillText('22°C', 64, 25);
+    const acLedTex = new THREE.CanvasTexture(acLedCanvas);
+    acLedTex.colorSpace = THREE.SRGBColorSpace;
+    posterTextures.push(acLedTex);
+    const acDisplay = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 0.055),
+      new THREE.MeshBasicMaterial({ map: acLedTex })
+    );
+    acDisplay.position.set(0.36, 0.01, 0.112);
+    const acPowerDot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.01, 10),
+      new THREE.MeshBasicMaterial({ color: '#39e658' })
+    );
+    acPowerDot.position.set(0.47, 0.01, 0.112);
+    acGroup.add(acBody, acVent, acLouver, acDisplay, acPowerDot);
+    roomGroup.add(acGroup);
 
     // =========================================================================
     // 3. MANGA, HIP HOP, WALKMAN, AMP, Y2K PHONE & VIDEO GAMES POSTERS
@@ -2784,6 +2845,24 @@ export function MacintoshRoom3D({
         chairSwivel.rotation.y += chairSpinVel * dt;
         chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.2);
       }
+
+      // Sakura Tree gentle breeze sway & drifting falling petals
+      sakuraGroup.rotation.z = Math.sin(elapsed * 1.1) * 0.022;
+      sakuraGroup.rotation.x = Math.cos(elapsed * 0.85) * 0.014;
+      sakuraPetals.forEach((sp) => {
+        const ySpan = 1.72;
+        const fallY = 1.82 - (((elapsed * sp.speed + sp.phase) % 1) * ySpan);
+        sp.mesh.position.set(
+          -0.98 + sp.ox + Math.sin(elapsed * 1.8 + sp.phase) * 0.12,
+          fallY,
+          4.72 + sp.oz + Math.cos(elapsed * 1.5 + sp.phase) * 0.12
+        );
+        sp.mesh.rotation.x = elapsed * 1.7 + sp.phase;
+        sp.mesh.rotation.y = elapsed * 1.3 + sp.phase;
+      });
+
+      // Split AC motorized air deflector oscillation
+      acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
       // White Owl subtle neck turn & breathing (works on both GLB OwlHead and fallback)
       riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
