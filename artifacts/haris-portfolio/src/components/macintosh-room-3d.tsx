@@ -1591,6 +1591,19 @@ export function MacintoshRoom3D({
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
+    // 3D Cushion Sofa along Left Wall (between Left Studio Deck and Standing Lantern Lamp)
+    const sofaGroup = new THREE.Group();
+    sofaGroup.position.set(-3.62, 0, 1.65);
+    sofaGroup.rotation.y = Math.PI / 2;
+    const sofaFallback = new THREE.Mesh(
+      new THREE.BoxGeometry(1.82, 0.55, 0.84),
+      new THREE.MeshStandardMaterial({ color: '#2b303a', roughness: 0.8 })
+    );
+    sofaFallback.position.y = 0.275;
+    sofaGroup.add(sofaFallback);
+    roomGroup.add(sofaGroup);
+    tryLoadBlenderGlb('/models/cushion_sofa.glb', sofaGroup, 1);
+
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
       new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9 })

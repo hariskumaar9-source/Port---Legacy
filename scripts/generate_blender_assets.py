@@ -658,6 +658,76 @@ def build_retro_tech_props():
         export_glb(fname)
 
 
+def build_cushion_sofa():
+    """Plush 3D Cushion Sofa with throw pillows in Blender Z-up, facing -Y (= +Z Three.js)."""
+    clear_scene()
+    wood = make_mat("SofaWood", (0.24, 0.14, 0.08), roughness=0.52)
+    fabric = make_mat("SofaFabric", (0.18, 0.21, 0.26), roughness=0.82)
+    cushion_m = make_mat("SofaCushion", (0.22, 0.25, 0.31), roughness=0.78)
+    pillow1 = make_mat("PillowMustard", (0.85, 0.90, 0.32), roughness=0.72)
+    pillow2 = make_mat("PillowTerracotta", (0.84, 0.40, 0.25), roughness=0.72)
+
+    # 4 tapered wooden legs
+    for lx in (-0.82, 0.82):
+        for ly in (-0.34, 0.34):
+            bpy.ops.mesh.primitive_cone_add(radius1=0.022, radius2=0.032, depth=0.14, location=(lx, ly, 0.07))
+            leg = bpy.context.active_object
+            leg.data.materials.append(wood)
+
+    # Wooden plinth base
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0.17))
+    plinth = bpy.context.active_object
+    plinth.scale = (1.82, 0.84, 0.07)
+    plinth.data.materials.append(wood)
+    add_bevel(plinth, 0.008, 2)
+
+    # Main backrest frame
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0.34, 0.48))
+    back_frame = bpy.context.active_object
+    back_frame.scale = (1.82, 0.18, 0.56)
+    back_frame.data.materials.append(fabric)
+    add_bevel(back_frame, 0.025, 3)
+
+    # Left & Right plush rounded armrests
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(s * 0.84, -0.02, 0.40))
+        arm = bpy.context.active_object
+        arm.scale = (0.16, 0.82, 0.40)
+        arm.data.materials.append(fabric)
+        add_bevel(arm, 0.035, 3)
+
+    # 2 Plush Seat Cushions + 2 Plush Back Cushions
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(s * 0.37, -0.04, 0.28))
+        seat_c = bpy.context.active_object
+        seat_c.scale = (0.72, 0.72, 0.15)
+        seat_c.data.materials.append(cushion_m)
+        add_bevel(seat_c, 0.032, 3)
+        add_subsurf(seat_c, 1)
+
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(s * 0.37, 0.22, 0.50))
+        back_c = bpy.context.active_object
+        back_c.scale = (0.72, 0.16, 0.38)
+        back_c.rotation_euler = (0.16, 0, 0)
+        back_c.data.materials.append(cushion_m)
+        add_bevel(back_c, 0.030, 3)
+        add_subsurf(back_c, 1)
+
+    # 2 Cozy Throw Pillows
+    for loc, rot, mat in (
+        ((-0.58, 0.12, 0.44), (0.28, -0.25, 0.35), pillow1),
+        ((0.58, 0.12, 0.44), (0.28, 0.25, -0.35), pillow2),
+    ):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.14, location=loc)
+        pil = bpy.context.active_object
+        pil.scale = (1.1, 0.45, 1.1)
+        pil.rotation_euler = rot
+        pil.data.materials.append(mat)
+        add_subsurf(pil, 2)
+
+    export_glb("cushion_sofa.glb")
+
+
 if __name__ == "__main__":
     build_persian_cat()
     build_white_owl()
@@ -665,3 +735,4 @@ if __name__ == "__main__":
     build_rolling_chair()
     build_lantern_and_sakura()
     build_retro_tech_props()
+    build_cushion_sofa()
