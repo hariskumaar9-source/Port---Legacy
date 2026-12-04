@@ -1431,7 +1431,13 @@ export function MacintoshRoom3D({
 
     // Optional Blender GLB upgrade loader (activates automatically if /models/*.glb exist)
     const gltfLoader = new GLTFLoader();
-    const tryLoadBlenderGlb = async (url: string, targetGroup: THREE.Group, scale = 1) => {
+    const tryLoadBlenderGlb = async (
+      url: string,
+      targetGroup: THREE.Group,
+      scale = 1,
+      actionId?: string,
+      label?: string
+    ) => {
       try {
         const res = await fetch(url, { method: 'HEAD' });
         const ct = res.headers.get('content-type') || '';
@@ -1440,6 +1446,11 @@ export function MacintoshRoom3D({
           targetGroup.clear();
           gltf.scene.scale.setScalar(scale);
           targetGroup.add(gltf.scene);
+          if (actionId && label) {
+            gltf.scene.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) registerInteractive(c, actionId, label);
+            });
+          }
         });
       } catch {
         // Keep procedural Three.js sculpted fallback
@@ -1447,6 +1458,8 @@ export function MacintoshRoom3D({
     };
     void tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1);
     void tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1);
+    void tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
+    void tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
@@ -1706,6 +1719,7 @@ export function MacintoshRoom3D({
     roomGroup.add(chairGroup);
     registerInteractive(seatCushion, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
     registerInteractive(backrest, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
+    void tryLoadBlenderGlb('/models/rolling_chair.glb', chairSwivel, 1, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
 
     const signGroup = new THREE.Group();
     const cautionTex = createCautionSignTexture();
@@ -1930,7 +1944,7 @@ export function MacintoshRoom3D({
       }
 
       shelfGroup.add(fig);
-      void tryLoadBlenderGlb(`/models/${type}.glb`, fig, 1);
+      void tryLoadBlenderGlb(`/models/${type}.glb`, fig, 1, 'focus-rack', label);
       fig.traverse((c) => {
         if ((c as THREE.Mesh).isMesh) registerInteractive(c, 'focus-rack', label);
       });
@@ -1962,11 +1976,14 @@ export function MacintoshRoom3D({
     roomGroup.add(deckGroup);
 
     const jumpingTech: { mesh: THREE.Group; baseY: number }[] = [];
-    const registerTechJump = (grp: THREE.Group, x: number, z: number, label: string) => {
+    const registerTechJump = (grp: THREE.Group, x: number, z: number, label: string, glbName?: string) => {
       const baseY = 0.09;
       grp.position.set(x, baseY, z);
       deckGroup.add(grp);
       jumpingTech.push({ mesh: grp, baseY });
+      if (glbName) {
+        void tryLoadBlenderGlb(`/models/${glbName}`, grp, 1, 'enter-skills', label);
+      }
       grp.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           registerInteractive(child, 'enter-skills', label);
@@ -1988,14 +2005,14 @@ export function MacintoshRoom3D({
         return win;
       })()
     );
-    registerTechJump(walkmanGrp, -0.36, -0.14, 'Sony Walkman Player');
+    registerTechJump(walkmanGrp, -0.36, -0.14, 'Sony Walkman Player', 'walkman.glb');
 
     const cdGrp = new THREE.Group();
     const cdBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.032, 24), new THREE.MeshStandardMaterial({ color: '#c4c7ce', metalness: 0.6, roughness: 0.25 }));
     const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.035, 24), new THREE.MeshStandardMaterial({ color: '#7dd3fc', metalness: 0.85, roughness: 0.15 }));
     cdGrp.add(cdBody, cdDisc);
     cdGrp.rotation.x = 0.22;
-    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player');
+    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player', 'cd_player.glb');
 
     const gbGrp = new THREE.Group();
     gbGrp.add(
@@ -2012,7 +2029,7 @@ export function MacintoshRoom3D({
         return btnA;
       })()
     );
-    registerTechJump(gbGrp, 0.36, -0.14, 'Classic Game Boy');
+    registerTechJump(gbGrp, 0.36, -0.14, 'Classic Game Boy', 'game_boy.glb');
 
     const cassGrp = new THREE.Group();
     cassGrp.add(
@@ -2023,7 +2040,7 @@ export function MacintoshRoom3D({
         return lbl;
       })()
     );
-    registerTechJump(cassGrp, -0.36, 0.16, 'Retro Cassette Tape');
+    registerTechJump(cassGrp, -0.36, 0.16, 'Retro Cassette Tape', 'cassette_tape.glb');
 
     const memGrp = new THREE.Group();
     memGrp.add(
@@ -2034,7 +2051,7 @@ export function MacintoshRoom3D({
         return sticker;
       })()
     );
-    registerTechJump(memGrp, 0.0, 0.16, '8MB Memory Card');
+    registerTechJump(memGrp, 0.0, 0.16, '8MB Memory Card', 'memory_card.glb');
 
     const vcrGrp = new THREE.Group();
     vcrGrp.add(
@@ -2045,7 +2062,7 @@ export function MacintoshRoom3D({
         return lbl;
       })()
     );
-    registerTechJump(vcrGrp, 0.36, 0.16, 'VHS / VCR Tape');
+    registerTechJump(vcrGrp, 0.36, 0.16, 'VHS / VCR Tape', 'vcr_tape.glb');
 
     const rug = new THREE.Mesh(
       new THREE.PlaneGeometry(2.7, 1.75),
