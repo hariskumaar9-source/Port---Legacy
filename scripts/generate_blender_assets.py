@@ -112,24 +112,37 @@ def build_persian_cat():
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.015, location=(0, -0.342, 0.292))
     bpy.context.active_object.data.materials.append(pink)
 
-    for lx, ly in ((-0.068, -0.125), (0.068, -0.125), (-0.068, 0.125), (0.068, 0.125)):
+    # Parentable rig nodes so Three.js animates legs, tail, and head cleanly
+    for name, lx, ly in (("CatLegFL", -0.068, -0.125), ("CatLegFR", 0.068, -0.125), ("CatLegBL", -0.068, 0.125), ("CatLegBR", 0.068, 0.125)):
+        pivot = bpy.data.objects.new(name, None)
+        pivot.location = (lx, ly, 0.145)
+        bpy.context.collection.objects.link(pivot)
+
         bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.145, location=(lx, ly, 0.082))
         leg = bpy.context.active_object
         leg.data.materials.append(fur)
         add_subsurf(leg, 1)
+        leg.parent = pivot
+        leg.matrix_parent_inverse = pivot.matrix_world.inverted()
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.036, location=(lx, ly - 0.012, 0.022))
         paw = bpy.context.active_object
         paw.scale = (1.0, 1.2, 0.65)
         paw.data.materials.append(fluff)
         add_subsurf(paw, 1)
+        paw.parent = pivot
+        paw.matrix_parent_inverse = pivot.matrix_world.inverted()
 
-    # Curved multi-segment fluffy tail arching upward at +Y
-    for i, (ty, tz, r) in enumerate([(0.18, 0.22, 0.038), (0.23, 0.28, 0.042), (0.26, 0.35, 0.044), (0.24, 0.42, 0.036)]):
+    tail_pivot = bpy.data.objects.new("CatTail", None)
+    tail_pivot.location = (0, 0.17, 0.22)
+    bpy.context.collection.objects.link(tail_pivot)
+    for ty, tz, r in [(0.18, 0.22, 0.038), (0.23, 0.28, 0.042), (0.26, 0.35, 0.044), (0.24, 0.42, 0.036)]:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(0, ty, tz))
         seg = bpy.context.active_object
         seg.data.materials.append(fluff)
         add_subsurf(seg, 1)
+        seg.parent = tail_pivot
+        seg.matrix_parent_inverse = tail_pivot.matrix_world.inverted()
 
     export_glb("persian_cat.glb")
 
@@ -151,11 +164,17 @@ def build_white_owl():
     body.data.materials.append(white)
     add_subsurf(body, 2)
 
+    owl_head_pivot = bpy.data.objects.new("OwlHead", None)
+    owl_head_pivot.location = (0, -0.01, 0.35)
+    bpy.context.collection.objects.link(owl_head_pivot)
+
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=(0, -0.01, 0.355))
     head = bpy.context.active_object
     head.scale = (1.06, 0.96, 0.96)
     head.data.materials.append(white)
     add_subsurf(head, 2)
+    head.parent = owl_head_pivot
+    head.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
 
     bpy.ops.mesh.primitive_cone_add(radius1=0.065, depth=0.16, location=(0, 0.10, 0.04))
     tail = bpy.context.active_object
@@ -172,19 +191,30 @@ def build_white_owl():
         add_subsurf(wing, 2)
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(s * 0.042, -0.098, 0.37))
-        bpy.context.active_object.data.materials.append(amber)
+        e1 = bpy.context.active_object
+        e1.data.materials.append(amber)
+        e1.parent = owl_head_pivot
+        e1.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(s * 0.042, -0.114, 0.37))
-        bpy.context.active_object.data.materials.append(pupil)
+        e2 = bpy.context.active_object
+        e2.data.materials.append(pupil)
+        e2.parent = owl_head_pivot
+        e2.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0045, location=(s * 0.037, -0.120, 0.376))
-        bpy.context.active_object.data.materials.append(glint)
+        e3 = bpy.context.active_object
+        e3.data.materials.append(glint)
+        e3.parent = owl_head_pivot
+        e3.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
 
         bpy.ops.mesh.primitive_cone_add(radius1=0.024, depth=0.06, location=(s * 0.068, 0, 0.445))
         tuft = bpy.context.active_object
         tuft.rotation_euler = (0, s * 0.4, 0)
         tuft.data.materials.append(shade)
         add_subsurf(tuft, 1)
+        tuft.parent = owl_head_pivot
+        tuft.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
 
         # 3-toed talon gripping the perch bar
         for t in (-1, 0, 1):
@@ -197,6 +227,8 @@ def build_white_owl():
     beak = bpy.context.active_object
     beak.rotation_euler = (math.pi / 2 + 0.35, 0, 0)
     beak.data.materials.append(beak_mat)
+    beak.parent = owl_head_pivot
+    beak.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
     export_glb("white_owl.glb")
 
 

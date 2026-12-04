@@ -1097,34 +1097,60 @@ export function MacintoshRoom3D({
     doorGroup.add(doorPanel, doorFrameTop, doorFrameL, doorFrameR, doorKnob);
     roomGroup.add(doorGroup);
 
-    // Night-Sky Window Texture & Helper (Stars, Moon & Night City Silhouette)
-    const createNightWindowTexture = () => {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
-      const g = c.getContext('2d')!;
+    // Real-Time Animated Night-Sky Window (Twinkling Stars, Shooting Star & Glowing Moon)
+    const nightWinCanvas = document.createElement('canvas');
+    nightWinCanvas.width = 256;
+    nightWinCanvas.height = 256;
+    const nightWinCtx = nightWinCanvas.getContext('2d')!;
+    const drawNightSky = (g: CanvasRenderingContext2D, t: number) => {
       const sky = g.createLinearGradient(0, 0, 0, 256);
       sky.addColorStop(0, '#040814');
       sky.addColorStop(0.65, '#0b1630');
       sky.addColorStop(1, '#182442');
       g.fillStyle = sky;
       g.fillRect(0, 0, 256, 256);
-      // Stars
-      for (let i = 0; i < 65; i++) {
-        g.fillStyle = i % 5 === 0 ? '#fff7c2' : '#ffffff';
+
+      // Twinkling stars in real time
+      for (let i = 0; i < 68; i++) {
+        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.2 + (i % 5) * 0.45) + i * 1.7));
+        g.fillStyle = i % 5 === 0
+          ? `rgba(255, 247, 194, ${twinkle.toFixed(2)})`
+          : `rgba(255, 255, 255, ${twinkle.toFixed(2)})`;
         const sx = (i * 73 + 19) % 248 + 4;
         const sy = (i * 41 + 11) % 165 + 6;
-        g.fillRect(sx, sy, i % 4 === 0 ? 2 : 1.5, i % 4 === 0 ? 2 : 1.5);
+        const sz = i % 4 === 0 ? 2.2 : 1.5;
+        g.fillRect(sx, sy, sz, sz);
       }
-      // Glowing Moon
-      g.fillStyle = 'rgba(255, 246, 200, 0.16)';
+
+      // Occasional shooting star
+      const meteorCycle = (t * 0.28) % 1;
+      if (meteorCycle < 0.25) {
+        const p = meteorCycle / 0.25;
+        const mx = 30 + p * 170;
+        const my = 22 + p * 65;
+        g.strokeStyle = `rgba(255, 250, 220, ${(1 - p).toFixed(2)})`;
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(mx, my);
+        g.lineTo(mx - 22, my - 9);
+        g.stroke();
+      }
+
+      // Glowing Moon with pulsing outer corona
+      const moonPulse = 36 + Math.sin(t * 1.8) * 4;
+      const moonGrad = g.createRadialGradient(192, 60, 12, 192, 60, moonPulse + 14);
+      moonGrad.addColorStop(0, 'rgba(255, 249, 214, 0.95)');
+      moonGrad.addColorStop(0.4, 'rgba(255, 244, 185, 0.38)');
+      moonGrad.addColorStop(1, 'rgba(255, 244, 185, 0)');
+      g.fillStyle = moonGrad;
       g.beginPath();
-      g.arc(192, 60, 34, 0, Math.PI * 2);
+      g.arc(192, 60, moonPulse + 14, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = '#fff8d6';
+      g.fillStyle = '#fffbe0';
       g.beginPath();
       g.arc(192, 60, 18, 0, Math.PI * 2);
       g.fill();
+
       // Distant Night Skyline
       g.fillStyle = '#060a16';
       const blds = [
@@ -1136,11 +1162,10 @@ export function MacintoshRoom3D({
       for (let w = 0; w < 18; w++) {
         g.fillRect(10 + (w * 29) % 232, 182 + (w * 13) % 58, 3, 4);
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
     };
-    const nightWinTex = createNightWindowTexture();
+    drawNightSky(nightWinCtx, 0);
+    const nightWinTex = new THREE.CanvasTexture(nightWinCanvas);
+    nightWinTex.colorSpace = THREE.SRGBColorSpace;
     posterTextures.push(nightWinTex);
 
     const addNightWindow = (x: number, y: number, z: number, ry: number, w = 1.65, h = 1.45) => {
@@ -1152,6 +1177,8 @@ export function MacintoshRoom3D({
         new THREE.MeshBasicMaterial({ map: nightWinTex })
       );
       pane.position.z = 0.015;
+      const moonLight = new THREE.PointLight('#fff4c4', 0.9, 4.2);
+      moonLight.position.set(0.35, 0.25, 0.45);
       const winFrameMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.4 });
       const topF = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.07, 0.06), winFrameMat);
       topF.position.y = h / 2 + 0.03;
@@ -1165,11 +1192,73 @@ export function MacintoshRoom3D({
       mullionV.position.z = 0.025;
       const mullionH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, 0.04), winFrameMat);
       mullionH.position.z = 0.025;
-      wg.add(pane, topF, botF, leftF, rightF, mullionV, mullionH);
+      wg.add(pane, moonLight, topF, botF, leftF, rightF, mullionV, mullionH);
       roomGroup.add(wg);
     };
     addNightWindow(1.25, 2.35, 5.45, Math.PI, 1.85, 1.5);
     addNightWindow(4.16, 2.35, 2.25, -Math.PI / 2, 1.65, 1.45);
+
+    // Tall Corner Floor Lamp (as sketched in corner next to Night Window)
+    const cornerLampGroup = new THREE.Group();
+    cornerLampGroup.position.set(3.65, 0, 4.95);
+    const cLampMat = new THREE.MeshStandardMaterial({ color: '#24262e', metalness: 0.65, roughness: 0.3 });
+    const cLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.045, 20), cLampMat);
+    cLampBase.position.y = 0.0225;
+    const cLampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.82, 12), cLampMat);
+    cLampPole.position.y = 0.93;
+    const cLampShade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.34, 0.32, 24, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: '#fff3d6',
+        emissive: '#ffcb70',
+        emissiveIntensity: 0.95,
+        roughness: 0.4,
+        side: THREE.DoubleSide,
+      })
+    );
+    cLampShade.position.y = 1.92;
+    const cLampCap = new THREE.Mesh(
+      new THREE.ConeGeometry(0.225, 0.06, 24),
+      cLampMat
+    );
+    cLampCap.position.y = 2.11;
+    const cLampLight = new THREE.PointLight('#ffd27d', 2.1, 6.8);
+    cLampLight.position.set(0, 1.82, 0);
+    cornerLampGroup.add(cLampBase, cLampPole, cLampShade, cLampCap, cLampLight);
+    roomGroup.add(cornerLampGroup);
+
+    // Centered Ceiling Chandelier (Top Center of the Room)
+    const chandelierGroup = new THREE.Group();
+    chandelierGroup.position.set(0, 4.58, 1.2);
+    const chandBrass = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.8, roughness: 0.22 });
+    const chandGlobeMat = new THREE.MeshStandardMaterial({
+      color: '#fff8e6',
+      emissive: '#ffe099',
+      emissiveIntensity: 1.15,
+      roughness: 0.25,
+    });
+    const chandCanopy = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.06, 20), chandBrass);
+    chandCanopy.position.y = -0.03;
+    const chandRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 12), chandBrass);
+    chandRod.position.y = -0.31;
+    const chandHub = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), chandBrass);
+    chandHub.position.y = -0.60;
+    chandelierGroup.add(chandCanopy, chandRod, chandHub);
+
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.48, 8), chandBrass);
+      arm.position.set(Math.cos(ang) * 0.24, -0.58, Math.sin(ang) * 0.24);
+      arm.rotation.z = Math.PI / 2 - 0.18;
+      arm.rotation.y = -ang;
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 16), chandGlobeMat);
+      globe.position.set(Math.cos(ang) * 0.46, -0.52, Math.sin(ang) * 0.46);
+      chandelierGroup.add(arm, globe);
+    }
+    const chandLight = new THREE.PointLight('#ffe5b0', 1.9, 10.5);
+    chandLight.position.set(0, -0.68, 0);
+    chandelierGroup.add(chandLight);
+    roomGroup.add(chandelierGroup);
 
     // Standing Lantern Lamp by the Door
     const lanternGroup = new THREE.Group();
@@ -1249,10 +1338,10 @@ export function MacintoshRoom3D({
     });
     roomGroup.add(sakuraGroup);
 
-    // Realistic 3D White Owl Resting on a Bird Stand (near the Night Window)
+    // Realistic 3D White Owl Resting on a Bird Stand (right next to the Right Night Window)
     const owlStandGroup = new THREE.Group();
-    owlStandGroup.position.set(3.25, 0, 3.65);
-    owlStandGroup.rotation.y = -0.65;
+    owlStandGroup.position.set(3.52, 0, 2.25);
+    owlStandGroup.rotation.y = -Math.PI / 2 - 0.28;
     const standMetal = new THREE.MeshStandardMaterial({ color: '#8a6b3e', metalness: 0.65, roughness: 0.3 });
     const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), standMetal);
     standBase.position.y = 0.02;
@@ -1437,13 +1526,17 @@ export function MacintoshRoom3D({
     roomGroup.add(catGroup);
 
     // Optional Blender GLB upgrade loader (activates automatically for /models/*.glb)
+    let riggedOwlHead: THREE.Object3D = owlHead;
+    let riggedCatLegs: THREE.Object3D[] = catLegs;
+    let riggedCatTail: THREE.Object3D = catTail;
     const gltfLoader = new GLTFLoader();
     const tryLoadBlenderGlb = (
       url: string,
       targetGroup: THREE.Group,
       scale = 1,
       actionId?: string,
-      label?: string
+      label?: string,
+      onLoaded?: (root: THREE.Object3D) => void
     ) => {
       gltfLoader.load(
         url,
@@ -1451,6 +1544,7 @@ export function MacintoshRoom3D({
           targetGroup.clear();
           gltf.scene.scale.setScalar(scale);
           targetGroup.add(gltf.scene);
+          onLoaded?.(gltf.scene);
           if (actionId && label) {
             gltf.scene.traverse((c) => {
               if ((c as THREE.Mesh).isMesh) registerInteractive(c, actionId, label);
@@ -1463,8 +1557,19 @@ export function MacintoshRoom3D({
         }
       );
     };
-    tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1);
-    tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1);
+    tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1, undefined, undefined, (root) => {
+      const fl = root.getObjectByName('CatLegFL');
+      const fr = root.getObjectByName('CatLegFR');
+      const bl = root.getObjectByName('CatLegBL');
+      const br = root.getObjectByName('CatLegBR');
+      const tl = root.getObjectByName('CatTail');
+      if (fl && fr && bl && br) riggedCatLegs = [fl, fr, bl, br];
+      if (tl) riggedCatTail = tl;
+    });
+    tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1, undefined, undefined, (root) => {
+      const oh = root.getObjectByName('OwlHead');
+      if (oh) riggedOwlHead = oh;
+    });
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
@@ -2651,6 +2756,9 @@ export function MacintoshRoom3D({
           propsRef.current.activeWindowTitle || 'HarisOS 7.5'
         );
         crtTex.needsUpdate = true;
+
+        drawNightSky(nightWinCtx, elapsed);
+        nightWinTex.needsUpdate = true;
       }
 
       // 7.1 Surround Speaker Cone Pulse & LEDs when music is playing
@@ -2677,25 +2785,25 @@ export function MacintoshRoom3D({
         chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.2);
       }
 
-      // White Owl subtle head tilt & breathing
-      owlHead.rotation.y = Math.sin(elapsed * 0.9) * 0.28;
-      owlHead.rotation.z = Math.sin(elapsed * 1.4) * 0.06;
+      // White Owl subtle neck turn & breathing (works on both GLB OwlHead and fallback)
+      riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
+      riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
       owlGroup.scale.y = 1 + Math.sin(elapsed * 2.2) * 0.025;
 
-      // Persian Cat smooth walking loop in open right-center floor (never clips chair or desk)
-      const catT = elapsed * 0.42;
-      const catX = 1.35 + Math.sin(catT) * 1.15;
-      const catZ = 2.15 + Math.cos(catT) * 1.25;
-      const dxCat = Math.cos(catT) * 1.15;
-      const dzCat = -Math.sin(catT) * 1.25;
-      catGroup.position.set(catX, Math.abs(Math.sin(elapsed * 7.5)) * 0.016, catZ);
+      // Persian Cat revolving around the room with working legs & tail
+      const catT = elapsed * 0.36;
+      const catX = 0.65 + Math.sin(catT) * 2.05;
+      const catZ = 2.55 + Math.cos(catT) * 1.65;
+      const dxCat = Math.cos(catT) * 2.05;
+      const dzCat = -Math.sin(catT) * 1.65;
+      catGroup.position.set(catX, Math.abs(Math.sin(elapsed * 7.5)) * 0.012, catZ);
       catGroup.rotation.y = Math.atan2(dxCat, dzCat);
-      const stride = Math.sin(elapsed * 7.5) * 0.32;
-      catLegs[0].rotation.x = stride;
-      catLegs[3].rotation.x = stride;
-      catLegs[1].rotation.x = -stride;
-      catLegs[2].rotation.x = -stride;
-      catTail.rotation.z = Math.sin(elapsed * 4.2) * 0.25;
+      const stride = Math.sin(elapsed * 7.5) * 0.38;
+      riggedCatLegs[0].rotation.x = stride;
+      riggedCatLegs[3].rotation.x = stride;
+      riggedCatLegs[1].rotation.x = -stride;
+      riggedCatLegs[2].rotation.x = -stride;
+      riggedCatTail.rotation.z = Math.sin(elapsed * 4.2) * 0.28;
 
       // Smoothly interpolate between Room View, Rack Zoom View, and Focused Mac View
       const isFocused = propsRef.current.focusedOnMac;
