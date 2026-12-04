@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { retroAudio } from './retro-os';
 import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
 
@@ -1241,95 +1242,175 @@ export function MacintoshRoom3D({
     });
     roomGroup.add(sakuraGroup);
 
-    // 3D White Owl Resting on a Bird Stand (near the Night Window)
+    // Realistic 3D White Owl Resting on a Bird Stand (near the Night Window)
     const owlStandGroup = new THREE.Group();
     owlStandGroup.position.set(3.25, 0, 3.65);
     owlStandGroup.rotation.y = -0.65;
-    const standMetal = new THREE.MeshStandardMaterial({ color: '#8a6b3e', metalness: 0.55, roughness: 0.35 });
-    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.04, 16), standMetal);
+    const standMetal = new THREE.MeshStandardMaterial({ color: '#8a6b3e', metalness: 0.65, roughness: 0.3 });
+    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), standMetal);
     standBase.position.y = 0.02;
-    const standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.16, 12), standMetal);
+    const standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 1.16, 16), standMetal);
     standPole.position.y = 0.6;
-    const perchBar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 12), woodFrameMat);
+    const perchBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.50, 16), woodFrameMat);
     perchBar.rotation.z = Math.PI / 2;
     perchBar.position.y = 1.18;
     owlStandGroup.add(standBase, standPole, perchBar);
 
     const owlGroup = new THREE.Group();
     owlGroup.position.set(0, 1.19, 0);
-    const owlWhiteMat = new THREE.MeshStandardMaterial({ color: '#f8f9fc', roughness: 0.72 });
-    const owlShadeMat = new THREE.MeshStandardMaterial({ color: '#d9dde8', roughness: 0.75 });
-    const owlBody = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 16), owlWhiteMat);
-    owlBody.scale.set(0.95, 1.25, 0.88);
-    owlBody.position.y = 0.16;
-    const owlWingL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), owlShadeMat);
-    owlWingL.scale.set(0.35, 1.1, 0.72);
-    owlWingL.position.set(-0.125, 0.16, -0.01);
-    const owlWingR = owlWingL.clone();
-    owlWingR.position.x = 0.125;
+    const owlWhiteMat = new THREE.MeshStandardMaterial({ color: '#f9fafc', roughness: 0.68 });
+    const owlCreamMat = new THREE.MeshStandardMaterial({ color: '#eceef3', roughness: 0.72 });
+    const owlShadeMat = new THREE.MeshStandardMaterial({ color: '#cfd5e2', roughness: 0.75 });
+    const owlBodyPts = [
+      new THREE.Vector2(0.01, 0.0),
+      new THREE.Vector2(0.075, 0.02),
+      new THREE.Vector2(0.135, 0.09),
+      new THREE.Vector2(0.148, 0.18),
+      new THREE.Vector2(0.125, 0.27),
+      new THREE.Vector2(0.085, 0.33),
+      new THREE.Vector2(0.01, 0.34),
+    ];
+    const owlBody = new THREE.Mesh(new THREE.LatheGeometry(owlBodyPts, 24), owlWhiteMat);
+    owlBody.scale.set(1.0, 1.0, 0.92);
+    owlBody.castShadow = true;
+
+    const owlTail = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.17, 10), owlShadeMat);
+    owlTail.rotation.x = Math.PI - 0.35;
+    owlTail.scale.set(1.2, 1, 0.35);
+    owlTail.position.set(0, 0.04, -0.11);
+
+    const makeOwlWing = (side: number) => {
+      const wg = new THREE.Group();
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.16, 8, 14), owlCreamMat);
+      upper.scale.set(0.55, 1.05, 0.9);
+      upper.rotation.z = side * 0.12;
+      upper.rotation.x = -0.1;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.12, 10), owlShadeMat);
+      tip.scale.set(0.5, 1, 0.85);
+      tip.rotation.x = Math.PI - 0.18;
+      tip.position.set(side * 0.01, -0.11, -0.025);
+      wg.add(upper, tip);
+      wg.position.set(side * 0.128, 0.17, -0.015);
+      return wg;
+    };
+
+    const talonMat = new THREE.MeshStandardMaterial({ color: '#45474f', roughness: 0.5 });
+    const makeTalon = (tx: number) => {
+      const tg = new THREE.Group();
+      for (let t = -1; t <= 1; t++) {
+        const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.025, 4, 8), talonMat);
+        toe.rotation.x = Math.PI / 2 + 0.3;
+        toe.rotation.z = t * 0.25;
+        toe.position.set(t * 0.014, 0.005, 0.015);
+        tg.add(toe);
+      }
+      tg.position.set(tx, 0.005, 0.02);
+      return tg;
+    };
+
     const owlHead = new THREE.Group();
-    owlHead.position.set(0, 0.35, 0.01);
-    const owlHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 16), owlWhiteMat);
-    const eyeAmberMat = new THREE.MeshStandardMaterial({ color: '#ffb422', emissive: '#553200', roughness: 0.25 });
-    const pupilMat = new THREE.MeshBasicMaterial({ color: '#090909' });
-    const owlEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), eyeAmberMat);
-    owlEyeL.position.set(-0.042, 0.015, 0.09);
+    owlHead.position.set(0, 0.355, 0.01);
+    const owlHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.106, 24, 24), owlWhiteMat);
+    owlHeadMesh.scale.set(1.06, 0.96, 0.96);
+    const discL = new THREE.Mesh(new THREE.CircleGeometry(0.044, 18), owlCreamMat);
+    discL.position.set(-0.042, 0.01, 0.092);
+    discL.rotation.y = -0.18;
+    const discR = new THREE.Mesh(new THREE.CircleGeometry(0.044, 18), owlCreamMat);
+    discR.position.set(0.042, 0.01, 0.092);
+    discR.rotation.y = 0.18;
+
+    const eyeAmberMat = new THREE.MeshPhysicalMaterial({ color: '#ffae19', emissive: '#4d2b00', roughness: 0.1, clearcoat: 1.0 });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: '#070709' });
+    const owlEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 14), eyeAmberMat);
+    owlEyeL.position.set(-0.042, 0.014, 0.092);
     const owlEyeR = owlEyeL.clone();
     owlEyeR.position.x = 0.042;
-    const owlPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), pupilMat);
-    owlPupilL.position.set(-0.042, 0.015, 0.106);
+    const owlPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), pupilMat);
+    owlPupilL.position.set(-0.042, 0.014, 0.108);
     const owlPupilR = owlPupilL.clone();
     owlPupilR.position.x = 0.042;
     const owlBeak = new THREE.Mesh(
-      new THREE.ConeGeometry(0.018, 0.042, 8),
-      new THREE.MeshStandardMaterial({ color: '#3b3d44', roughness: 0.4 })
+      new THREE.ConeGeometry(0.016, 0.044, 10),
+      new THREE.MeshStandardMaterial({ color: '#2b2d34', roughness: 0.35 })
     );
-    owlBeak.rotation.x = Math.PI / 2 + 0.35;
-    owlBeak.position.set(0, -0.01, 0.108);
-    const tuftL = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.055, 6), owlWhiteMat);
-    tuftL.position.set(-0.065, 0.095, 0);
-    tuftL.rotation.z = 0.35;
+    owlBeak.rotation.x = Math.PI / 2 + 0.42;
+    owlBeak.position.set(0, -0.012, 0.108);
+    const tuftL = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.062, 8), owlShadeMat);
+    tuftL.position.set(-0.068, 0.092, -0.005);
+    tuftL.rotation.z = 0.42;
     const tuftR = tuftL.clone();
-    tuftR.position.x = 0.065;
-    tuftR.rotation.z = -0.35;
-    owlHead.add(owlHeadMesh, owlEyeL, owlEyeR, owlPupilL, owlPupilR, owlBeak, tuftL, tuftR);
-    owlGroup.add(owlBody, owlWingL, owlWingR, owlHead);
+    tuftR.position.x = 0.068;
+    tuftR.rotation.z = -0.42;
+    owlHead.add(owlHeadMesh, discL, discR, owlEyeL, owlEyeR, owlPupilL, owlPupilR, owlBeak, tuftL, tuftR);
+    owlGroup.add(owlBody, owlTail, makeOwlWing(-1), makeOwlWing(1), makeTalon(-0.055), makeTalon(0.055), owlHead);
     owlStandGroup.add(owlGroup);
     roomGroup.add(owlStandGroup);
 
-    // 3D Persian Cat Walking Around the Floor
+    // Realistic 3D Persian Cat Walking Around the Floor
     const catGroup = new THREE.Group();
-    const catFurMat = new THREE.MeshStandardMaterial({ color: '#f7f1e6', roughness: 0.78 });
-    const catFluffMat = new THREE.MeshStandardMaterial({ color: '#ede4d5', roughness: 0.82 });
-    const catTorso = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.42), catFurMat);
-    catTorso.position.set(0, 0.21, 0);
+    const catFurMat = new THREE.MeshStandardMaterial({ color: '#f8f2e8', roughness: 0.72 });
+    const catFluffMat = new THREE.MeshStandardMaterial({ color: '#eee5d6', roughness: 0.78 });
+    const catPinkMat = new THREE.MeshStandardMaterial({ color: '#f29aa7', roughness: 0.45 });
+
+    const catTorsoPts = [
+      new THREE.Vector2(0.01, -0.20),
+      new THREE.Vector2(0.095, -0.16),
+      new THREE.Vector2(0.115, -0.06),
+      new THREE.Vector2(0.112, 0.08),
+      new THREE.Vector2(0.125, 0.17),
+      new THREE.Vector2(0.01, 0.21),
+    ];
+    const catTorso = new THREE.Mesh(new THREE.LatheGeometry(catTorsoPts, 20), catFurMat);
+    catTorso.rotation.x = Math.PI / 2;
+    catTorso.scale.set(1.0, 1.0, 0.92);
+    catTorso.position.set(0, 0.22, 0);
     catTorso.castShadow = true;
-    const catRuff = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 12), catFluffMat);
-    catRuff.position.set(0, 0.23, 0.16);
-    const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 14), catFurMat);
-    catHead.scale.set(1.08, 0.95, 0.92);
-    catHead.position.set(0, 0.29, 0.24);
-    const catNose = new THREE.Mesh(
-      new THREE.SphereGeometry(0.016, 8, 8),
-      new THREE.MeshStandardMaterial({ color: '#f29aa7', roughness: 0.4 })
-    );
-    catNose.position.set(0, 0.275, 0.355);
-    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.07, 6), catFluffMat);
-    catEarL.position.set(-0.075, 0.39, 0.22);
-    catEarL.rotation.z = 0.2;
+
+    const catRuff = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 18), catFluffMat);
+    catRuff.scale.set(1.05, 0.95, 0.85);
+    catRuff.position.set(0, 0.24, 0.155);
+
+    const catHead = new THREE.Group();
+    catHead.position.set(0, 0.30, 0.245);
+    const catSkull = new THREE.Mesh(new THREE.SphereGeometry(0.125, 22, 22), catFurMat);
+    catSkull.scale.set(1.12, 0.96, 0.92);
+    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 14), catFluffMat);
+    cheekL.position.set(-0.052, -0.025, 0.065);
+    const cheekR = cheekL.clone();
+    cheekR.position.x = 0.052;
+    const muzzleL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), catFurMat);
+    muzzleL.position.set(-0.022, -0.024, 0.105);
+    const muzzleR = muzzleL.clone();
+    muzzleR.position.x = 0.022;
+    const catNose = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), catPinkMat);
+    catNose.position.set(0, -0.012, 0.118);
+    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.075, 10), catFluffMat);
+    catEarL.position.set(-0.082, 0.095, -0.01);
+    catEarL.rotation.z = 0.25;
     const catEarR = catEarL.clone();
-    catEarR.position.x = 0.075;
-    catEarR.rotation.z = -0.2;
-    const catEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeAmberMat);
-    catEyeL.position.set(-0.048, 0.305, 0.335);
+    catEarR.position.x = 0.082;
+    catEarR.rotation.z = -0.25;
+    const catEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), eyeAmberMat);
+    catEyeL.position.set(-0.048, 0.016, 0.096);
     const catEyeR = catEyeL.clone();
     catEyeR.position.x = 0.048;
+    const catPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 8), pupilMat);
+    catPupilL.position.set(-0.048, 0.016, 0.112);
+    const catPupilR = catPupilL.clone();
+    catPupilR.position.x = 0.048;
+    catHead.add(catSkull, cheekL, cheekR, muzzleL, muzzleR, catNose, catEarL, catEarR, catEyeL, catEyeR, catPupilL, catPupilR);
 
     const makeCatLeg = (lx: number, lz: number) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.15, 8), catFurMat);
-      leg.position.set(lx, 0.075, lz);
-      leg.castShadow = true;
-      return leg;
+      const lg = new THREE.Group();
+      lg.position.set(lx, 0.14, lz);
+      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.095, 6, 12), catFurMat);
+      limb.position.y = -0.06;
+      limb.castShadow = true;
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), catFluffMat);
+      paw.scale.set(1, 0.65, 1.2);
+      paw.position.set(0, -0.12, 0.012);
+      lg.add(limb, paw);
+      return lg;
     };
     const catLegs = [
       makeCatLeg(-0.07, 0.14),
@@ -1337,11 +1418,35 @@ export function MacintoshRoom3D({
       makeCatLeg(-0.07, -0.14),
       makeCatLeg(0.07, -0.14),
     ];
-    const catTail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.28, 8), catFluffMat);
-    catTail.position.set(0, 0.32, -0.24);
-    catTail.rotation.x = -0.65;
-    catGroup.add(catTorso, catRuff, catHead, catNose, catEarL, catEarR, catEyeL, catEyeR, catTail, ...catLegs);
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.22, -0.18),
+      new THREE.Vector3(0, 0.30, -0.28),
+      new THREE.Vector3(0, 0.40, -0.30),
+      new THREE.Vector3(0, 0.46, -0.23),
+    ]);
+    const catTail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 14, 0.036, 10, false), catFluffMat);
+    catTail.position.set(0, 0, 0);
+    catGroup.add(catTorso, catRuff, catHead, catTail, ...catLegs);
     roomGroup.add(catGroup);
+
+    // Optional Blender GLB upgrade loader (activates automatically if /models/*.glb exist)
+    const gltfLoader = new GLTFLoader();
+    const tryLoadBlenderGlb = async (url: string, targetGroup: THREE.Group, scale = 1) => {
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || ct.includes('text/html')) return;
+        gltfLoader.load(url, (gltf) => {
+          targetGroup.clear();
+          gltf.scene.scale.setScalar(scale);
+          targetGroup.add(gltf.scene);
+        });
+      } catch {
+        // Keep procedural Three.js sculpted fallback
+      }
+    };
+    void tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1);
+    void tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1);
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
@@ -1502,17 +1607,17 @@ export function MacintoshRoom3D({
     addSurroundSpeaker(1.02, 0.99, -0.45, -0.25, 0.95, '7.1 Front-Right Monitor');
     // Front-Center speaker below the TV
     addSurroundSpeaker(0, 2.30, -2.35, 0, 0.85, '7.1 Center Channel');
-    // Side-Left & Side-Right wall surrounds
-    addSurroundSpeaker(-4.06, 2.25, 0.45, Math.PI / 2 - 0.15, 1.0, '7.1 Side-Left Surround');
-    addSurroundSpeaker(4.06, 2.25, 0.45, -Math.PI / 2 + 0.15, 1.0, '7.1 Side-Right Surround');
-    // Rear-Left & Rear-Right surrounds
-    addSurroundSpeaker(-2.35, 2.25, 2.35, Math.PI - 0.35, 1.0, '7.1 Rear-Left Surround');
-    addSurroundSpeaker(2.35, 2.25, 2.35, -Math.PI + 0.35, 1.0, '7.1 Rear-Right Surround');
-    // Upper Corner Ceiling Speakers (Front-Left, Front-Right, Rear-Left, Rear-Right corners)
-    addSurroundSpeaker(-3.92, 3.85, -2.28, 0.65, 0.9, 'Corner Top-Left Speaker');
-    addSurroundSpeaker(3.92, 3.85, -2.28, -0.65, 0.9, 'Corner Top-Right Speaker');
-    addSurroundSpeaker(-3.92, 3.85, 2.15, Math.PI - 0.65, 0.9, 'Corner Rear-Left Speaker');
-    addSurroundSpeaker(3.92, 3.85, 2.15, -Math.PI + 0.65, 0.9, 'Corner Rear-Right Speaker');
+    // Side-Left & Side-Right wall surrounds (mounted flush on side walls)
+    addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '7.1 Side-Left Surround');
+    addSurroundSpeaker(4.08, 2.25, 0.85, -Math.PI / 2, 1.0, '7.1 Side-Right Surround');
+    // Rear-Left & Rear-Right surrounds (tucked into the rear room corners)
+    addSurroundSpeaker(-3.96, 2.45, 5.26, Math.PI - 0.72, 1.0, '7.1 Rear-Left Corner Surround');
+    addSurroundSpeaker(3.96, 2.45, 5.26, -Math.PI + 0.72, 1.0, '7.1 Rear-Right Corner Surround');
+    // Upper Corner Ceiling Speakers (all 4 exact room corners)
+    addSurroundSpeaker(-3.96, 3.92, -2.28, 0.72, 0.9, 'Corner Top-Left Speaker');
+    addSurroundSpeaker(3.96, 3.92, -2.28, -0.72, 0.9, 'Corner Top-Right Speaker');
+    addSurroundSpeaker(-3.96, 3.92, 5.26, Math.PI - 0.72, 0.9, 'Corner Rear-Left Speaker');
+    addSurroundSpeaker(3.96, 3.92, 5.26, -Math.PI + 0.72, 0.9, 'Corner Rear-Right Speaker');
     // .1 LFE Floor Subwoofer beside the desk
     addSurroundSpeaker(1.52, 0.24, -0.35, -0.18, 1.45, '7.1 LFE Subwoofer');
 
@@ -1544,6 +1649,63 @@ export function MacintoshRoom3D({
     deskRightLeg.castShadow = true;
     deskGroup.add(deskRightLeg);
     roomGroup.add(deskGroup);
+
+    // 3D Rolling Ergonomic Studio Chair next to the Macintosh System
+    const chairGroup = new THREE.Group();
+    chairGroup.position.set(-0.78, 0, 0.62);
+    chairGroup.rotation.y = 0.48;
+    const chairSwivel = new THREE.Group();
+    chairGroup.add(chairSwivel);
+    let chairSpinVel = 0;
+
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#d4d8df', metalness: 0.85, roughness: 0.18 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: '#141519', roughness: 0.6 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: '#1d2026', roughness: 0.48, metalness: 0.08 });
+    const chairAccentMat = new THREE.MeshStandardMaterial({ color: '#d8ee57', roughness: 0.4 });
+
+    // 5-star caster base
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.024, 0.28), chromeMat);
+      arm.position.set(Math.sin(ang) * 0.14, 0.065, Math.cos(ang) * 0.14);
+      arm.rotation.y = ang;
+      arm.rotation.x = 0.08;
+      const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.022, 12), wheelMat);
+      caster.rotation.z = Math.PI / 2;
+      caster.position.set(Math.sin(ang) * 0.27, 0.026, Math.cos(ang) * 0.27);
+      chairGroup.add(arm, caster);
+    }
+    const gasCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.36, 14), chromeMat);
+    gasCylinder.position.y = 0.25;
+    chairGroup.add(gasCylinder);
+
+    // Contoured seat, armrests, and curved backrest
+    const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.075, 0.45), leatherMat);
+    seatCushion.position.set(0, 0.45, 0);
+    seatCushion.castShadow = true;
+    const seatTrim = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.014, 0.46), chairAccentMat);
+    seatTrim.position.set(0, 0.42, 0);
+    const spineBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.035), chromeMat);
+    spineBar.position.set(0, 0.58, 0.22);
+    spineBar.rotation.x = -0.14;
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.065), leatherMat);
+    backrest.position.set(0, 0.78, 0.23);
+    backrest.rotation.x = -0.12;
+    backrest.castShadow = true;
+    const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.055), leatherMat);
+    headrest.position.set(0, 1.09, 0.255);
+    headrest.rotation.x = -0.08;
+    [-1, 1].forEach((s) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.19, 0.028), chromeMat);
+      post.position.set(s * 0.245, 0.54, 0.02);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.028, 0.25), leatherMat);
+      pad.position.set(s * 0.245, 0.64, 0.01);
+      chairSwivel.add(post, pad);
+    });
+    chairSwivel.add(seatCushion, seatTrim, spineBar, backrest, headrest);
+    roomGroup.add(chairGroup);
+    registerInteractive(seatCushion, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
+    registerInteractive(backrest, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
 
     const signGroup = new THREE.Group();
     const cautionTex = createCautionSignTexture();
@@ -1586,29 +1748,30 @@ export function MacintoshRoom3D({
       shelfGroup.add(plank);
     }
 
-    // 6 Floating Books on Projects Shelf (Japanese Manga, Sigmund Freud, Godfather, American Psycho, Fight Club, Batman)
+    // 6 Floating Books on Projects Shelf with Official Book Cover Images
     const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
     const booksSpec = [
-      { title: 'JAPANESE MANGA VOL.1', author: 'SLAM DUNK', bg: '#f7f4eb', fg: '#111111', accent: '#e03a3e', x: -0.34, y: 0.84, z: 0.21 },
-      { title: 'PSYCHOLOGY OF MIND', author: 'SIGMUND FREUD', bg: '#1e2c3a', fg: '#ffffff', accent: '#d8ee57', x: 0.0, y: 0.84, z: 0.21 },
-      { title: 'THE GODFATHER', author: 'MARIO PUZO', bg: '#111111', fg: '#ffffff', accent: '#c9a227', x: 0.34, y: 0.84, z: 0.21 },
-      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', fg: '#111111', accent: '#d93829', x: -0.34, y: 1.28, z: 0.21 },
-      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', fg: '#111111', accent: '#ffffff', x: 0.0, y: 1.28, z: 0.21 },
-      { title: 'BATMAN COMICS', author: 'DC DETECTIVE', bg: '#141619', fg: '#f5d938', accent: '#f5d938', x: 0.34, y: 1.28, z: 0.21 },
+      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: -0.34, y: 0.84, z: 0.21 },
+      { title: 'THE INTERPRETATION OF DREAMS', author: 'SIGMUND FREUD', bg: '#1e2c3a', accent: '#d8ee57', coverUrl: '/books/freud.jpg', x: 0.0, y: 0.84, z: 0.21 },
+      { title: 'THE GODFATHER', author: 'MARIO PUZO', bg: '#111111', accent: '#c9a227', coverUrl: '/books/godfather.png', x: 0.34, y: 0.84, z: 0.21 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.34, y: 1.28, z: 0.21 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: 0.0, y: 1.28, z: 0.21 },
+      { title: 'BATMAN: YEAR ONE', author: 'FRANK MILLER & DAVID MAZZUCCHELLI', bg: '#141619', accent: '#f5d938', coverUrl: '/books/batman.jpg', x: 0.34, y: 1.28, z: 0.21 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
     booksSpec.forEach((bk, idx) => {
       const bookGrp = new THREE.Group();
-      const coverTex = createBookCoverTexture(bk.bg, bk.fg, bk.accent, bk.title, bk.author);
+      const coverTex = textureLoader.load(bk.coverUrl);
+      coverTex.colorSpace = THREE.SRGBColorSpace;
       posterTextures.push(coverTex);
       const coverMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.20, 0.28, 0.045),
         [
           pagesMat,
-          new THREE.MeshStandardMaterial({ color: bk.accent, roughness: 0.5 }),
+          new THREE.MeshStandardMaterial({ color: bk.accent, roughness: 0.45 }),
           pagesMat,
           pagesMat,
-          new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.45 }),
+          new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.4 }),
           new THREE.MeshStandardMaterial({ color: bk.bg, roughness: 0.5 }),
         ]
       );
@@ -1618,93 +1781,152 @@ export function MacintoshRoom3D({
       bookGrp.rotation.y = (idx % 2 === 0 ? 1 : -1) * 0.14;
       shelfGroup.add(bookGrp);
       shelfBooks.push({ mesh: bookGrp, baseY: bk.y });
-      registerInteractive(coverMesh, 'focus-rack', `${bk.title} — Click Rack to Inspect`);
+      registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
     });
 
-    // 3D Action Figures on the Lower Rack (Batman, Itachi Uchiha, Optimus Prime)
+    // High-Detail Sculpted 3D Action Figures on the Lower Rack (Batman, Itachi Uchiha, Optimus Prime)
     const addActionFigure = (type: 'batman' | 'itachi' | 'optimus', x: number, label: string) => {
       const fig = new THREE.Group();
       fig.position.set(x, 0.24, 0.21);
       const standPad = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.085, 0.014, 14),
-        new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.4 })
+        new THREE.CylinderGeometry(0.088, 0.095, 0.016, 20),
+        new THREE.MeshStandardMaterial({ color: '#171920', roughness: 0.35, metalness: 0.4 })
       );
-      standPad.position.y = 0.007;
-      fig.add(standPad);
+      standPad.position.y = 0.008;
+      const standRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.088, 0.004, 8, 24),
+        new THREE.MeshStandardMaterial({ color: '#d8ee57', roughness: 0.3 })
+      );
+      standRim.rotation.x = Math.PI / 2;
+      standRim.position.y = 0.016;
+      fig.add(standPad, standRim);
 
       if (type === 'batman') {
-        const suitMat = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.45 });
-        const beltMat = new THREE.MeshStandardMaterial({ color: '#f5c518', roughness: 0.35 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: '#e2baa0', roughness: 0.6 });
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.11, 0.036), suitMat);
-        legL.position.set(-0.025, 0.068, 0);
-        const legR = legL.clone();
-        legR.position.x = 0.025;
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.105, 0.052), suitMat);
-        torso.position.y = 0.175;
-        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.02, 0.056), beltMat);
-        belt.position.y = 0.128;
-        const cape = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.19, 0.012), suitMat);
-        cape.position.set(0, 0.145, -0.034);
-        cape.rotation.x = 0.12;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), suitMat);
-        head.position.y = 0.268;
-        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.024, 0.024), skinMat);
-        jaw.position.set(0, 0.248, 0.028);
-        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.042, 5), suitMat);
-        earL.position.set(-0.028, 0.312, 0);
-        const earR = earL.clone();
-        earR.position.x = 0.028;
-        fig.add(legL, legR, torso, belt, cape, head, jaw, earL, earR);
+        const armorMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.38, metalness: 0.35 });
+        const capeMat = new THREE.MeshStandardMaterial({ color: '#101116', roughness: 0.65, side: THREE.DoubleSide });
+        const beltMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.3, metalness: 0.55 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: '#deb69b', roughness: 0.55 });
+        const whiteEyeMat = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+
+        [-1, 1].forEach((s) => {
+          const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.045, 6, 10), armorMat);
+          thigh.position.set(s * 0.026, 0.105, 0);
+          const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.052, 6, 10), armorMat);
+          shin.position.set(s * 0.026, 0.052, 0.004);
+          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.022, 0.048), armorMat);
+          boot.position.set(s * 0.026, 0.02, 0.01);
+          const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.068, 6, 10), armorMat);
+          arm.position.set(s * 0.062, 0.19, 0.008);
+          arm.rotation.z = s * 0.18;
+          const fin = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.024, 4), armorMat);
+          fin.position.set(s * 0.075, 0.165, -0.008);
+          fin.rotation.z = s * -0.5;
+          fig.add(thigh, shin, boot, arm, fin);
+        });
+        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.038, 0.105, 14), armorMat);
+        chest.scale.set(1.05, 1, 0.65);
+        chest.position.y = 0.195;
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.042, 0.018, 14), beltMat);
+        belt.scale.set(1.05, 1, 0.68);
+        belt.position.y = 0.138;
+        const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.016, 0.01), beltMat);
+        emblem.position.set(0, 0.215, 0.033);
+        const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.098, 0.23, 12, 1, true, Math.PI * 0.65, Math.PI * 0.7), capeMat);
+        cape.position.set(0, 0.135, -0.01);
+        const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 16), armorMat);
+        cowl.position.y = 0.282;
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.022, 0.026), skinMat);
+        jaw.position.set(0, 0.264, 0.024);
+        [-1, 1].forEach((s) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.042, 6), armorMat);
+          ear.position.set(s * 0.026, 0.324, -0.004);
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, 0.006), whiteEyeMat);
+          eye.position.set(s * 0.014, 0.286, 0.034);
+          eye.rotation.z = s * -0.18;
+          fig.add(ear, eye);
+        });
+        fig.add(chest, belt, emblem, cape, cowl, jaw);
       } else if (type === 'itachi') {
         const cloakMat = new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.55 });
-        const redMat = new THREE.MeshStandardMaterial({ color: '#d42029', emissive: '#350005', roughness: 0.4 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: '#ebd0bd', roughness: 0.6 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: '#0d0e12', roughness: 0.7 });
-        const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.22, 12), cloakMat);
-        cloak.position.y = 0.125;
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.058, 0.045, 12), cloakMat);
-        collar.position.y = 0.235;
-        const cloud1 = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), redMat);
-        cloud1.position.set(-0.03, 0.12, 0.048);
-        const cloud2 = cloud1.clone();
-        cloud2.position.set(0.028, 0.16, 0.04);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), skinMat);
-        head.position.y = 0.268;
-        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), hairMat);
-        hair.position.set(0, 0.278, -0.01);
-        const headband = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.015, 12), new THREE.MeshStandardMaterial({ color: '#9ca3af', metalness: 0.6 }));
-        headband.position.y = 0.282;
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 6), redMat);
-        eyeL.position.set(-0.015, 0.268, 0.039);
-        const eyeR = eyeL.clone();
-        eyeR.position.x = 0.015;
-        fig.add(cloak, collar, cloud1, cloud2, head, hair, headband, eyeL, eyeR);
+        const redMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#450a0a', roughness: 0.35 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: '#ebd0bd', roughness: 0.55 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: '#0d0e12', roughness: 0.65 });
+        const cloakPts = [
+          new THREE.Vector2(0.072, 0.015),
+          new THREE.Vector2(0.064, 0.09),
+          new THREE.Vector2(0.048, 0.19),
+          new THREE.Vector2(0.056, 0.245),
+        ];
+        const cloak = new THREE.Mesh(new THREE.LatheGeometry(cloakPts, 20), cloakMat);
+        cloak.scale.set(1.05, 1, 0.82);
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.048, 16, 1, true), cloakMat);
+        collar.position.y = 0.248;
+        [[-0.034, 0.11, 0.046], [0.03, 0.165, 0.04], [-0.015, 0.06, 0.054]].forEach(([cx, cy, cz]) => {
+          const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), redMat);
+          cloud.scale.set(1.3, 0.8, 0.5);
+          cloud.position.set(cx, cy, cz);
+          fig.add(cloud);
+        });
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 16), skinMat);
+        head.position.y = 0.278;
+        const hairBack = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.095, 10), hairMat);
+        hairBack.position.set(0, 0.275, -0.022);
+        hairBack.rotation.x = -0.3;
+        const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.041, 14, 14), hairMat);
+        hairTop.position.set(0, 0.288, -0.006);
+        const headband = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.040, 0.040, 0.015, 16),
+          new THREE.MeshStandardMaterial({ color: '#9ca3af', metalness: 0.7, roughness: 0.25 })
+        );
+        headband.position.y = 0.292;
+        [-1, 1].forEach((s) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 8), redMat);
+          eye.position.set(s * 0.014, 0.278, 0.036);
+          const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.045, 4, 6), hairMat);
+          strand.position.set(s * 0.028, 0.262, 0.024);
+          fig.add(eye, strand);
+        });
+        fig.add(cloak, collar, head, hairBack, hairTop, headband);
       } else {
-        const mechRed = new THREE.MeshStandardMaterial({ color: '#c82026', roughness: 0.35, metalness: 0.3 });
-        const mechBlue = new THREE.MeshStandardMaterial({ color: '#1b479e', roughness: 0.35, metalness: 0.3 });
-        const mechSilver = new THREE.MeshStandardMaterial({ color: '#cfd5de', roughness: 0.25, metalness: 0.65 });
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.125, 0.045), mechBlue);
-        legL.position.set(-0.028, 0.075, 0);
-        const legR = legL.clone();
-        legR.position.x = 0.028;
-        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.065), mechRed);
-        chest.position.y = 0.195;
-        const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.042, 0.012), mechSilver);
-        windshield.position.set(0, 0.21, 0.032);
-        const shoulderL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.05), mechRed);
-        shoulderL.position.set(-0.075, 0.195, 0);
-        const shoulderR = shoulderL.clone();
-        shoulderR.position.x = 0.075;
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.056, 0.052), mechBlue);
-        head.position.y = 0.282;
-        const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.028, 0.012), mechSilver);
-        faceplate.position.set(0, 0.275, 0.026);
-        const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 6), mechBlue);
-        antL.position.set(-0.028, 0.312, 0);
-        const antR = antL.clone();
-        antR.position.x = 0.028;
-        fig.add(legL, legR, chest, windshield, shoulderL, shoulderR, head, faceplate, antL, antR);
+        const mechRed = new THREE.MeshPhysicalMaterial({ color: '#c82026', roughness: 0.28, metalness: 0.45, clearcoat: 0.5 });
+        const mechBlue = new THREE.MeshPhysicalMaterial({ color: '#1b479e', roughness: 0.3, metalness: 0.45, clearcoat: 0.4 });
+        const mechSilver = new THREE.MeshStandardMaterial({ color: '#d8dee8', roughness: 0.22, metalness: 0.8 });
+        const eyeBlue = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+
+        [-1, 1].forEach((s) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.125, 0.046), mechBlue);
+          leg.position.set(s * 0.028, 0.078, 0);
+          const knee = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.052), mechSilver);
+          knee.position.set(s * 0.028, 0.095, 0.004);
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.018, 0.062), mechBlue);
+          foot.position.set(s * 0.028, 0.02, 0.01);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.095, 0.036), mechRed);
+          arm.position.set(s * 0.072, 0.19, 0.004);
+          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.095, 8), mechSilver);
+          stack.position.set(s * 0.088, 0.245, -0.012);
+          fig.add(leg, knee, foot, arm, stack);
+        });
+        const abs = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.048, 0.046), mechSilver);
+        abs.position.y = 0.155;
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.082, 0.064), mechRed);
+        chest.position.y = 0.215;
+        [-1, 1].forEach((s) => {
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.038, 0.01), new THREE.MeshPhysicalMaterial({ color: '#7dd3fc', metalness: 0.2, roughness: 0.1, clearcoat: 1 }));
+          pane.position.set(s * 0.025, 0.222, 0.032);
+          fig.add(pane);
+        });
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.052, 0.048), mechBlue);
+        head.position.y = 0.292;
+        const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.024, 0.012), mechSilver);
+        faceplate.position.set(0, 0.282, 0.024);
+        [-1, 1].forEach((s) => {
+          const ant = new THREE.Mesh(new THREE.ConeGeometry(0.005, 0.042, 6), mechBlue);
+          ant.position.set(s * 0.026, 0.322, 0);
+          const optic = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.006), eyeBlue);
+          optic.position.set(s * 0.012, 0.298, 0.024);
+          fig.add(ant, optic);
+        });
+        fig.add(abs, chest, head, faceplate);
       }
 
       shelfGroup.add(fig);
@@ -2242,6 +2464,9 @@ export function MacintoshRoom3D({
         } else if (actionId === 'focus-rack') {
           retroAudio.windowOpen();
           setFocusedOnRack((prev) => !prev);
+        } else if (actionId === 'spin-chair') {
+          retroAudio.click();
+          chairSpinVel = 9.5;
         } else if (actionId === 'enter-os') {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os' });
@@ -2378,6 +2603,12 @@ export function MacintoshRoom3D({
       jumpingTech.forEach((jt, idx) => {
         jt.mesh.position.y = jt.baseY + Math.abs(Math.sin(elapsed * 3.4 + idx * 0.75)) * 0.095;
       });
+
+      // Rolling chair spin decay
+      if (Math.abs(chairSpinVel) > 0.01) {
+        chairSwivel.rotation.y += chairSpinVel * dt;
+        chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.2);
+      }
 
       // White Owl subtle head tilt & breathing
       owlHead.rotation.y = Math.sin(elapsed * 0.9) * 0.28;
