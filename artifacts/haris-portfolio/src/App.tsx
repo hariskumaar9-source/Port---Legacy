@@ -280,6 +280,27 @@ function Home() {
     });
   };
 
+  // Auto-advance to the next TV music video when the current YouTube video ends (info === 0)
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (typeof e.data !== 'string' || !e.origin.includes('youtube.com')) return;
+      try {
+        const parsed = JSON.parse(e.data);
+        if (parsed?.event === 'onStateChange' && parsed?.info === 0) {
+          setTvPaused(false);
+          setTvChannel((prev) => {
+            const next = (prev + 1) % TV_CHANNELS.length;
+            const ch = TV_CHANNELS[next];
+            showHardwareToast(`⏭ NEXT TRACK: ${ch.code}`);
+            return next;
+          });
+        }
+      } catch {}
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
   const handleToggleTvPlay = () => {
     setTvPaused((prev) => {
       const nextPaused = !prev;
@@ -556,7 +577,13 @@ function Home() {
           <iframe
             ref={tvIframeRef}
             key={`${TV_CHANNELS[tvChannel].videoId}-${tvMuted}`}
-            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=${tvMuted ? 1 : 0}&loop=1&playlist=${TV_CHANNELS[tvChannel].videoId}&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1`}
+            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=${tvMuted ? 1 : 0}&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1`}
+            onLoad={() => {
+              tvIframeRef.current?.contentWindow?.postMessage(
+                JSON.stringify({ event: 'listening' }),
+                '*'
+              );
+            }}
             title={TV_CHANNELS[tvChannel].title}
             allow="autoplay; encrypted-media"
             className="pointer-events-none absolute -left-[19%] -top-[19%] h-[138%] w-[138%] border-0"
