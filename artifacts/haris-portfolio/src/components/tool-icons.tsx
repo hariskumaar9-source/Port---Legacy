@@ -243,6 +243,25 @@ export function SurveyMonkeyIcon({ className = 'h-5 w-5', size = 20 }: { classNa
   );
 }
 
+export function AntigravityIcon({ className = 'h-5 w-5', size = 20 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} xmlns="http://www.w3.org/2000/svg">
+      <rect width="24" height="24" rx="6" fill="#0F172A" />
+      <path d="M12 4L18.5 18.5H15.2L12 11.2L8.8 18.5H5.5L12 4Z" fill="#D8EE57" />
+      <circle cx="12" cy="17.5" r="2" fill="#38BDF8" />
+    </svg>
+  );
+}
+
+export function CursorIcon({ className = 'h-5 w-5', size = 20 }: { className?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} xmlns="http://www.w3.org/2000/svg">
+      <rect width="24" height="24" rx="6" fill="#111111" />
+      <path d="M6 5L19 11.5L13 13.5L11 19.5L6 5Z" fill="#FFFFFF" stroke="#D8EE57" strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export const toolRegistry: ToolItem[] = [
   // AI & Intelligent Systems
   { name: 'Claude', category: 'ai', tagline: 'Anthropic AI reasoning & copy', icon: ClaudeIcon, brandColor: '#D97706' },
@@ -250,6 +269,8 @@ export const toolRegistry: ToolItem[] = [
   { name: 'Gemini', category: 'ai', tagline: 'Google multimodal intelligence', icon: GeminiIcon, brandColor: '#5B68E5' },
   { name: 'Stitch AI', category: 'ai', tagline: 'AI design & layout system', icon: StitchIcon, brandColor: '#8B5CF6' },
   { name: 'Relume', category: 'ai', tagline: 'AI wireframing & IA generator', icon: RelumeIcon, brandColor: '#3B82F6' },
+  { name: 'Antigravity', category: 'ai', tagline: 'Agentic AI coding & 3D workflow', icon: AntigravityIcon, brandColor: '#D8EE57' },
+  { name: 'Cursor', category: 'ai', tagline: 'AI-first code editor & composer', icon: CursorIcon, brandColor: '#111111' },
 
   // Design & Prototyping
   { name: 'Figma', category: 'design', tagline: 'Interface systems & variables', icon: FigmaIcon, brandColor: '#F24E1E' },
