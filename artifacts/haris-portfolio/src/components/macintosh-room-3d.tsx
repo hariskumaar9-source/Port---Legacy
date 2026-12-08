@@ -2969,8 +2969,8 @@ export function MacintoshRoom3D({
         fov: 45,
       };
       const tvPose = {
-        pos: new THREE.Vector3(0, 3.55, -0.35),
-        target: new THREE.Vector3(0, 3.55, -2.35),
+        pos: new THREE.Vector3(0, 2.90, -0.10),
+        target: new THREE.Vector3(0, 2.86, -2.31),
         fov: 42,
       };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
@@ -3200,7 +3200,7 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && focusedOnTv && (
-        <div className="absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
+        <div className="absolute top-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
           <button
             type="button"
             onClick={() => {
