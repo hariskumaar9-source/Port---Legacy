@@ -442,23 +442,23 @@ export function DesktopIcon({
   const getIcon = () => {
     switch (icon) {
       case 'folder':
-        return <Folder size={32} strokeWidth={2} className="fill-[#ffea88] text-[#111111]" />;
+        return <Folder size={44} strokeWidth={1.85} className="fill-[#ffea88] text-[#111111]" />;
       case 'document':
-        return <FileText size={32} strokeWidth={2} className="fill-[#f5f5f5] text-[#111111]" />;
+        return <FileText size={44} strokeWidth={1.85} className="fill-[#f5f5f5] text-[#111111]" />;
       case 'terminal':
-        return <Terminal size={32} strokeWidth={2} className="fill-[#222222] text-[#78ff88]" />;
+        return <Terminal size={44} strokeWidth={1.85} className="fill-[#222222] text-[#78ff88]" />;
       case 'mail':
-        return <Mail size={32} strokeWidth={2} className="fill-[#d4e4ff] text-[#111111]" />;
+        return <Mail size={44} strokeWidth={1.85} className="fill-[#d4e4ff] text-[#111111]" />;
       case 'trash':
-        return <Trash2 size={32} strokeWidth={2} className="fill-[#e8e8e8] text-[#111111]" />;
+        return <Trash2 size={44} strokeWidth={1.85} className="fill-[#e8e8e8] text-[#111111]" />;
       case 'harddrive':
-        return <HardDrive size={32} strokeWidth={2} className="fill-[#c8c8c8] text-[#111111]" />;
+        return <HardDrive size={44} strokeWidth={1.85} className="fill-[#c8c8c8] text-[#111111]" />;
       case 'sparkles':
-        return <Sparkles size={32} strokeWidth={2} className="fill-[#d8ee57] text-[#111111]" />;
+        return <Sparkles size={44} strokeWidth={1.85} className="fill-[#d8ee57] text-[#111111]" />;
       case 'games':
-        return <Gamepad2 size={32} strokeWidth={2} className="fill-[#ff7a59] text-[#111111]" />;
+        return <Gamepad2 size={44} strokeWidth={1.85} className="fill-[#ff7a59] text-[#111111]" />;
       default:
-        return <Folder size={32} strokeWidth={2} className="fill-[#ffea88] text-[#111111]" />;
+        return <Folder size={44} strokeWidth={1.85} className="fill-[#ffea88] text-[#111111]" />;
     }
   };
 
@@ -474,9 +474,9 @@ export function DesktopIcon({
       whileHover={{ scale: 1.06, y: -2 }}
       whileTap={{ scale: 0.94 }}
       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-      className="group flex h-[82px] w-[112px] flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
+      className="group flex h-[96px] w-[116px] flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
     >
-      <div className="relative mb-1.5 flex h-11 w-11 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
+      <div className="relative mb-1.5 flex h-14 w-14 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
         {getIcon()}
       </div>
       <span
