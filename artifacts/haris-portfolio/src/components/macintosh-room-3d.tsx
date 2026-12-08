@@ -1593,9 +1593,31 @@ export function MacintoshRoom3D({
     roomGroup.add(catBedGroup);
 
     // Optional Blender GLB upgrade loader (activates automatically for /models/*.glb)
+    const buildArticulatedOwlWing = (side: -1 | 1) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.11, 0.24, 0.01);
+      const covert = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), owlCreamMat);
+      covert.scale.set(1.5, 0.24, 0.85);
+      covert.position.set(side * 0.10, 0, -0.01);
+      pivot.add(covert);
+
+      // 5 fanned primary flight feathers for realistic owl wing silhouette
+      for (let f = 0; f < 5; f++) {
+        const feather = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22 - f * 0.015, 0.012, 0.042),
+          f % 2 === 0 ? owlWhiteMat : owlShadeMat
+        );
+        feather.position.set(side * (0.21 + (2 - Math.abs(f - 2)) * 0.025), 0, -0.04 + f * 0.024);
+        feather.rotation.y = side * (-0.32 + f * 0.14);
+        pivot.add(feather);
+      }
+      return pivot;
+    };
+    let riggedOwlWingL: THREE.Object3D = buildArticulatedOwlWing(-1);
+    let riggedOwlWingR: THREE.Object3D = buildArticulatedOwlWing(1);
+    owlGroup.add(riggedOwlWingL, riggedOwlWingR);
+
     let riggedOwlHead: THREE.Object3D = owlHead;
-    let riggedOwlWingL: THREE.Object3D | null = null;
-    let riggedOwlWingR: THREE.Object3D | null = null;
     let riggedCatLegs: THREE.Object3D[] = catLegs;
     let riggedCatTail: THREE.Object3D = catTail;
     const gltfLoader = new GLTFLoader();
@@ -1637,11 +1659,10 @@ export function MacintoshRoom3D({
     });
     tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1, undefined, undefined, (root) => {
       const oh = root.getObjectByName('OwlHead');
-      const wl = root.getObjectByName('OwlWingL');
-      const wr = root.getObjectByName('OwlWingR');
       if (oh) riggedOwlHead = oh;
-      if (wl) riggedOwlWingL = wl;
-      if (wr) riggedOwlWingR = wr;
+      riggedOwlWingL = buildArticulatedOwlWing(-1);
+      riggedOwlWingR = buildArticulatedOwlWing(1);
+      owlGroup.add(riggedOwlWingL, riggedOwlWingR);
     });
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
@@ -2996,43 +3017,41 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // White Owl: perches on bird stand turning head, then flies around the room with real wing-flapping
+      // White Owl: perches on bird stand turning head, then flies around the room with real mechanical wing-flapping
       const owlCycle = elapsed % 36;
       if (owlCycle < 22) {
         owlGroup.position.lerp(owlPerchPos, dt * 3.5);
         owlGroup.rotation.y = THREE.MathUtils.lerp(owlGroup.rotation.y, owlPerchYaw, dt * 3.5);
         owlGroup.rotation.z = THREE.MathUtils.lerp(owlGroup.rotation.z, 0, dt * 4);
         owlGroup.rotation.x = THREE.MathUtils.lerp(owlGroup.rotation.x, 0, dt * 4);
-        owlGroup.scale.set(1, 1 + Math.sin(elapsed * 2.2) * 0.025, 1);
+        owlGroup.scale.set(1, 1 + Math.sin(elapsed * 2.2) * 0.02, 1);
         riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
         riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
-        if (riggedOwlWingL && riggedOwlWingR) {
-          riggedOwlWingL.rotation.z = THREE.MathUtils.lerp(riggedOwlWingL.rotation.z, 0, dt * 8);
-          riggedOwlWingR.rotation.z = THREE.MathUtils.lerp(riggedOwlWingR.rotation.z, 0, dt * 8);
-          riggedOwlWingL.rotation.y = THREE.MathUtils.lerp(riggedOwlWingL.rotation.y, 0, dt * 8);
-          riggedOwlWingR.rotation.y = THREE.MathUtils.lerp(riggedOwlWingR.rotation.y, 0, dt * 8);
-        }
+        // Fold wings neatly against the body when perched
+        riggedOwlWingL.rotation.z = THREE.MathUtils.lerp(riggedOwlWingL.rotation.z, 1.32, dt * 7);
+        riggedOwlWingR.rotation.z = THREE.MathUtils.lerp(riggedOwlWingR.rotation.z, -1.32, dt * 7);
+        riggedOwlWingL.rotation.y = THREE.MathUtils.lerp(riggedOwlWingL.rotation.y, 0.22, dt * 7);
+        riggedOwlWingR.rotation.y = THREE.MathUtils.lerp(riggedOwlWingR.rotation.y, -0.22, dt * 7);
       } else {
         const ft = (owlCycle - 22) * 0.55;
         const fx = 0.4 + Math.sin(ft) * 2.15;
-        const fy = 2.55 + Math.sin(ft * 2) * 0.28 + Math.sin(elapsed * 11) * 0.04;
+        const fy = 2.55 + Math.sin(ft * 2) * 0.28 + Math.sin(elapsed * 10.5) * 0.045;
         const fz = 1.25 + Math.cos(ft) * 1.85;
         const dfx = Math.cos(ft) * 2.15;
         const dfz = -Math.sin(ft) * 1.85;
         owlGroup.position.lerp(new THREE.Vector3(fx, fy, fz), dt * 3.2);
         owlGroup.rotation.y = Math.atan2(dfx, dfz);
-        owlGroup.rotation.x = 0.34;
-        owlGroup.rotation.z = Math.sin(ft) * 0.18;
+        owlGroup.rotation.x = 0.48;
+        owlGroup.rotation.z = Math.sin(ft) * 0.16;
         owlGroup.scale.set(1, 1, 1);
         riggedOwlHead.rotation.y = 0;
         riggedOwlHead.rotation.z = 0;
-        if (riggedOwlWingL && riggedOwlWingR) {
-          const flap = Math.sin(elapsed * 11.5);
-          riggedOwlWingL.rotation.z = -0.45 + flap * 0.78;
-          riggedOwlWingR.rotation.z = 0.45 - flap * 0.78;
-          riggedOwlWingL.rotation.y = Math.cos(elapsed * 11.5) * 0.24;
-          riggedOwlWingR.rotation.y = -Math.cos(elapsed * 11.5) * 0.24;
-        }
+        // Spread and mechanically flap both multi-feather wings up and down
+        const flap = Math.sin(elapsed * 10.5);
+        riggedOwlWingL.rotation.z = -0.10 + flap * 0.68;
+        riggedOwlWingR.rotation.z = 0.10 - flap * 0.68;
+        riggedOwlWingL.rotation.y = Math.cos(elapsed * 10.5) * 0.22;
+        riggedOwlWingR.rotation.y = -Math.cos(elapsed * 10.5) * 0.22;
       }
 
       // Persian Cat: 10-minute walk / 10-minute nap interval in its Cat Bed next to the bird stand

@@ -192,29 +192,7 @@ def build_white_owl():
     add_subsurf(tail, 1)
 
     for s, wname in ((-1, "OwlWingL"), (1, "OwlWingR")):
-        # Hinged shoulder wing pivot so Three.js flaps wings realistically
-        wing_pivot = bpy.data.objects.new(wname, None)
-        wing_pivot.location = (s * 0.105, 0.0, 0.24)
-        bpy.context.collection.objects.link(wing_pivot)
-
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.095, location=(s * 0.132, 0.01, 0.175))
-        wing = bpy.context.active_object
-        wing.scale = (0.36, 0.78, 1.22)
-        wing.data.materials.append(shade)
-        add_subsurf(wing, 2)
-        wing.parent = wing_pivot
-        wing.matrix_parent_inverse = wing_pivot.matrix_world.inverted()
-
-        bpy.ops.mesh.primitive_cone_add(radius1=0.048, depth=0.14, location=(s * 0.142, 0.035, 0.085))
-        wing_tip = bpy.context.active_object
-        wing_tip.scale = (0.35, 0.8, 1.0)
-        wing_tip.rotation_euler = (math.pi - 0.18, s * -0.15, 0)
-        wing_tip.data.materials.append(white)
-        add_subsurf(wing_tip, 1)
-        wing_tip.parent = wing_pivot
-        wing_tip.matrix_parent_inverse = wing_pivot.matrix_world.inverted()
-
-        # Facial feather disc around eye
+        # Facial feather disc around eye (articulated wings are attached in Three.js for mechanical flapping)
         bpy.ops.mesh.primitive_cylinder_add(radius=0.040, depth=0.014, location=(s * 0.040, -0.092, 0.368))
         disc = bpy.context.active_object
         disc.rotation_euler = (math.pi / 2, 0, s * -0.18)
