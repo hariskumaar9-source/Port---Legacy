@@ -624,13 +624,13 @@ export function MacWindow({
         maxHeight: maximized ? 'calc(100% - 28px)' : isCompact ? 'calc(100% - 46px)' : 'calc(100% - 44px)',
         touchAction: isCompact ? 'pan-y' : 'auto',
       }}
-      className={`border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none ${
-        maximized ? 'border-0 shadow-none' : 'shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000]'
+      className={`border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none dark:border-[#27272a] dark:bg-[#000000] dark:text-[#e4e4e7] ${
+        maximized ? 'border-0 shadow-none' : 'shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000] dark:shadow-[6px_6px_0px_#141418]'
       }`}
     >
       {/* Macintosh Pinstripe Title Bar - ONLY dragging this handle moves the window */}
       <div
-        className={`flex h-8 items-center justify-between border-b-2 border-black bg-[#e2e2e2] px-2 select-none ${
+        className={`flex h-8 items-center justify-between border-b-2 border-black bg-[#e2e2e2] px-2 select-none dark:border-[#27272a] dark:bg-[#0d0d10] ${
           !isCompact && !maximized ? 'cursor-move' : ''
         }`}
         onPointerDown={(e) => {
@@ -650,7 +650,7 @@ export function MacWindow({
             onClose();
           }}
           title="Close Window"
-          className="flex h-4 w-4 shrink-0 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer"
+          className="flex h-4 w-4 shrink-0 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
         >
           <X size={10} strokeWidth={3} />
         </button>
@@ -658,7 +658,7 @@ export function MacWindow({
         {/* Pinstripe with Title Box */}
         <div className="relative mx-1.5 sm:mx-2 flex flex-1 items-center justify-center h-full overflow-hidden pointer-events-none">
           <div className="absolute inset-x-0 h-3.5 mac-pinstripes" />
-          <span className="relative z-10 bg-[#e2e2e2] px-2 sm:px-3.5 font-mono text-[11px] sm:text-[12px] font-bold text-black border-x-2 border-black/50 truncate max-w-[180px] sm:max-w-none">
+          <span className="relative z-10 bg-[#e2e2e2] px-2 sm:px-3.5 font-mono text-[11px] sm:text-[12px] font-bold text-black border-x-2 border-black/50 truncate max-w-[180px] sm:max-w-none dark:bg-[#0d0d10] dark:text-[#f4f4f5] dark:border-[#27272a]">
             {title}
           </span>
         </div>
@@ -673,7 +673,7 @@ export function MacWindow({
               setCollapsed(!collapsed);
             }}
             title="Collapse"
-            className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer"
+            className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
           >
             <Minus size={10} strokeWidth={3} />
           </button>
@@ -685,7 +685,7 @@ export function MacWindow({
               setMaximized(!maximized);
             }}
             title="Zoom / Maximize"
-            className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer"
+            className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
           >
             <Maximize2 size={10} strokeWidth={2.5} />
           </button>
@@ -694,7 +694,7 @@ export function MacWindow({
 
       {/* Window Body with Bouncy Spring Scroll - Pure Native Interaction, Never Drags Window */}
       {!collapsed && (
-        <div className="h-[calc(100%-32px)] overflow-y-auto mac-scrollbar bg-[#ffffff] p-4 sm:p-7 text-[#111111] overscroll-contain select-text cursor-auto">
+        <div className="h-[calc(100%-32px)] overflow-y-auto mac-scrollbar bg-[#ffffff] p-4 sm:p-7 text-[#111111] overscroll-contain select-text cursor-auto dark:bg-[#000000] dark:text-[#d4d4d8]">
           {children}
         </div>
       )}

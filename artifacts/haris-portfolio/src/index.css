@@ -679,18 +679,12 @@
   background-position: 0 0, 2.5px 2.5px;
 }
 
-/* OLED Black Dark Mode (#000000) inside Macintosh HarisOS */
+/* OLED Black Dark Mode (#000000) inside Macintosh HarisOS — Eye-friendly layered contrast */
 .dark .mac-os-root .mac-window-frame {
   background-color: #000000 !important;
-  color: #f4f4f5 !important;
-  border-color: #3f3f46 !important;
-  box-shadow: 6px 6px 0px rgba(216, 238, 87, 0.22) !important;
-}
-
-.dark .mac-os-root .mac-window-frame > div:first-child {
-  background-color: #09090b !important;
+  color: #d4d4d8 !important;
   border-color: #27272a !important;
-  color: #f4f4f5 !important;
+  box-shadow: 6px 6px 0px #141418 !important;
 }
 
 .dark .mac-os-root .mac-pinstripes {
@@ -698,57 +692,95 @@
     to bottom,
     transparent,
     transparent 1px,
-    rgba(255, 255, 255, 0.22) 1px,
-    rgba(255, 255, 255, 0.22) 2px
+    rgba(255, 255, 255, 0.14) 1px,
+    rgba(255, 255, 255, 0.14) 2px
   );
 }
 
+/* Primary OLED canvas inside window scroll areas */
+.dark .mac-os-root .mac-window-frame .mac-scrollbar {
+  background-color: #000000 !important;
+  color: #d4d4d8 !important;
+}
+
+/* Elevated card & panel surfaces (reduces eye strain vs flat black-on-black) */
 .dark .mac-os-root .mac-window-frame .bg-white,
-.dark .mac-os-root .mac-window-frame .bg-\[\#ededed\],
-.dark .mac-os-root .mac-window-frame .bg-\[\#f0f0f0\],
-.dark .mac-os-root .mac-window-frame .bg-\[\#f2f2f2\],
-.dark .mac-os-root .mac-window-frame .bg-\[\#f5f5f5\],
-.dark .mac-os-root .mac-window-frame .bg-\[\#fafafa\],
-.dark .mac-os-root .mac-window-frame .bg-\[\#e2e2e2\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#ffffff\],
 .dark .mac-os-root .mac-window-frame .bg-\[\#fffef0\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#fbfbf8\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#fafafa\],
 .dark .mac-os-root .mac-window-frame .bg-\[\#f9f9f9\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f8f8f8\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f5f5f5\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f4f4f4\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f4f4f0\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f2f2f2\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f0f0f0\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#ededed\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#ececec\],
 .dark .mac-os-root .mac-window-frame .bg-neutral-100,
 .dark .mac-os-root .mac-window-frame .bg-neutral-50 {
-  background-color: #000000 !important;
-  color: #f4f4f5 !important;
+  background-color: #0c0c0f !important;
+  color: #d4d4d8 !important;
 }
 
+/* Nested chips, tags, secondary buttons & headers */
+.dark .mac-os-root .mac-window-frame .bg-white .bg-\[\#f4f4f4\],
+.dark .mac-os-root .mac-window-frame .bg-white .bg-\[\#f0f0f0\],
+.dark .mac-os-root .mac-window-frame .bg-white .bg-white,
 .dark .mac-os-root .mac-window-frame .bg-\[\#e6e6e6\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#e5e5e5\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#e2e2e2\],
 .dark .mac-os-root .mac-window-frame .bg-\[\#e0e0e0\],
 .dark .mac-os-root .mac-window-frame .bg-\[\#dfdfdf\] {
-  background-color: #09090b !important;
-  color: #f4f4f5 !important;
-}
-
-.dark .mac-os-root .mac-window-frame .text-black,
-.dark .mac-os-root .mac-window-frame .text-\[\#111111\],
-.dark .mac-os-root .mac-window-frame .text-\[\#1a1a1a\],
-.dark .mac-os-root .mac-window-frame .text-\[\#333333\],
-.dark .mac-os-root .mac-window-frame .text-black\/85,
-.dark .mac-os-root .mac-window-frame .text-black\/80,
-.dark .mac-os-root .mac-window-frame .text-black\/75,
-.dark .mac-os-root .mac-window-frame .text-black\/70,
-.dark .mac-os-root .mac-window-frame .text-black\/60 {
+  background-color: #16161b !important;
   color: #e4e4e7 !important;
 }
 
+/* Soft off-white typography (legible without harsh white glare) */
+.dark .mac-os-root .mac-window-frame .text-black,
+.dark .mac-os-root .mac-window-frame h1,
+.dark .mac-os-root .mac-window-frame h2,
+.dark .mac-os-root .mac-window-frame h3,
+.dark .mac-os-root .mac-window-frame h4 {
+  color: #f4f4f5 !important;
+}
+
+.dark .mac-os-root .mac-window-frame .text-\[\#111111\],
+.dark .mac-os-root .mac-window-frame .text-\[\#1a1a1a\],
+.dark .mac-os-root .mac-window-frame .text-\[\#222222\],
+.dark .mac-os-root .mac-window-frame .text-\[\#333333\],
+.dark .mac-os-root .mac-window-frame .text-black\/85,
+.dark .mac-os-root .mac-window-frame .text-black\/80 {
+  color: #d4d4d8 !important;
+}
+
+.dark .mac-os-root .mac-window-frame .text-black\/75,
+.dark .mac-os-root .mac-window-frame .text-black\/70,
+.dark .mac-os-root .mac-window-frame .text-black\/60 {
+  color: #a1a1aa !important;
+}
+
+/* Crisp subtle borders instead of harsh white or invisible black */
 .dark .mac-os-root .mac-window-frame .border-black,
 .dark .mac-os-root .mac-window-frame .border-black\/40,
+.dark .mac-os-root .mac-window-frame .border-black\/25,
 .dark .mac-os-root .mac-window-frame .border-black\/20,
 .dark .mac-os-root .mac-window-frame .border-black\/15 {
   border-color: #27272a !important;
+}
+
+.dark .mac-os-root .mac-window-frame .shadow-\[4px_4px_0px_\#000000\],
+.dark .mac-os-root .mac-window-frame .shadow-\[3px_3px_0px_\#000000\],
+.dark .mac-os-root .mac-window-frame .shadow-\[2px_2px_0px_\#000\] {
+  box-shadow: 3px 3px 0px #18181b !important;
 }
 
 .dark .mac-os-root .mac-window-frame input,
 .dark .mac-os-root .mac-window-frame textarea,
 .dark .mac-os-root .mac-window-frame select {
   background-color: #09090b !important;
-  color: #ffffff !important;
+  color: #f4f4f5 !important;
   border-color: #3f3f46 !important;
 }
 
@@ -766,18 +798,26 @@
 
 .dark .mac-os-root .mac-scrollbar::-webkit-scrollbar-thumb {
   background: #27272a;
-  border: 1px solid #52525b;
+  border: 1px solid #3f3f46;
   box-shadow: inset 1px 1px 0px #3f3f46, inset -1px -1px 0px #09090b;
 }
 
-/* Preserve lime accent contrast in OLED black mode */
-.dark .mac-os-root .bg-\[\#d8ee57\] {
-  background-color: #d8ee57 !important;
-  color: #000000 !important;
+/* Preserve dark text on bright accent buttons & badges (higher specificity than .text-black override) */
+.dark .mac-os-root .mac-window-frame .bg-\[\#d8ee57\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#cbe348\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#39e658\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#ffc8c8\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#d8ee57\] *,
+.dark .mac-os-root .mac-window-frame .bg-\[\#cbe348\] *,
+.dark .mac-os-root .mac-window-frame .bg-\[\#39e658\] *,
+.dark .mac-os-root .mac-window-frame .bg-\[\#ffc8c8\] * {
+  color: #09090b !important;
 }
 
-.dark .mac-os-root .bg-\[\#d8ee57\] * {
-  color: #000000 !important;
+/* Preserve lime text inside dark index badges (e.g. 00, 01) */
+.dark .mac-os-root .mac-window-frame .bg-black.text-\[\#d8ee57\],
+.dark .mac-os-root .mac-window-frame .text-\[\#d8ee57\] {
+  color: #d8ee57 !important;
 }
 
 /* Macintosh Dotted Micro-Grid Halftone Matrix */
