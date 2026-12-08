@@ -1385,111 +1385,8 @@ export function MacintoshRoom3D({
       sakuraPetals.push({ mesh: petal, ox, oz, speed: 0.22 + (p % 5) * 0.05, phase: p * 0.8 });
     }
 
-    // Realistic 3D White Owl Resting on a Bird Stand (right next to the Right Night Window)
-    const owlStandGroup = new THREE.Group();
-    owlStandGroup.position.set(3.52, 0, 2.25);
-    owlStandGroup.rotation.y = -Math.PI / 2 - 0.28;
-    const standMetal = new THREE.MeshStandardMaterial({ color: '#8a6b3e', metalness: 0.65, roughness: 0.3 });
-    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), standMetal);
-    standBase.position.y = 0.02;
-    const standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 1.16, 16), standMetal);
-    standPole.position.y = 0.6;
-    const perchBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.50, 16), woodFrameMat);
-    perchBar.rotation.z = Math.PI / 2;
-    perchBar.position.y = 1.18;
-    owlStandGroup.add(standBase, standPole, perchBar);
-
-    const owlPerchPos = new THREE.Vector3(3.52, 1.19, 2.25);
-    const owlPerchYaw = -Math.PI / 2 - 0.28;
-    const owlGroup = new THREE.Group();
-    owlGroup.position.copy(owlPerchPos);
-    owlGroup.rotation.y = owlPerchYaw;
-    const owlWhiteMat = new THREE.MeshStandardMaterial({ color: '#f9fafc', roughness: 0.68 });
-    const owlCreamMat = new THREE.MeshStandardMaterial({ color: '#eceef3', roughness: 0.72 });
-    const owlShadeMat = new THREE.MeshStandardMaterial({ color: '#cfd5e2', roughness: 0.75 });
-    const owlBodyPts = [
-      new THREE.Vector2(0.01, 0.0),
-      new THREE.Vector2(0.075, 0.02),
-      new THREE.Vector2(0.135, 0.09),
-      new THREE.Vector2(0.148, 0.18),
-      new THREE.Vector2(0.125, 0.27),
-      new THREE.Vector2(0.085, 0.33),
-      new THREE.Vector2(0.01, 0.34),
-    ];
-    const owlBody = new THREE.Mesh(new THREE.LatheGeometry(owlBodyPts, 24), owlWhiteMat);
-    owlBody.scale.set(1.0, 1.0, 0.92);
-    owlBody.castShadow = true;
-
-    const owlTail = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.17, 10), owlShadeMat);
-    owlTail.rotation.x = Math.PI - 0.35;
-    owlTail.scale.set(1.2, 1, 0.35);
-    owlTail.position.set(0, 0.04, -0.11);
-
-    const makeOwlWing = (side: number) => {
-      const wg = new THREE.Group();
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.16, 8, 14), owlCreamMat);
-      upper.scale.set(0.55, 1.05, 0.9);
-      upper.rotation.z = side * 0.12;
-      upper.rotation.x = -0.1;
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.12, 10), owlShadeMat);
-      tip.scale.set(0.5, 1, 0.85);
-      tip.rotation.x = Math.PI - 0.18;
-      tip.position.set(side * 0.01, -0.11, -0.025);
-      wg.add(upper, tip);
-      wg.position.set(side * 0.128, 0.17, -0.015);
-      return wg;
-    };
-
-    const talonMat = new THREE.MeshStandardMaterial({ color: '#45474f', roughness: 0.5 });
-    const makeTalon = (tx: number) => {
-      const tg = new THREE.Group();
-      for (let t = -1; t <= 1; t++) {
-        const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.025, 4, 8), talonMat);
-        toe.rotation.x = Math.PI / 2 + 0.3;
-        toe.rotation.z = t * 0.25;
-        toe.position.set(t * 0.014, 0.005, 0.015);
-        tg.add(toe);
-      }
-      tg.position.set(tx, 0.005, 0.02);
-      return tg;
-    };
-
-    const owlHead = new THREE.Group();
-    owlHead.position.set(0, 0.355, 0.01);
-    const owlHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.106, 24, 24), owlWhiteMat);
-    owlHeadMesh.scale.set(1.06, 0.96, 0.96);
-    const discL = new THREE.Mesh(new THREE.CircleGeometry(0.044, 18), owlCreamMat);
-    discL.position.set(-0.042, 0.01, 0.092);
-    discL.rotation.y = -0.18;
-    const discR = new THREE.Mesh(new THREE.CircleGeometry(0.044, 18), owlCreamMat);
-    discR.position.set(0.042, 0.01, 0.092);
-    discR.rotation.y = 0.18;
-
     const eyeAmberMat = new THREE.MeshPhysicalMaterial({ color: '#ffae19', emissive: '#4d2b00', roughness: 0.1, clearcoat: 1.0 });
     const pupilMat = new THREE.MeshBasicMaterial({ color: '#070709' });
-    const owlEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 14), eyeAmberMat);
-    owlEyeL.position.set(-0.042, 0.014, 0.092);
-    const owlEyeR = owlEyeL.clone();
-    owlEyeR.position.x = 0.042;
-    const owlPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), pupilMat);
-    owlPupilL.position.set(-0.042, 0.014, 0.108);
-    const owlPupilR = owlPupilL.clone();
-    owlPupilR.position.x = 0.042;
-    const owlBeak = new THREE.Mesh(
-      new THREE.ConeGeometry(0.016, 0.044, 10),
-      new THREE.MeshStandardMaterial({ color: '#2b2d34', roughness: 0.35 })
-    );
-    owlBeak.rotation.x = Math.PI / 2 + 0.42;
-    owlBeak.position.set(0, -0.012, 0.108);
-    const tuftL = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.062, 8), owlShadeMat);
-    tuftL.position.set(-0.068, 0.092, -0.005);
-    tuftL.rotation.z = 0.42;
-    const tuftR = tuftL.clone();
-    tuftR.position.x = 0.068;
-    tuftR.rotation.z = -0.42;
-    owlHead.add(owlHeadMesh, discL, discR, owlEyeL, owlEyeR, owlPupilL, owlPupilR, owlBeak, tuftL, tuftR);
-    owlGroup.add(owlBody, owlTail, makeOwlWing(-1), makeOwlWing(1), makeTalon(-0.055), makeTalon(0.055), owlHead);
-    roomGroup.add(owlStandGroup, owlGroup);
 
     // Realistic 3D Persian Cat Walking Around the Floor
     const catGroup = new THREE.Group();
@@ -1593,31 +1490,6 @@ export function MacintoshRoom3D({
     roomGroup.add(catBedGroup);
 
     // Optional Blender GLB upgrade loader (activates automatically for /models/*.glb)
-    const buildArticulatedOwlWing = (side: -1 | 1) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(side * 0.11, 0.24, 0.01);
-      const covert = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), owlCreamMat);
-      covert.scale.set(1.5, 0.24, 0.85);
-      covert.position.set(side * 0.10, 0, -0.01);
-      pivot.add(covert);
-
-      // 5 fanned primary flight feathers for realistic owl wing silhouette
-      for (let f = 0; f < 5; f++) {
-        const feather = new THREE.Mesh(
-          new THREE.BoxGeometry(0.22 - f * 0.015, 0.012, 0.042),
-          f % 2 === 0 ? owlWhiteMat : owlShadeMat
-        );
-        feather.position.set(side * (0.21 + (2 - Math.abs(f - 2)) * 0.025), 0, -0.04 + f * 0.024);
-        feather.rotation.y = side * (-0.32 + f * 0.14);
-        pivot.add(feather);
-      }
-      return pivot;
-    };
-    let riggedOwlWingL: THREE.Object3D = buildArticulatedOwlWing(-1);
-    let riggedOwlWingR: THREE.Object3D = buildArticulatedOwlWing(1);
-    owlGroup.add(riggedOwlWingL, riggedOwlWingR);
-
-    let riggedOwlHead: THREE.Object3D = owlHead;
     let riggedCatLegs: THREE.Object3D[] = catLegs;
     let riggedCatTail: THREE.Object3D = catTail;
     const gltfLoader = new GLTFLoader();
@@ -1656,13 +1528,6 @@ export function MacintoshRoom3D({
       const tl = root.getObjectByName('CatTail');
       if (fl && fr && bl && br) riggedCatLegs = [fl, fr, bl, br];
       if (tl) riggedCatTail = tl;
-    });
-    tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1, undefined, undefined, (root) => {
-      const oh = root.getObjectByName('OwlHead');
-      if (oh) riggedOwlHead = oh;
-      riggedOwlWingL = buildArticulatedOwlWing(-1);
-      riggedOwlWingR = buildArticulatedOwlWing(1);
-      owlGroup.add(riggedOwlWingL, riggedOwlWingR);
     });
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
@@ -3017,44 +2882,7 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // White Owl: perches on bird stand turning head, then flies around the room with real mechanical wing-flapping
-      const owlCycle = elapsed % 36;
-      if (owlCycle < 22) {
-        owlGroup.position.lerp(owlPerchPos, dt * 3.5);
-        owlGroup.rotation.y = THREE.MathUtils.lerp(owlGroup.rotation.y, owlPerchYaw, dt * 3.5);
-        owlGroup.rotation.z = THREE.MathUtils.lerp(owlGroup.rotation.z, 0, dt * 4);
-        owlGroup.rotation.x = THREE.MathUtils.lerp(owlGroup.rotation.x, 0, dt * 4);
-        owlGroup.scale.set(1, 1 + Math.sin(elapsed * 2.2) * 0.02, 1);
-        riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
-        riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
-        // Fold wings neatly against the body when perched
-        riggedOwlWingL.rotation.z = THREE.MathUtils.lerp(riggedOwlWingL.rotation.z, 1.32, dt * 7);
-        riggedOwlWingR.rotation.z = THREE.MathUtils.lerp(riggedOwlWingR.rotation.z, -1.32, dt * 7);
-        riggedOwlWingL.rotation.y = THREE.MathUtils.lerp(riggedOwlWingL.rotation.y, 0.22, dt * 7);
-        riggedOwlWingR.rotation.y = THREE.MathUtils.lerp(riggedOwlWingR.rotation.y, -0.22, dt * 7);
-      } else {
-        const ft = (owlCycle - 22) * 0.55;
-        const fx = 0.4 + Math.sin(ft) * 2.15;
-        const fy = 2.55 + Math.sin(ft * 2) * 0.28 + Math.sin(elapsed * 10.5) * 0.045;
-        const fz = 1.25 + Math.cos(ft) * 1.85;
-        const dfx = Math.cos(ft) * 2.15;
-        const dfz = -Math.sin(ft) * 1.85;
-        owlGroup.position.lerp(new THREE.Vector3(fx, fy, fz), dt * 3.2);
-        owlGroup.rotation.y = Math.atan2(dfx, dfz);
-        owlGroup.rotation.x = 0.48;
-        owlGroup.rotation.z = Math.sin(ft) * 0.16;
-        owlGroup.scale.set(1, 1, 1);
-        riggedOwlHead.rotation.y = 0;
-        riggedOwlHead.rotation.z = 0;
-        // Spread and mechanically flap both multi-feather wings up and down
-        const flap = Math.sin(elapsed * 10.5);
-        riggedOwlWingL.rotation.z = -0.10 + flap * 0.68;
-        riggedOwlWingR.rotation.z = 0.10 - flap * 0.68;
-        riggedOwlWingL.rotation.y = Math.cos(elapsed * 10.5) * 0.22;
-        riggedOwlWingR.rotation.y = -Math.cos(elapsed * 10.5) * 0.22;
-      }
-
-      // Persian Cat: 10-minute walk / 10-minute nap interval in its Cat Bed next to the bird stand
+      // Persian Cat: 10-minute walk / 10-minute nap interval in its Cat Bed next to the right wall
       const catCycle = elapsed % 1200;
       if (catCycle < 600) {
         const catT = elapsed * 0.36;
