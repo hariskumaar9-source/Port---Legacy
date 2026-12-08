@@ -1398,8 +1398,11 @@ export function MacintoshRoom3D({
     perchBar.position.y = 1.18;
     owlStandGroup.add(standBase, standPole, perchBar);
 
+    const owlPerchPos = new THREE.Vector3(3.52, 1.19, 2.25);
+    const owlPerchYaw = -Math.PI / 2 - 0.28;
     const owlGroup = new THREE.Group();
-    owlGroup.position.set(0, 1.19, 0);
+    owlGroup.position.copy(owlPerchPos);
+    owlGroup.rotation.y = owlPerchYaw;
     const owlWhiteMat = new THREE.MeshStandardMaterial({ color: '#f9fafc', roughness: 0.68 });
     const owlCreamMat = new THREE.MeshStandardMaterial({ color: '#eceef3', roughness: 0.72 });
     const owlShadeMat = new THREE.MeshStandardMaterial({ color: '#cfd5e2', roughness: 0.75 });
@@ -1485,8 +1488,7 @@ export function MacintoshRoom3D({
     tuftR.rotation.z = -0.42;
     owlHead.add(owlHeadMesh, discL, discR, owlEyeL, owlEyeR, owlPupilL, owlPupilR, owlBeak, tuftL, tuftR);
     owlGroup.add(owlBody, owlTail, makeOwlWing(-1), makeOwlWing(1), makeTalon(-0.055), makeTalon(0.055), owlHead);
-    owlStandGroup.add(owlGroup);
-    roomGroup.add(owlStandGroup);
+    roomGroup.add(owlStandGroup, owlGroup);
 
     // Realistic 3D Persian Cat Walking Around the Floor
     const catGroup = new THREE.Group();
@@ -1571,8 +1573,8 @@ export function MacintoshRoom3D({
     catGroup.add(catTorso, catRuff, catHead, catTail, ...catLegs);
     roomGroup.add(catGroup);
 
-    // Cozy 3D Cat Bed (Cat walks around and rests here periodically)
-    const catBedPos = new THREE.Vector3(0.55, 0, 1.25);
+    // Cozy 3D Cat Bed right next to the Bird Stand (Cat walks 10m / naps 10m)
+    const catBedPos = new THREE.Vector3(3.35, 0, 1.35);
     const catBedGroup = new THREE.Group();
     catBedGroup.position.copy(catBedPos);
     const bedRim = new THREE.Mesh(
@@ -2977,14 +2979,35 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // White Owl subtle neck turn & breathing (works on both GLB OwlHead and fallback)
-      riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
-      riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
-      owlGroup.scale.y = 1 + Math.sin(elapsed * 2.2) * 0.025;
+      // White Owl: perches on bird stand turning head, then flies around the room periodically
+      const owlCycle = elapsed % 36;
+      if (owlCycle < 22) {
+        owlGroup.position.lerp(owlPerchPos, dt * 3.5);
+        owlGroup.rotation.y = THREE.MathUtils.lerp(owlGroup.rotation.y, owlPerchYaw, dt * 3.5);
+        owlGroup.rotation.z = THREE.MathUtils.lerp(owlGroup.rotation.z, 0, dt * 4);
+        owlGroup.rotation.x = THREE.MathUtils.lerp(owlGroup.rotation.x, 0, dt * 4);
+        owlGroup.scale.set(1, 1 + Math.sin(elapsed * 2.2) * 0.025, 1);
+        riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
+        riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
+      } else {
+        const ft = (owlCycle - 22) * 0.55;
+        const fx = 0.4 + Math.sin(ft) * 2.15;
+        const fy = 2.55 + Math.sin(ft * 2) * 0.28;
+        const fz = 1.25 + Math.cos(ft) * 1.85;
+        const dfx = Math.cos(ft) * 2.15;
+        const dfz = -Math.sin(ft) * 1.85;
+        owlGroup.position.lerp(new THREE.Vector3(fx, fy, fz), dt * 3.2);
+        owlGroup.rotation.y = Math.atan2(dfx, dfz);
+        owlGroup.rotation.x = 0.28;
+        owlGroup.rotation.z = Math.sin(ft) * 0.18;
+        owlGroup.scale.set(1 + Math.abs(Math.sin(elapsed * 12)) * 0.22, 1, 1);
+        riggedOwlHead.rotation.y = 0;
+        riggedOwlHead.rotation.z = 0;
+      }
 
-      // Persian Cat: walks around room for 18s, then rests in its Cat Bed for 8s
-      const catCycle = elapsed % 26;
-      if (catCycle < 18) {
+      // Persian Cat: 10-minute walk / 10-minute nap interval in its Cat Bed next to the bird stand
+      const catCycle = elapsed % 1200;
+      if (catCycle < 600) {
         const catT = elapsed * 0.36;
         const walkX = 0.55 + Math.sin(catT) * 1.85;
         const walkZ = 1.85 + Math.cos(catT) * 1.15;
@@ -2994,6 +3017,7 @@ export function MacintoshRoom3D({
           new THREE.Vector3(walkX, Math.abs(Math.sin(elapsed * 7.5)) * 0.012, walkZ),
           dt * 4
         );
+        catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 1, dt * 5);
         catGroup.rotation.y = Math.atan2(dxCat, dzCat);
         const stride = Math.sin(elapsed * 7.5) * 0.38;
         riggedCatLegs[0].rotation.x = stride;
@@ -3002,11 +3026,12 @@ export function MacintoshRoom3D({
         riggedCatLegs[2].rotation.x = -stride;
         riggedCatTail.rotation.z = Math.sin(elapsed * 4.2) * 0.28;
       } else {
-        catGroup.position.lerp(new THREE.Vector3(catBedPos.x, 0.04, catBedPos.z), dt * 2.4);
+        catGroup.position.lerp(new THREE.Vector3(catBedPos.x, -0.025, catBedPos.z), dt * 2.2);
+        catGroup.scale.y = 0.84 + Math.sin(elapsed * 1.8) * 0.025;
         riggedCatLegs.forEach((leg) => {
-          leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 6);
+          leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, Math.PI / 2.4, dt * 4);
         });
-        riggedCatTail.rotation.z = Math.sin(elapsed * 1.4) * 0.1;
+        riggedCatTail.rotation.z = Math.sin(elapsed * 1.1) * 0.08;
       }
 
       // Smoothly interpolate between Room View, Rack Zoom View, Poster Zoom View, and Focused Mac View
