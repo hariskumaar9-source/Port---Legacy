@@ -750,23 +750,30 @@
 .dark .mac-os-root .mac-window-frame .text-\[\#1a1a1a\],
 .dark .mac-os-root .mac-window-frame .text-\[\#222222\],
 .dark .mac-os-root .mac-window-frame .text-\[\#333333\],
+.dark .mac-os-root .mac-window-frame .text-black\/90,
 .dark .mac-os-root .mac-window-frame .text-black\/85,
 .dark .mac-os-root .mac-window-frame .text-black\/80 {
-  color: #d4d4d8 !important;
+  color: #e4e4e7 !important;
 }
 
 .dark .mac-os-root .mac-window-frame .text-black\/75,
 .dark .mac-os-root .mac-window-frame .text-black\/70,
-.dark .mac-os-root .mac-window-frame .text-black\/60 {
+.dark .mac-os-root .mac-window-frame .text-black\/60,
+.dark .mac-os-root .mac-window-frame .text-black\/50,
+.dark .mac-os-root .mac-window-frame .text-black\/40,
+.dark .mac-os-root .mac-window-frame .text-neutral-500 {
   color: #a1a1aa !important;
 }
 
 /* Crisp subtle borders instead of harsh white or invisible black */
 .dark .mac-os-root .mac-window-frame .border-black,
+.dark .mac-os-root .mac-window-frame .border-black\/50,
 .dark .mac-os-root .mac-window-frame .border-black\/40,
+.dark .mac-os-root .mac-window-frame .border-black\/30,
 .dark .mac-os-root .mac-window-frame .border-black\/25,
 .dark .mac-os-root .mac-window-frame .border-black\/20,
-.dark .mac-os-root .mac-window-frame .border-black\/15 {
+.dark .mac-os-root .mac-window-frame .border-black\/15,
+.dark .mac-os-root .mac-window-frame .border-black\/10 {
   border-color: #27272a !important;
 }
 
