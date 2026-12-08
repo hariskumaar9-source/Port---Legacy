@@ -1004,7 +1004,7 @@ function Home() {
                   : { scaleY: 0.008, scaleX: 0.12, opacity: 0, filter: 'brightness(2.5)' }
               }
               transition={{ duration: powerOn ? 0.35 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="relative h-full w-full overflow-hidden origin-center"
+              className="mac-os-root relative h-full w-full overflow-hidden origin-center"
             >
               {/* Retro Macintosh Top Menu Bar - INSIDE CRT SCREEN */}
               <MacMenuBar
@@ -1046,7 +1046,7 @@ function Home() {
                 <main className="mac-desktop-bg relative h-full w-full overflow-hidden pt-12 sm:pt-14 pb-6 sm:pb-8 px-4 sm:px-6">
                   <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
                     <div className="mac-dotted-overlay absolute inset-0 w-full h-full opacity-75" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85 dark:from-black/80 dark:via-black/40 dark:to-black/95" />
                   </div>
 
         {/* Desktop Icons Array (Medium icons, vertical columns with ample top/bottom/between gaps) */}

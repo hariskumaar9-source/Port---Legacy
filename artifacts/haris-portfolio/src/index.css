@@ -662,12 +662,122 @@
   position: relative;
 }
 
+.dark .mac-desktop-bg,
 .mac-desktop-bg.dark {
-  background-color: #0f1215;
+  background-color: #000000;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   position: relative;
+}
+
+.dark .mac-dotted-overlay {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.14) 20%, transparent 21%),
+    radial-gradient(rgba(255, 255, 255, 0.14) 20%, transparent 21%);
+  background-size: 5px 5px;
+  background-position: 0 0, 2.5px 2.5px;
+}
+
+/* OLED Black Dark Mode (#000000) inside Macintosh HarisOS */
+.dark .mac-os-root .mac-window-frame {
+  background-color: #000000 !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f46 !important;
+  box-shadow: 6px 6px 0px rgba(216, 238, 87, 0.22) !important;
+}
+
+.dark .mac-os-root .mac-window-frame > div:first-child {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+  color: #f4f4f5 !important;
+}
+
+.dark .mac-os-root .mac-pinstripes {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 1px,
+    rgba(255, 255, 255, 0.22) 1px,
+    rgba(255, 255, 255, 0.22) 2px
+  );
+}
+
+.dark .mac-os-root .mac-window-frame .bg-white,
+.dark .mac-os-root .mac-window-frame .bg-\[\#ededed\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f0f0f0\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f2f2f2\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f5f5f5\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#fafafa\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#e2e2e2\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#fffef0\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#f9f9f9\],
+.dark .mac-os-root .mac-window-frame .bg-neutral-100,
+.dark .mac-os-root .mac-window-frame .bg-neutral-50 {
+  background-color: #000000 !important;
+  color: #f4f4f5 !important;
+}
+
+.dark .mac-os-root .mac-window-frame .bg-\[\#e6e6e6\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#e0e0e0\],
+.dark .mac-os-root .mac-window-frame .bg-\[\#dfdfdf\] {
+  background-color: #09090b !important;
+  color: #f4f4f5 !important;
+}
+
+.dark .mac-os-root .mac-window-frame .text-black,
+.dark .mac-os-root .mac-window-frame .text-\[\#111111\],
+.dark .mac-os-root .mac-window-frame .text-\[\#1a1a1a\],
+.dark .mac-os-root .mac-window-frame .text-\[\#333333\],
+.dark .mac-os-root .mac-window-frame .text-black\/85,
+.dark .mac-os-root .mac-window-frame .text-black\/80,
+.dark .mac-os-root .mac-window-frame .text-black\/75,
+.dark .mac-os-root .mac-window-frame .text-black\/70,
+.dark .mac-os-root .mac-window-frame .text-black\/60 {
+  color: #e4e4e7 !important;
+}
+
+.dark .mac-os-root .mac-window-frame .border-black,
+.dark .mac-os-root .mac-window-frame .border-black\/40,
+.dark .mac-os-root .mac-window-frame .border-black\/20,
+.dark .mac-os-root .mac-window-frame .border-black\/15 {
+  border-color: #27272a !important;
+}
+
+.dark .mac-os-root .mac-window-frame input,
+.dark .mac-os-root .mac-window-frame textarea,
+.dark .mac-os-root .mac-window-frame select {
+  background-color: #09090b !important;
+  color: #ffffff !important;
+  border-color: #3f3f46 !important;
+}
+
+.dark .mac-os-root .mac-scrollbar::-webkit-scrollbar-track {
+  background: #000000;
+  border-left: 1px solid #27272a;
+  background-image: repeating-linear-gradient(
+    45deg,
+    #09090b,
+    #09090b 2px,
+    #000000 2px,
+    #000000 4px
+  );
+}
+
+.dark .mac-os-root .mac-scrollbar::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border: 1px solid #52525b;
+  box-shadow: inset 1px 1px 0px #3f3f46, inset -1px -1px 0px #09090b;
+}
+
+/* Preserve lime accent contrast in OLED black mode */
+.dark .mac-os-root .bg-\[\#d8ee57\] {
+  background-color: #d8ee57 !important;
+  color: #000000 !important;
+}
+
+.dark .mac-os-root .bg-\[\#d8ee57\] * {
+  color: #000000 !important;
 }
 
 /* Macintosh Dotted Micro-Grid Halftone Matrix */

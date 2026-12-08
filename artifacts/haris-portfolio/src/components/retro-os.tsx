@@ -21,6 +21,8 @@ import {
   ExternalLink,
   ChevronDown,
   Gamepad2,
+  Moon,
+  Sun,
 } from 'lucide-react';
 
 // Web Audio API Retro Sound Generator (No external files needed)
@@ -252,7 +254,7 @@ export function MacMenuBar({
         { label: animeEnabled ? '✓ 80s Slam Dunk Anime Loop (ON)' : '80s Slam Dunk Anime Loop (OFF)', action: () => onToggleAnime && onToggleAnime() },
         { label: crtEnabled ? '✓ CRT Scanlines (ON)' : 'CRT Scanlines (OFF)', action: onToggleCrt },
         { label: soundEnabled ? '✓ System Audio (ON)' : 'System Audio (OFF)', action: onToggleSound },
-        { label: dark ? 'Switch to Classic Light Mac' : 'Switch to Dark Mac', action: onToggleTheme },
+        { label: dark ? '✓ OLED Black Mode (ON) — Switch Light' : '🌙 Switch to OLED Black Mode', action: onToggleTheme },
       ],
     },
     {
@@ -268,7 +270,7 @@ export function MacMenuBar({
   ];
 
   return (
-    <div className="absolute top-0 left-0 right-0 z-40 flex h-8 items-center justify-between border-b-2 border-black bg-[#f0f0f0] px-2 sm:px-3 font-mono text-[12px] text-black shadow-sm select-none">
+    <div className="absolute top-0 left-0 right-0 z-40 flex h-8 items-center justify-between border-b-2 border-black bg-[#f0f0f0] px-2 sm:px-3 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
       <div className="flex items-center gap-0.5 sm:gap-1.5">
         {menus.map((menu) => (
           <div key={menu.id} className="relative">
@@ -282,14 +284,16 @@ export function MacMenuBar({
                 if (activeMenu) setActiveMenu(menu.id);
               }}
               className={`px-1.5 sm:px-2 py-0.5 sm:py-1 font-bold transition-colors cursor-pointer text-[11px] sm:text-[12px] ${
-                activeMenu === menu.id ? 'bg-black text-white' : 'hover:bg-black hover:text-white'
+                activeMenu === menu.id
+                  ? 'bg-black text-white dark:bg-[#d8ee57] dark:text-black'
+                  : 'hover:bg-black hover:text-white dark:hover:bg-[#d8ee57] dark:hover:text-black'
               }`}
             >
               {menu.label}
             </button>
             {activeMenu === menu.id && (
               <div
-                className="absolute left-0 top-7 z-50 min-w-[240px] border-2 border-black bg-[#f5f5f5] py-1 shadow-[4px_4px_0px_#000000]"
+                className="absolute left-0 top-7 z-50 min-w-[240px] border-2 border-black bg-[#f5f5f5] py-1 shadow-[4px_4px_0px_#000000] dark:border-[#3f3f46] dark:bg-[#09090b] dark:shadow-[4px_4px_0px_rgba(216,238,87,0.25)]"
                 onMouseLeave={() => setActiveMenu(null)}
               >
                 {menu.items.map((item, idx) => (
@@ -301,7 +305,7 @@ export function MacMenuBar({
                       item.action();
                       setActiveMenu(null);
                     }}
-                    className="block w-full px-3 py-1.5 text-left text-[11px] font-semibold text-black hover:bg-black hover:text-white cursor-pointer"
+                    className="block w-full px-3 py-1.5 text-left text-[11px] font-semibold text-black hover:bg-black hover:text-white cursor-pointer dark:text-[#f4f4f5] dark:hover:bg-[#d8ee57] dark:hover:text-black"
                   >
                     {item.label}
                   </button>
@@ -311,8 +315,8 @@ export function MacMenuBar({
           </div>
         ))}
 
-        <div className="hidden items-center gap-2 pl-3 text-[11px] font-semibold text-black/85 2xl:flex whitespace-nowrap">
-          <span className="font-bold text-black">Haris Kumaar</span>
+        <div className="hidden items-center gap-2 pl-3 text-[11px] font-semibold text-black/85 2xl:flex whitespace-nowrap dark:text-[#a1a1aa]">
+          <span className="font-bold text-black dark:text-white">Haris Kumaar</span>
           <span>/</span>
           <span>AI-Integrated UX &amp; Product Design</span>
         </div>
@@ -410,13 +414,30 @@ export function MacMenuBar({
             retroAudio.click();
           }}
           title="Toggle Vintage Macintosh Audio"
-          className="flex items-center gap-1 rounded-sm border border-black bg-[#e0e0e0] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold hover:bg-black hover:text-white cursor-pointer text-black"
+          className="flex items-center gap-1 rounded-sm border border-black bg-[#e0e0e0] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold hover:bg-black hover:text-white cursor-pointer text-black dark:border-[#3f3f46] dark:bg-[#09090b] dark:text-[#f4f4f5] dark:hover:bg-[#d8ee57] dark:hover:text-black"
         >
           {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
           <span className="hidden sm:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
         </button>
 
-        <div className="flex items-center gap-1 font-bold text-[10px] sm:text-[12px] text-black pl-0.5 sm:pl-1">
+        <button
+          type="button"
+          onClick={() => {
+            retroAudio.click();
+            onToggleTheme();
+          }}
+          title="Toggle OLED Black Dark Mode inside HarisOS"
+          className={`flex items-center gap-0.5 sm:gap-1 rounded-sm border px-1.5 sm:px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
+            dark
+              ? 'border-[#d8ee57] bg-black text-[#d8ee57] hover:bg-[#d8ee57] hover:text-black'
+              : 'border-black bg-[#e0e0e0] text-black hover:bg-black hover:text-white'
+          }`}
+        >
+          {dark ? <Moon size={11} /> : <Sun size={11} />}
+          <span className="hidden sm:inline">{dark ? 'OLED' : 'Light'}</span>
+        </button>
+
+        <div className="flex items-center gap-1 font-bold text-[10px] sm:text-[12px] text-black pl-0.5 sm:pl-1 dark:text-[#f4f4f5]">
           <Clock size={11} className="hidden sm:inline" />
           <span>{time || '12:00 PM'}</span>
         </div>
@@ -480,10 +501,10 @@ export function DesktopIcon({
         {getIcon()}
       </div>
       <span
-        className={`px-2 py-0.5 font-mono text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black ${
+        className={`px-2 py-0.5 font-mono text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black dark:border-[#3f3f46] ${
           isSelected
-            ? 'bg-black text-[#d8ee57] shadow-[2px_2px_0px_#000000]'
-            : 'bg-white text-black shadow-[2px_2px_0px_rgba(0,0,0,0.85)] group-hover:bg-black group-hover:text-white'
+            ? 'bg-black text-[#d8ee57] shadow-[2px_2px_0px_#000000] dark:border-[#d8ee57] dark:shadow-[2px_2px_0px_rgba(216,238,87,0.3)]'
+            : 'bg-white text-black shadow-[2px_2px_0px_rgba(0,0,0,0.85)] group-hover:bg-black group-hover:text-white dark:bg-black dark:text-[#f4f4f5] dark:group-hover:bg-[#d8ee57] dark:group-hover:text-black'
         }`}
       >
         {title}
