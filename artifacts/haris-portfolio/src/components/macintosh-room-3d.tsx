@@ -1594,6 +1594,8 @@ export function MacintoshRoom3D({
 
     // Optional Blender GLB upgrade loader (activates automatically for /models/*.glb)
     let riggedOwlHead: THREE.Object3D = owlHead;
+    let riggedOwlWingL: THREE.Object3D | null = null;
+    let riggedOwlWingR: THREE.Object3D | null = null;
     let riggedCatLegs: THREE.Object3D[] = catLegs;
     let riggedCatTail: THREE.Object3D = catTail;
     const gltfLoader = new GLTFLoader();
@@ -1635,7 +1637,11 @@ export function MacintoshRoom3D({
     });
     tryLoadBlenderGlb('/models/white_owl.glb', owlGroup, 1, undefined, undefined, (root) => {
       const oh = root.getObjectByName('OwlHead');
+      const wl = root.getObjectByName('OwlWingL');
+      const wr = root.getObjectByName('OwlWingR');
       if (oh) riggedOwlHead = oh;
+      if (wl) riggedOwlWingL = wl;
+      if (wr) riggedOwlWingR = wr;
     });
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
@@ -1854,6 +1860,7 @@ export function MacintoshRoom3D({
     addImagePoster(-1.55, 2.35, -2.46, 0, 1.02, 1.32, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
     addImagePoster(1.55, 2.38, -2.46, 0, 1.02, 1.32, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
     addImagePoster(-2.78, 2.15, -2.46, 0, 0.96, 1.24, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
+    addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
     addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/spiderman-pixel.jpg', 'enter-skills', 'Pixel Spider-Man — Toolkit');
     addImagePoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, '/posters/benimaru-tarot.jpg', 'enter-contact', 'Benimaru Shinmon — Contact Desk');
@@ -2989,7 +2996,7 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // White Owl: perches on bird stand turning head, then flies around the room periodically
+      // White Owl: perches on bird stand turning head, then flies around the room with real wing-flapping
       const owlCycle = elapsed % 36;
       if (owlCycle < 22) {
         owlGroup.position.lerp(owlPerchPos, dt * 3.5);
@@ -2999,20 +3006,33 @@ export function MacintoshRoom3D({
         owlGroup.scale.set(1, 1 + Math.sin(elapsed * 2.2) * 0.025, 1);
         riggedOwlHead.rotation.y = Math.sin(elapsed * 1.15) * 0.42;
         riggedOwlHead.rotation.z = Math.sin(elapsed * 1.6) * 0.07;
+        if (riggedOwlWingL && riggedOwlWingR) {
+          riggedOwlWingL.rotation.z = THREE.MathUtils.lerp(riggedOwlWingL.rotation.z, 0, dt * 8);
+          riggedOwlWingR.rotation.z = THREE.MathUtils.lerp(riggedOwlWingR.rotation.z, 0, dt * 8);
+          riggedOwlWingL.rotation.y = THREE.MathUtils.lerp(riggedOwlWingL.rotation.y, 0, dt * 8);
+          riggedOwlWingR.rotation.y = THREE.MathUtils.lerp(riggedOwlWingR.rotation.y, 0, dt * 8);
+        }
       } else {
         const ft = (owlCycle - 22) * 0.55;
         const fx = 0.4 + Math.sin(ft) * 2.15;
-        const fy = 2.55 + Math.sin(ft * 2) * 0.28;
+        const fy = 2.55 + Math.sin(ft * 2) * 0.28 + Math.sin(elapsed * 11) * 0.04;
         const fz = 1.25 + Math.cos(ft) * 1.85;
         const dfx = Math.cos(ft) * 2.15;
         const dfz = -Math.sin(ft) * 1.85;
         owlGroup.position.lerp(new THREE.Vector3(fx, fy, fz), dt * 3.2);
         owlGroup.rotation.y = Math.atan2(dfx, dfz);
-        owlGroup.rotation.x = 0.28;
+        owlGroup.rotation.x = 0.34;
         owlGroup.rotation.z = Math.sin(ft) * 0.18;
-        owlGroup.scale.set(1 + Math.abs(Math.sin(elapsed * 12)) * 0.22, 1, 1);
+        owlGroup.scale.set(1, 1, 1);
         riggedOwlHead.rotation.y = 0;
         riggedOwlHead.rotation.z = 0;
+        if (riggedOwlWingL && riggedOwlWingR) {
+          const flap = Math.sin(elapsed * 11.5);
+          riggedOwlWingL.rotation.z = -0.45 + flap * 0.78;
+          riggedOwlWingR.rotation.z = 0.45 - flap * 0.78;
+          riggedOwlWingL.rotation.y = Math.cos(elapsed * 11.5) * 0.24;
+          riggedOwlWingR.rotation.y = -Math.cos(elapsed * 11.5) * 0.24;
+        }
       }
 
       // Persian Cat: 10-minute walk / 10-minute nap interval in its Cat Bed next to the bird stand

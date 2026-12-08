@@ -133,16 +133,24 @@ def build_persian_cat():
         paw.parent = pivot
         paw.matrix_parent_inverse = pivot.matrix_world.inverted()
 
+    # Smooth continuous multi-segment fluffy tail arching gracefully at +Y
     tail_pivot = bpy.data.objects.new("CatTail", None)
     tail_pivot.location = (0, 0.17, 0.22)
     bpy.context.collection.objects.link(tail_pivot)
-    for ty, tz, r in [(0.18, 0.22, 0.038), (0.23, 0.28, 0.042), (0.26, 0.35, 0.044), (0.24, 0.42, 0.036)]:
+    for ty, tz, r in [(0.17, 0.21, 0.042), (0.20, 0.25, 0.045), (0.23, 0.30, 0.046), (0.25, 0.35, 0.044), (0.24, 0.40, 0.040), (0.22, 0.44, 0.032)]:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(0, ty, tz))
         seg = bpy.context.active_object
         seg.data.materials.append(fluff)
         add_subsurf(seg, 1)
         seg.parent = tail_pivot
         seg.matrix_parent_inverse = tail_pivot.matrix_world.inverted()
+
+    # Whisker muzzle pads & brow tufts for realistic Persian face
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.026, location=(s * 0.022, -0.325, 0.285))
+        muz = bpy.context.active_object
+        muz.data.materials.append(fur)
+        add_subsurf(muz, 1)
 
     export_glb("persian_cat.glb")
 
@@ -183,12 +191,36 @@ def build_white_owl():
     tail.data.materials.append(shade)
     add_subsurf(tail, 1)
 
-    for s in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(s * 0.122, 0.01, 0.17))
+    for s, wname in ((-1, "OwlWingL"), (1, "OwlWingR")):
+        # Hinged shoulder wing pivot so Three.js flaps wings realistically
+        wing_pivot = bpy.data.objects.new(wname, None)
+        wing_pivot.location = (s * 0.105, 0.0, 0.24)
+        bpy.context.collection.objects.link(wing_pivot)
+
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.095, location=(s * 0.132, 0.01, 0.175))
         wing = bpy.context.active_object
-        wing.scale = (0.36, 0.72, 1.15)
+        wing.scale = (0.36, 0.78, 1.22)
         wing.data.materials.append(shade)
         add_subsurf(wing, 2)
+        wing.parent = wing_pivot
+        wing.matrix_parent_inverse = wing_pivot.matrix_world.inverted()
+
+        bpy.ops.mesh.primitive_cone_add(radius1=0.048, depth=0.14, location=(s * 0.142, 0.035, 0.085))
+        wing_tip = bpy.context.active_object
+        wing_tip.scale = (0.35, 0.8, 1.0)
+        wing_tip.rotation_euler = (math.pi - 0.18, s * -0.15, 0)
+        wing_tip.data.materials.append(white)
+        add_subsurf(wing_tip, 1)
+        wing_tip.parent = wing_pivot
+        wing_tip.matrix_parent_inverse = wing_pivot.matrix_world.inverted()
+
+        # Facial feather disc around eye
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.040, depth=0.014, location=(s * 0.040, -0.092, 0.368))
+        disc = bpy.context.active_object
+        disc.rotation_euler = (math.pi / 2, 0, s * -0.18)
+        disc.data.materials.append(shade)
+        disc.parent = owl_head_pivot
+        disc.matrix_parent_inverse = owl_head_pivot.matrix_world.inverted()
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(s * 0.042, -0.098, 0.37))
         e1 = bpy.context.active_object
