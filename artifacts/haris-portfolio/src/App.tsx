@@ -539,11 +539,44 @@ function Home() {
 
   useEffect(() => {
     let cancelled = false;
+    const getClientHints = async (): Promise<{ deviceModel?: string; platform?: string }> => {
+      try {
+        const uaData = (
+          navigator as Navigator & {
+            userAgentData?: {
+              platform?: string;
+              getHighEntropyValues?: (hints: string[]) => Promise<{ model?: string; platform?: string }>;
+            };
+          }
+        ).userAgentData;
+        if (uaData?.getHighEntropyValues) {
+          const vals = await uaData.getHighEntropyValues(['model', 'platform']);
+          return {
+            deviceModel: vals.model || undefined,
+            platform: vals.platform || uaData.platform || undefined,
+          };
+        }
+        return { platform: uaData?.platform || undefined };
+      } catch {
+        return {};
+      }
+    };
+
     const trackVisit = async () => {
       try {
         const alreadyTracked = window.sessionStorage.getItem('haris_visit_tracked') === '1';
+        const storedName = window.localStorage.getItem('haris_visitor_name') || '';
+        const hints = alreadyTracked ? {} : await getClientHints();
+
         const res = await fetch(alreadyTracked ? '/api/visits' : '/api/visit', {
           method: alreadyTracked ? 'GET' : 'POST',
+          headers: alreadyTracked ? undefined : { 'content-type': 'application/json' },
+          body: alreadyTracked
+            ? undefined
+            : JSON.stringify({
+                visitorName: storedName || undefined,
+                ...hints,
+              }),
           keepalive: true,
         });
         if (!res.ok) return;
@@ -611,6 +644,17 @@ function Home() {
       await emailjs.send('service_u830gki', 'template_mc4invn', templateParams, {
         publicKey: 'YL2lgxieH9RZa6qay',
       });
+
+      const visitorName = formData.name.trim();
+      if (visitorName) {
+        window.localStorage.setItem('haris_visitor_name', visitorName);
+        fetch('/api/visit', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ visitorName, identifyOnly: true }),
+          keepalive: true,
+        }).catch(() => {});
+      }
 
       setFormStatus('success');
       setFormFeedback('Message delivered directly to Gmail! Haris will respond shortly.');

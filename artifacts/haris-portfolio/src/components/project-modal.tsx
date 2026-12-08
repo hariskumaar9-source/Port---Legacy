@@ -110,6 +110,17 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
         }
       );
 
+      const visitorName = name.trim();
+      if (visitorName) {
+        window.localStorage.setItem('haris_visitor_name', visitorName);
+        fetch('/api/visit', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ visitorName, identifyOnly: true }),
+          keepalive: true,
+        }).catch(() => {});
+      }
+
       setStatus('success');
       setFeedback('Your project inquiry has been delivered directly to Haris Kumaar’s Gmail inbox. You will receive a response shortly.');
       retroAudio.windowOpen();
