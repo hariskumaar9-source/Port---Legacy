@@ -526,10 +526,42 @@ function Home() {
   });
   const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [formFeedback, setFormFeedback] = useState('');
+  const [visitStats, setVisitStats] = useState<{
+    totalVisits: number;
+    periodVisits: number;
+    uniquePeriodVisitors: number;
+  } | null>(null);
 
   useEffect(() => {
     const stored = window.localStorage.getItem('haris-theme');
     setDark(stored === 'dark');
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const trackVisit = async () => {
+      try {
+        const alreadyTracked = window.sessionStorage.getItem('haris_visit_tracked') === '1';
+        const res = await fetch(alreadyTracked ? '/api/visits' : '/api/visit', {
+          method: alreadyTracked ? 'GET' : 'POST',
+          keepalive: true,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!alreadyTracked) {
+          window.sessionStorage.setItem('haris_visit_tracked', '1');
+        }
+        if (!cancelled && data && typeof data.totalVisits === 'number') {
+          setVisitStats(data);
+        }
+      } catch {
+        // Ignore network errors in local dev without Wrangler worker
+      }
+    };
+    trackVisit();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -1178,6 +1210,14 @@ function Home() {
                   <span className="text-black/60 block">Status:</span>
                   <span className="font-bold text-emerald-700">● Online &amp; Ready</span>
                 </div>
+                {visitStats && (
+                  <div className="col-span-2 border border-black bg-white p-1.5 rounded-xs flex items-center justify-between">
+                    <span className="text-black/60">Portfolio Views (3d / Total):</span>
+                    <span className="font-bold text-black">
+                      {visitStats.uniquePeriodVisitors} unique · {visitStats.totalVisits} total
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
