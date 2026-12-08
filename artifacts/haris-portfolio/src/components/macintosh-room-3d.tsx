@@ -975,7 +975,7 @@ export function MacintoshRoom3D({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.12;
     container.appendChild(renderer.domElement);
 
     const camera = new THREE.PerspectiveCamera(
@@ -1019,8 +1019,9 @@ export function MacintoshRoom3D({
     const mainLight = new THREE.DirectionalLight('#fffaf0', 1.32);
     mainLight.position.set(1.6, 4.2, 3.0);
     mainLight.castShadow = true;
-    mainLight.shadow.mapSize.width = 1024;
-    mainLight.shadow.mapSize.height = 1024;
+    mainLight.shadow.mapSize.width = 1536;
+    mainLight.shadow.mapSize.height = 1536;
+    mainLight.shadow.radius = 2.5;
     mainLight.shadow.camera.near = 0.5;
     mainLight.shadow.camera.far = 14;
     mainLight.shadow.camera.left = -4.5;
@@ -2854,6 +2855,13 @@ export function MacintoshRoom3D({
     const projVec = new THREE.Vector3();
     const crtTopLeftWorld = new THREE.Vector3();
     const crtBotRightWorld = new THREE.Vector3();
+    const tvTopLeft = new THREE.Vector3();
+    const tvTopRight = new THREE.Vector3();
+    const tvBotLeft = new THREE.Vector3();
+    const tvBotRight = new THREE.Vector3();
+    const tvCamDir = new THREE.Vector3();
+    let lastTvTransform = '';
+    let lastTvVisible = false;
 
     const hotspotAnchors = [
       { id: 'mac-os', label: 'HarisTosh OS (Parody)', pos: new THREE.Vector3(-0.1, 1.72, -0.22), accent: true },
@@ -2930,7 +2938,9 @@ export function MacintoshRoom3D({
           propsRef.current.activeWindowTitle || 'HarisOS 7.5'
         );
         crtTex.needsUpdate = true;
+      }
 
+      if (frameCount % 6 === 0) {
         drawNightSky(nightWinCtx, elapsed, true);
         nightWinTex.needsUpdate = true;
         drawNightSky(nightWinNoMoonCtx, elapsed, false);
@@ -3084,40 +3094,50 @@ export function MacintoshRoom3D({
       const tvEl = propsRef.current.tvOverlayRef?.current;
       if (container && tvEl) {
         if (isFocused) {
-          tvEl.style.opacity = '0';
-          tvEl.style.pointerEvents = 'none';
+          if (lastTvVisible) {
+            tvEl.style.opacity = '0';
+            tvEl.style.pointerEvents = 'none';
+            lastTvVisible = false;
+          }
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
           tvScreen.updateWorldMatrix(true, false);
-          const tvTopLeft = new THREE.Vector3(-1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          const tvTopRight = new THREE.Vector3(1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          const tvBotLeft = new THREE.Vector3(-1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          const tvBotRight = new THREE.Vector3(1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopLeft.set(-1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
-            (v.x * 0.5 + 0.5) * cw,
-            (-v.y * 0.5 + 0.5) * ch,
+            Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
+            Math.round((-v.y * 0.5 + 0.5) * ch * 10) / 10,
           ];
           const p0 = toPx(tvTopLeft);
           const p1 = toPx(tvTopRight);
           const p2 = toPx(tvBotLeft);
           const p3 = toPx(tvBotRight);
 
-          const camDir = new THREE.Vector3();
-          camera.getWorldDirection(camDir);
+          camera.getWorldDirection(tvCamDir);
           const allCornersInFront =
             tvTopLeft.z > -1 && tvTopLeft.z < 1 &&
             tvTopRight.z > -1 && tvTopRight.z < 1 &&
             tvBotLeft.z > -1 && tvBotLeft.z < 1 &&
             tvBotRight.z > -1 && tvBotRight.z < 1;
-          if (!isRackFocused && !posterFocus && camDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
-            tvEl.style.opacity = '1';
-            tvEl.style.pointerEvents = 'auto';
-            tvEl.style.transform = computeMatrix3d(640, 360, p0, p1, p2, p3);
-          } else {
+          if (!isRackFocused && !posterFocus && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
+            const nextTransform = computeMatrix3d(640, 360, p0, p1, p2, p3);
+            if (!lastTvVisible) {
+              tvEl.style.opacity = '1';
+              tvEl.style.pointerEvents = 'auto';
+              lastTvVisible = true;
+            }
+            if (nextTransform !== lastTvTransform) {
+              tvEl.style.transform = nextTransform;
+              lastTvTransform = nextTransform;
+            }
+          } else if (lastTvVisible) {
             tvEl.style.opacity = '0';
             tvEl.style.pointerEvents = 'none';
+            lastTvVisible = false;
           }
         }
       }

@@ -350,6 +350,15 @@ function Home() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
+  useEffect(() => {
+    const win = tvIframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: tvMuted ? 'mute' : 'unMute', args: [] }),
+      '*'
+    );
+  }, [tvMuted]);
+
   const handleToggleTvPlay = () => {
     setTvPaused((prev) => {
       const nextPaused = !prev;
@@ -632,13 +641,15 @@ function Home() {
         >
           <iframe
             ref={tvIframeRef}
-            key={`${TV_CHANNELS[tvChannel].videoId}-${tvMuted}`}
-            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=${tvMuted ? 1 : 0}&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1`}
+            key={TV_CHANNELS[tvChannel].videoId}
+            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1`}
             onLoad={() => {
-              tvIframeRef.current?.contentWindow?.postMessage(
-                JSON.stringify({ event: 'listening' }),
-                '*'
-              );
+              const win = tvIframeRef.current?.contentWindow;
+              if (!win) return;
+              win.postMessage(JSON.stringify({ event: 'listening' }), '*');
+              if (!tvMuted) {
+                win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+              }
             }}
             title={TV_CHANNELS[tvChannel].title}
             allow="autoplay; encrypted-media"
