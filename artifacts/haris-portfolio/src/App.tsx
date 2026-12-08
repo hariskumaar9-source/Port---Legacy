@@ -307,6 +307,17 @@ function Home() {
     });
   };
 
+  const handlePrevChannel = () => {
+    setTvMuted(false);
+    setTvPaused(false);
+    setTvChannel((prev) => {
+      const next = (prev - 1 + TV_CHANNELS.length) % TV_CHANNELS.length;
+      const ch = TV_CHANNELS[next];
+      showHardwareToast(`📺 ${ch.code} · ${ch.title} (PREV)`);
+      return next;
+    });
+  };
+
   const handleNextChannel = () => {
     setTvMuted(false);
     setTvPaused(false);
@@ -358,6 +369,8 @@ function Home() {
       handleToggleFloppy();
     } else if (action.type === 'next-channel') {
       handleNextChannel();
+    } else if (action.type === 'prev-channel') {
+      handlePrevChannel();
     } else if (action.type === 'toggle-tv-play') {
       handleToggleTvPlay();
     } else if (action.type === 'toggle-bgm') {
@@ -785,6 +798,39 @@ function Home() {
             >
               <span>📺 {TV_CHANNELS[tvChannel].code}</span>
             </button>
+
+            <div className="flex shrink-0 items-center rounded-full border border-black bg-[#f4f4f0] overflow-hidden">
+              <button
+                type="button"
+                onDoubleClick={() => {
+                  retroAudio.click();
+                  handlePrevChannel();
+                }}
+                onClick={() => {
+                  retroAudio.click();
+                  handlePrevChannel();
+                }}
+                title="Previous Channel (Click / Double-Click Left)"
+                className="px-2 py-1 text-[10px] sm:text-xs font-bold text-black hover:bg-black hover:text-[#d8ee57] border-r border-black cursor-pointer"
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                onDoubleClick={() => {
+                  retroAudio.click();
+                  handleNextChannel();
+                }}
+                onClick={() => {
+                  retroAudio.click();
+                  handleNextChannel();
+                }}
+                title="Next Channel (Click / Double-Click Right)"
+                className="px-2 py-1 text-[10px] sm:text-xs font-bold text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+              >
+                ▶
+              </button>
+            </div>
 
             <button
               type="button"

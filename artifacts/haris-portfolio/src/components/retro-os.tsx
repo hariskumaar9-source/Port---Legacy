@@ -583,7 +583,7 @@ export function MacWindow({
       onMouseDown={onFocus}
       onTouchStart={onFocus}
       initial={{ scale: 0.94, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
+      animate={{ scale: 1, opacity: 1, x: maximized ? 0 : undefined, y: maximized ? 0 : undefined }}
       exit={{ scale: 0.94, opacity: 0 }}
       transition={{
         type: 'spring',
@@ -594,15 +594,18 @@ export function MacWindow({
         zIndex,
         position: 'absolute',
         left: maximized ? 0 : initialX,
-        top: maximized ? 32 : initialY,
+        right: maximized ? 0 : undefined,
+        top: maximized ? 28 : initialY,
+        bottom: maximized ? 0 : undefined,
         width: maximized ? '100%' : responsiveWidth,
-        height: maximized ? 'calc(100% - 32px)' : collapsed ? 'auto' : responsiveHeight,
+        height: maximized ? 'calc(100% - 28px)' : collapsed ? 'auto' : responsiveHeight,
         maxWidth: maximized ? '100%' : isCompact ? 'calc(100% - 8px)' : 'calc(100% - 12px)',
-        maxHeight: maximized ? 'calc(100% - 32px)' : isCompact ? 'calc(100% - 46px)' : 'calc(100% - 44px)',
+        maxHeight: maximized ? 'calc(100% - 28px)' : isCompact ? 'calc(100% - 46px)' : 'calc(100% - 44px)',
         touchAction: isCompact ? 'pan-y' : 'auto',
-        transform: maximized ? 'none' : undefined,
       }}
-      className="border-2 border-black bg-[#ededed] text-black mac-window-frame shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000] overflow-hidden select-text rounded-none"
+      className={`border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none ${
+        maximized ? 'border-0 shadow-none' : 'shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000]'
+      }`}
     >
       {/* Macintosh Pinstripe Title Bar - ONLY dragging this handle moves the window */}
       <div
