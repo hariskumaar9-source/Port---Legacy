@@ -628,7 +628,17 @@ function Home() {
             retroAudio.click();
             handleToggleTvPlay();
           }}
-          title="Click TV screen to Pause / Play"
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            retroAudio.windowOpen();
+            window.dispatchEvent(new CustomEvent('haris-focus-tv'));
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            retroAudio.click();
+            window.dispatchEvent(new CustomEvent('haris-exit-tv'));
+          }}
+          title="Click TV screen to Pause/Play · Double-click to Zoom"
           style={{
             left: 0,
             top: 0,
