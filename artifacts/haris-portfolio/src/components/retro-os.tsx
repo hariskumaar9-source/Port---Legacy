@@ -221,7 +221,7 @@ export function MacMenuBar({
   const menus = [
     {
       id: 'apple',
-      label: '',
+      label: '⌘',
       items: [
         { label: 'About HarisOS 7.5', action: () => onOpenWindow('about') },
         { label: 'Selected Work', action: () => onOpenWindow('work') },
@@ -333,7 +333,7 @@ export function MacMenuBar({
               onEnterRoom();
             }}
             title="Step Back into 3D Anti-Design Room"
-            className="flex items-center gap-1 rounded-sm border border-black bg-[#d8ee57] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            className="hidden sm:flex items-center gap-1 rounded-sm border border-black bg-[#d8ee57] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
           >
             <span>↩</span>
             <span>3D Room</span>
@@ -437,9 +437,10 @@ export function MacMenuBar({
           <span className="hidden sm:inline">{dark ? 'OLED' : 'Light'}</span>
         </button>
 
-        <div className="flex items-center gap-1 font-bold text-[10px] sm:text-[12px] text-black pl-0.5 sm:pl-1 dark:text-[#f4f4f5]">
+        <div className="flex items-center gap-1 font-bold text-[10px] sm:text-[12px] text-black pl-0.5 sm:pl-1 dark:text-[#f4f4f5] shrink-0">
           <Clock size={11} className="hidden sm:inline" />
-          <span>{time || '12:00 PM'}</span>
+          <span className="sm:hidden">{(time || '12:00 PM').replace(/\s*(AM|PM)$/i, '')}</span>
+          <span className="hidden sm:inline">{time || '12:00 PM'}</span>
         </div>
       </div>
     </div>

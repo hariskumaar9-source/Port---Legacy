@@ -988,8 +988,8 @@ function Home() {
           ===================================================================== */}
       {viewMode === 'os' && (
         <>
-          {/* Floating Step-Back & Hardware Strip (Positioned at bottom-right so it never overlaps the top bezel) */}
-          <div className="fixed right-3 bottom-3 sm:right-5 sm:bottom-4 z-40 flex items-center gap-1.5">
+          {/* Desktop Floating Step-Back & Hardware Strip (sm+ only — mobile uses dedicated bottom dock inside OS frame so nothing overlaps) */}
+          <div className="hidden sm:flex fixed right-5 bottom-4 z-40 items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -1006,7 +1006,7 @@ function Home() {
                 retroAudio.windowOpen();
                 handleToggleFloppy();
               }}
-              className="hidden sm:flex items-center gap-1 rounded border-2 border-black bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+              className="flex items-center gap-1 rounded border-2 border-black bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
             >
               <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
             </button>
@@ -1017,26 +1017,13 @@ function Home() {
                 setTvMuted((m) => !m);
                 showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
               }}
-              className={`hidden sm:flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
+              className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
                 !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-black hover:text-white'
               }`}
             >
               <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                retroAudio.click();
-                setTvMuted((m) => !m);
-                showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
-              }}
-              className={`hidden sm:flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
-                !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-black hover:text-white'
-              }`}
-            >
-              <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
-            </button>
-            <div className="hidden sm:flex items-center">
+            <div className="flex items-center">
               <VolumeKnob value={volume} onChange={handleVolumeChange} compact />
             </div>
             <button
@@ -1070,7 +1057,7 @@ function Home() {
             className={
               crtBounds && typeof window !== 'undefined' && window.innerWidth >= 640
                 ? 'fixed z-30 overflow-hidden rounded-[4px] bg-black'
-                : 'fixed inset-x-2 top-14 bottom-2 z-30 overflow-hidden rounded-md border-4 border-[#36383b] bg-black shadow-[0_12px_36px_rgba(0,0,0,0.65)]'
+                : 'fixed inset-0 z-30 flex flex-col overflow-hidden bg-black'
             }
           >
             <motion.div
@@ -1080,7 +1067,7 @@ function Home() {
                   : { scaleY: 0.008, scaleX: 0.12, opacity: 0, filter: 'brightness(2.5)' }
               }
               transition={{ duration: powerOn ? 0.35 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="mac-os-root relative h-full w-full overflow-hidden origin-center"
+              className="mac-os-root relative flex-1 min-h-0 w-full overflow-hidden origin-center"
             >
               {/* Retro Macintosh Top Menu Bar - INSIDE CRT SCREEN */}
               <MacMenuBar
@@ -2003,6 +1990,59 @@ function Home() {
                 </button>
               </div>
             )}
+
+            {/* Mobile Dedicated Bottom Hardware Bar (Never overlaps window content or top bezel) */}
+            <div className="sm:hidden flex items-center justify-between gap-1.5 border-t-2 border-[#27272a] bg-[#0d0d10] px-2.5 py-2 shrink-0 z-40">
+              <button
+                type="button"
+                onClick={() => {
+                  retroAudio.windowClose();
+                  setViewMode('room');
+                }}
+                className="flex items-center gap-1 rounded border-2 border-black bg-[#d8ee57] px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[2px_2px_0px_#000000] active:translate-y-px cursor-pointer"
+              >
+                <span>↩ Step Back to Room</span>
+              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.windowOpen();
+                    handleToggleFloppy();
+                  }}
+                  className="flex items-center gap-1 rounded border-2 border-[#3f3f46] bg-[#18181b] px-2 py-1.5 font-mono text-[10px] font-bold text-[#f4f4f5] cursor-pointer"
+                >
+                  <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.click();
+                    setTvMuted((m) => !m);
+                    showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+                  }}
+                  className={`flex items-center gap-1 rounded border-2 px-2 py-1.5 font-mono text-[10px] font-bold cursor-pointer ${
+                    !tvMuted
+                      ? 'border-[#d8ee57] bg-black text-[#d8ee57]'
+                      : 'border-[#3f3f46] bg-[#18181b] text-[#e4e4e7]'
+                  }`}
+                >
+                  <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.click();
+                    handleTogglePower();
+                  }}
+                  className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold cursor-pointer ${
+                    powerOn ? 'bg-[#39e658] text-black' : 'bg-[#e03a3e] text-white'
+                  }`}
+                >
+                  <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
+                </button>
+              </div>
+            </div>
           </motion.div>
         </>
       )}
