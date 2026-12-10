@@ -152,6 +152,28 @@ const projects: Project[] = [
     tone: 'lime',
     meta: 'Live Mobile & Web Experience · 2024',
   },
+  {
+    id: 'sulphyx-creatives',
+    index: '06',
+    eyebrow: 'Brand Design & Visual Identity',
+    title: 'Sulphyx Creatives — Slow-Travel Brand Identity',
+    description:
+      'Complete slow-travel brand guidelines and October content pre-production deck ("Go slower. See more."), featuring Fraunces + Satoshi typography, ≥40% quiet-frame photography rules, and postcard/stamp motifs.',
+    tags: ['Brand Design', 'Visual Identity', 'Editorial Typography', 'Content Direction'],
+    tone: 'coral',
+    meta: 'Brand Guidelines · 23-Page Deck',
+  },
+  {
+    id: 'sunspot',
+    index: '07',
+    eyebrow: 'Brand Design & Accessibility Direction',
+    title: 'Sunspot — Elder-First AI & Online Safety',
+    description:
+      'Dual-direction brand system and accessibility-first creative brief ("Awareness is armor") for a trilingual (EN/HI/GU) Duolingo-style platform teaching elders scam awareness and AI confidence.',
+    tags: ['Brand Design', 'Accessibility UX', 'Trilingual Typography', 'Creative Direction'],
+    tone: 'blue',
+    meta: 'Creative Brief · Mobile & Web',
+  },
 ];
 
 const capabilities = [
@@ -1259,7 +1281,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="work"
-          title="01_Selected_Work.fldr — 5 items"
+          title="01_Selected_Work.fldr — 8 items"
           isOpen={windows.work}
           onClose={() => closeWindow('work')}
           zIndex={zIndices.work}

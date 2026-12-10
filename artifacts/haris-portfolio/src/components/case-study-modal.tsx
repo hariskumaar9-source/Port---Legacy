@@ -367,6 +367,112 @@ export const caseStudiesData: CaseStudy[] = [
       accentBg: 'bg-emerald-600 text-white',
     },
   },
+  {
+    id: 'sulphyx-creatives',
+    index: '06',
+    eyebrow: 'Brand Design & Visual Identity',
+    title: 'Sulphyx Creatives — Slow-Travel Brand Identity',
+    subtitle: '"Go slower. See more." — Editorial Brand System & Pre-Production Deck',
+    description:
+      'Complete slow-travel brand guidelines and October content pre-production system built around restraint, heritage postcard/stamp motifs, and ≥40% quiet-frame visual storytelling.',
+    client: 'Sulphyx Creatives',
+    status: 'Brand Guidelines & Pre-Production Deck',
+    year: '2025',
+    role: 'Brand Designer & Art Director',
+    tags: ['Brand Design', 'Visual Identity', 'Editorial Typography', 'Content Direction'],
+    tone: 'coral',
+    meta: 'Brand Guidelines · 23-Page Deck',
+    overview:
+      'Crafted a cohesive slow-travel brand identity and production-ready social content architecture for Sulphyx Creatives. Anchored by the brand line "Go slower. See more.", the 23-page system unifies color theory, editorial typography, photography framing rules, and a full October pre-production calendar.',
+    problemStatement:
+      'Travel media often defaults to noisy, over-saturated feeds and rushed itineraries. Sulphyx Creatives needed an unmistakable visual language and repeatable content pipeline that felt calm, tactile, and grounded in place—while giving production teams exact specs for carousels, statics, and reels.',
+    userResearchInsights: [
+      'Established four core creative guardrails: "Space is a feature · One hero per view · Say less · Let the place speak".',
+      'Mandated ≥40% quiet frame in photography so architectural and landscape subjects breathe without visual clutter.',
+      'Designed tactile postcard and stamp social motifs (Qutub Minar, Madurai, Nature Calls) to anchor regional storytelling.',
+      'Mapped a structured October pre-production cadence covering 4 Carousels, 4 Statics, 4 Reels, and 15 Artworks.',
+    ],
+    informationArchitecture: [
+      'Color Palette System → Espresso (#1C1615), Poppy Red (#B22A22), Petal Coral (#E99B80), Linen (#E0D2BF), Bone (#E0D9CB), Mist Sage (#8FA8A3), Forest Olive (#47532A), Moss Lime (#9DAE4F), Sand (#F4F1EA), Charcoal (#1A1A1A), Sheet Shade (#893D36)',
+      'Typography Hierarchy → Fraunces for primary editorial headers & subtitles paired with Satoshi Regular for body copy and presentation decks',
+      'Asset Specification Matrix → 8 standardized deliverable specs (1A–8B) with composition rules and stamp/postcard overlays',
+      'Video Production → 4 dedicated Reel shot lists with pacing, framing, and audio-first slow-travel cues',
+    ],
+    achieved:
+      'Delivered a complete 23-page Brand Guidelines & October Pre-Production Plan enabling seamless handoff across design, photography, and social production with zero aesthetic drift.',
+    roleDetails: [
+      'Authored the end-to-end brand identity system, color tokens, and editorial typography pairing (Fraunces + Satoshi Regular).',
+      'Defined photography art direction rules including the ≥40% quiet-frame standard and single-hero framing.',
+      'Designed heritage postcard and stamp motifs (Qutub Minar, Madurai, Nature Calls) for social storytelling.',
+      'Built the October pre-production deck detailing 4 Carousels, 4 Statics, 4 Reels, 15 Artworks, 8 asset specs (1A–8B), and 4 Reel shot lists.',
+    ],
+    skillsUsed: [
+      'Brand Identity Design',
+      'Color & Type Systems',
+      'Art Direction',
+      'Editorial Layout',
+      'Pre-Production Planning',
+      'Social Content Systems',
+    ],
+    eightBitTheme: {
+      badgeText: '📮 8-BIT SLOW-TRAVEL BRAND SYSTEM',
+      color: '#B22A22',
+      accentBg: 'bg-rose-700 text-white',
+    },
+  },
+  {
+    id: 'sunspot',
+    index: '07',
+    eyebrow: 'Brand Design & Accessibility Direction',
+    title: 'Sunspot — Elder-First AI & Online Safety',
+    subtitle: '"Awareness is armor" — Trilingual Brand Direction for Senior Digital Confidence',
+    description:
+      'Dual-direction brand system and accessibility-first creative brief for a Duolingo-style platform teaching elders online safety and AI confidence across English, Hindi, and Gujarati.',
+    client: 'Sunspot (Sulpyx / Matchbox & Collective)',
+    status: 'Creative Direction Brief',
+    year: '2025',
+    role: 'Lead Account Associate & Brand Designer',
+    tags: ['Brand Design', 'Accessibility UX', 'Trilingual Typography', 'Creative Direction'],
+    tone: 'blue',
+    meta: 'Creative Brief · Mobile & Web',
+    overview:
+      'Directed the brand and visual architecture for Sunspot, a Duolingo-style learning platform empowering elders across senior centres, housing societies, and community organizations to spot scams, stay safe online, and use AI with confidence across Mobile and Web in English, Hindi, and Gujarati.',
+    problemStatement:
+      'Older adults are disproportionately targeted by digital scams yet underserved by patronizing or overly technical security tools. Sunspot needed a brand voice and visual system that feels warm, dignified, and crystal-clear—never scary, rushed, or inaccessible.',
+    userResearchInsights: [
+      'Anchored the brand voice around "Awareness is armor": Warm; Sharp, not scary; Plain; and Sticky.',
+      'Structured four core learning pillars: Spot the scam, Staying safe online, AI news, and AI for you.',
+      'Enforced strict accessibility non-negotiables: 4.5:1+ contrast, one task per screen, screen-reader readiness (never relying on color alone), captions + visual cues, and large tap targets with zero timers or rushed gestures.',
+      'Designed trilingual typography and layout parity across English, Hindi, and Gujarati.',
+    ],
+    informationArchitecture: [
+      'Two Creative Directions (A & B) → Distinct moodboards, illustration languages, icon sets, and tactile button styles',
+      'Cross-Platform Layout Reference → Mobile and Web lesson flows built around single-task clarity and zero time pressure',
+      'Trilingual Type & Contrast System → Legible multilingual script pairing with verified 4.5:1+ contrast palettes',
+      'Launch Teaser System → Social launch teaser assets tailored for senior centres, societies, and family advocates',
+    ],
+    achieved:
+      'Produced a comprehensive 6-page Creative Direction Brief in collaboration with CEO Chelsea Miranda, establishing two distinct, accessibility-verified brand directions ready for product UI and community rollout.',
+    roleDetails: [
+      'Collaborated with Chelsea Miranda (CEO, Sulpyx / Matchbox & Collective) as Lead Account Associate on the Sunspot Creative Direction Brief.',
+      'Defined two complete visual directions (A & B) spanning moodboards, mobile + web layout references, and illustration/icon/button styles.',
+      'Established accessibility guardrails: 4.5:1+ contrast, non-color-dependent state cues, captions, and timer-free interactions.',
+      'Specified trilingual typography standards for English, Hindi, and Gujarati alongside social launch teaser direction.',
+    ],
+    skillsUsed: [
+      'Brand Direction',
+      'Accessibility Design (WCAG)',
+      'Multilingual Typography',
+      'Design Systems',
+      'EdTech Product Strategy',
+      'Creative Briefing',
+    ],
+    eightBitTheme: {
+      badgeText: '☀️ 8-BIT ELDER-FIRST SAFETY ENGINE',
+      color: '#2563EB',
+      accentBg: 'bg-blue-600 text-white',
+    },
+  },
 ];
 
 type CaseStudyModalProps = {
