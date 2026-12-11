@@ -421,8 +421,61 @@ export const caseStudiesData: CaseStudy[] = [
     },
   },
   {
-    id: 'sunspot',
+    id: 'velavan-co',
     index: '07',
+    eyebrow: 'Brand Identity & Presentation Design',
+    title: 'Velavan & Co — Brand Identity & BNI Deck',
+    subtitle: '"Protecting Buildings. Preserving Value." — Corporate Identity & 10-Page BNI Presentation',
+    description:
+      'Editorial brand identity and 10-page BNI 2026 corporate presentation for Tamil Nadu waterproofing specialists Velavan & Co, built around trust-led clarity, 6-stage process storytelling, and proof-driven visual grids.',
+    client: 'Velavan & Co',
+    status: 'Brand Identity & BNI 2026 Deck',
+    year: '2026',
+    role: 'Brand & Presentation Designer',
+    tags: ['Brand Identity', 'Presentation Design', 'Editorial Layout', 'Visual Storytelling'],
+    tone: 'ink',
+    meta: 'BNI Presentation · 10-Page Deck',
+    overview:
+      'Designed a cohesive brand identity and 10-page BNI Presentation 2026 deck for Velavan & Co, waterproofing specialists serving homes, apartments, commercial, and industrial buildings across Tamil Nadu from Erode. Centered on "Protecting Buildings. Preserving Value.", the deck translates technical waterproofing into a transparent plan for scope, stages, and delivery.',
+    problemStatement:
+      'Construction and waterproofing services often suffer from low trust, opaque pricing, and surface-level patching that fails after the first monsoon. Velavan & Co needed a BNI-ready brand presentation that immediately communicated engineering rigor, root-cause diagnosis, transparent quoting, and written warranties.',
+    userResearchInsights: [
+      'Structured the narrative around a 5-part executive arc: 01 Introduction, 02 What We Offer, 03 Why Us, 04 Proof, and 05 Get in Touch.',
+      'Framed the core problem around Tamil Nadu climate realities—monsoons, coastal humidity, and heat cycles—showing why late repairs cost far more than timely waterproofing.',
+      'Translated 6 technical material systems (cementitious/crystalline, PU liquid, acrylic/elastomeric, bituminous APP, PVC/HDPE sheets, and PU/epoxy injection grouting) into an approachable client-facing matrix.',
+      'Built a transparent 6-stage delivery roadmap from site inspection and leak diagnosis through water-ponding/flood testing to warranty handover.',
+    ],
+    informationArchitecture: [
+      'Visual Identity → High-contrast editorial serif + clean sans typography on warm off-white surfaces with rounded-corner site photography grids',
+      'Core Offer & Materials → 6 waterproofing systems mapped to site condition and budget across Residential, Commercial, Industrial, Institutional, and Builders & Developers',
+      '6-Stage Delivery Process → Site inspection & leak diagnosis → Customised solution & transparent quote → Surface preparation & repair → Waterproofing application → Water-ponding or flood test → Handover with warranty',
+      'Proof ("Results at a Glance") → 10 documented field stages from crack sealing and injection grouting to finished, fully sealed terraces',
+    ],
+    achieved:
+      'Delivered a polished 10-page BNI 2026 Brand Identity & Presentation Deck that positions Velavan & Co as a transparent, warranty-backed waterproofing partner for residential, commercial, and industrial clients.',
+    roleDetails: [
+      'Crafted the editorial brand aesthetic pairing serif display headlines with clean, scannable body copy and warm neutral surfaces.',
+      'Structured the 10-page BNI deck covering Introduction, What We Offer, Why Us, Proof, and Get in Touch.',
+      'Distilled technical waterproofing methods, 6-stage QA process, and 5 target industries into clear, persuasive presentation slides.',
+      'Curated the "Results at a Glance" proof grid showcasing surface preparation, injection grouting, basement/footing protection, and sealed terrace outcomes.',
+    ],
+    skillsUsed: [
+      'Brand Identity Design',
+      'Presentation Design',
+      'Editorial Typography',
+      'Information Hierarchy',
+      'Corporate Storytelling',
+      'Visual Art Direction',
+    ],
+    eightBitTheme: {
+      badgeText: '🏛️ 8-BIT CORPORATE BRAND DECK',
+      color: '#1E293B',
+      accentBg: 'bg-slate-800 text-white',
+    },
+  },
+  {
+    id: 'sunspot',
+    index: '08',
     eyebrow: 'Brand Design & Accessibility Direction',
     title: 'Sunspot — Elder-First AI & Online Safety',
     subtitle: '"Awareness is armor" — Trilingual Brand Direction for Senior Digital Confidence',

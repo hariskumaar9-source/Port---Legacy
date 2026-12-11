@@ -164,8 +164,19 @@ const projects: Project[] = [
     meta: 'Brand Guidelines · 23-Page Deck',
   },
   {
-    id: 'sunspot',
+    id: 'velavan-co',
     index: '07',
+    eyebrow: 'Brand Identity & Presentation Design',
+    title: 'Velavan & Co — Brand Identity & BNI Deck',
+    description:
+      'Editorial brand identity and 10-page BNI 2026 presentation ("Protecting Buildings. Preserving Value.") for Tamil Nadu waterproofing specialists, featuring a 6-stage delivery roadmap and proof-led visual grids.',
+    tags: ['Brand Identity', 'Presentation Design', 'Editorial Layout', 'Visual Storytelling'],
+    tone: 'ink',
+    meta: 'BNI Presentation · 10-Page Deck',
+  },
+  {
+    id: 'sunspot',
+    index: '08',
     eyebrow: 'Brand Design & Accessibility Direction',
     title: 'Sunspot — Elder-First AI & Online Safety',
     description:
@@ -1281,7 +1292,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="work"
-          title="01_Selected_Work.fldr — 8 items"
+          title="01_Selected_Work.fldr — 9 items"
           isOpen={windows.work}
           onClose={() => closeWindow('work')}
           zIndex={zIndices.work}
