@@ -73,6 +73,11 @@ function withSecurityHeaders(response: Response): Response {
   );
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  headers.set(
+    'X-Content-Classification',
+    'Non-Commercial Dark Comedy, Parody & Fair-Use (17 U.S.C. 107 / Indian Copyright Act 52)'
+  );
+  headers.set('Link', '</.well-known/parody-notice.json>; rel="copyright"');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -527,6 +532,28 @@ export default {
     // Restrict HTTP methods strictly
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) {
       return jsonResponse({ error: 'Method Not Allowed' }, 405);
+    }
+
+    // Machine-readable Backend & Site-Level Dark Comedy / Parody / Fair-Use Notice
+    if (
+      (url.pathname === '/.well-known/parody-notice.json' || url.pathname === '/api/disclaimer') &&
+      (request.method === 'GET' || request.method === 'HEAD')
+    ) {
+      return jsonResponse({
+        classification: 'Non-Commercial Dark Comedy, Transformative Parody & Fair-Use Portfolio',
+        legalBasis: ['17 U.S.C. § 107 (Fair Use / Parody)', 'Indian Copyright Act § 52 (Fair Dealing)'],
+        commercialUse: false,
+        piracyOrRehosting: false,
+        coveredElements: {
+          hardwareAndOs: 'Haris-Tosh 7.5 3D workstation & UI parody',
+          actionFiguresAndPets: 'Non-commercial 3D fan-art parody sculptures (Batman, Itachi, Optimus Prime, Virtual Felix)',
+          booksAndPosters: 'Miniature 3D studio mood-board tributes & transformative visual parodies',
+          musicAndVideo: 'Synthesized 8-bit WebAudio parody tribute & official YouTube Embed Player streams only',
+        },
+        goodFaithResolutionContact: 'hariskum_ar@zohomail.in',
+        notice:
+          'Please contact the owner in good faith at hariskum_ar@zohomail.in for attribution or prompt removal prior to any automated takedown or copyright strike.',
+      });
     }
 
     // Per-IPv4/IPv6 rate limiting on all /api/* routes

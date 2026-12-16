@@ -841,6 +841,15 @@ function Home() {
                   </div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => handleRoomAction({ type: 'enter-os', windowId: 'disclaimer' })}
+                title="Dark Comedy, Parody & Fair-Use Legal Notice"
+                className="pointer-events-auto hidden sm:flex items-center gap-1 rounded border-2 border-black bg-[#d8ee57] px-2 py-1 font-mono text-[10px] font-bold uppercase text-black shadow-[3px_3px_0px_#000000] hover:bg-white cursor-pointer"
+              >
+                <span>⚖ Parody &amp; Dark Comedy</span>
+              </button>
             </div>
 
             {/* Top-Right Reference-Style MENU + CRT View Toggle */}
