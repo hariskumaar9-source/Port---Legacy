@@ -1554,34 +1554,37 @@ export function MacintoshRoom3D({
 
     const makeCatLeg = (lx: number, lz: number) => {
       const lg = new THREE.Group();
-      lg.position.set(lx, 0.14, lz);
-      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.095, 6, 12), felixBlackMat);
-      limb.position.y = -0.055;
+      lg.position.set(lx, 0.17, lz);
+      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), felixBlackMat);
+      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.112, 6, 12), felixBlackMat);
+      limb.position.y = -0.068;
       limb.castShadow = true;
       // Crisp white tuxedo paws/socks
       const paw = new THREE.Mesh(new THREE.SphereGeometry(0.033, 10, 10), felixWhiteMat);
-      paw.scale.set(1, 0.68, 1.22);
-      paw.position.set(0, -0.118, 0.012);
-      lg.add(limb, paw);
+      paw.scale.set(1, 0.68, 1.24);
+      paw.position.set(0, -0.142, 0.012);
+      lg.add(joint, limb, paw);
       return lg;
     };
     const catLegs = [
-      makeCatLeg(-0.065, 0.14),
-      makeCatLeg(0.065, 0.14),
-      makeCatLeg(-0.065, -0.14),
-      makeCatLeg(0.065, -0.14),
+      makeCatLeg(-0.055, 0.13),
+      makeCatLeg(0.055, 0.13),
+      makeCatLeg(-0.055, -0.13),
+      makeCatLeg(0.055, -0.13),
     ];
     const tailCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.22, -0.18),
-      new THREE.Vector3(0, 0.31, -0.28),
-      new THREE.Vector3(0, 0.42, -0.30),
-      new THREE.Vector3(0, 0.49, -0.22),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.09, -0.095),
+      new THREE.Vector3(0, 0.20, -0.115),
+      new THREE.Vector3(0, 0.27, -0.045),
     ]);
     const catTailGroup = new THREE.Group();
+    catTailGroup.position.set(0, 0.22, -0.175);
+    const catTailBase = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), felixBlackMat);
     const catTail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 14, 0.026, 10, false), felixBlackMat);
     const catTailTip = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), felixWhiteMat);
-    catTailTip.position.set(0, 0.49, -0.22);
-    catTailGroup.add(catTail, catTailTip);
+    catTailTip.position.set(0, 0.27, -0.045);
+    catTailGroup.add(catTailBase, catTail, catTailTip);
 
     catGroup.add(catTorso, catNeck, catRuff, felixCollar, felixBell, catHead, catTailGroup, ...catLegs);
     roomGroup.add(catGroup);

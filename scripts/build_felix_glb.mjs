@@ -149,41 +149,45 @@ function buildFelixScene() {
   }
   root.add(catHead);
 
-  // 4 Named Leg Rigs with White Tuxedo Paws
+  // 4 Named Leg Rigs with Seamless Spherical Shoulder/Hip Joints & White Tuxedo Paws
   const legSpecs = [
-    ['CatLegFL', -0.065, 0.14],
-    ['CatLegFR', 0.065, 0.14],
-    ['CatLegBL', -0.065, -0.14],
-    ['CatLegBR', 0.065, -0.14],
+    ['CatLegFL', -0.055, 0.13],
+    ['CatLegFR', 0.055, 0.13],
+    ['CatLegBL', -0.055, -0.13],
+    ['CatLegBR', 0.055, -0.13],
   ];
   for (const [name, lx, lz] of legSpecs) {
     const legGroup = new THREE.Group();
     legGroup.name = name;
-    legGroup.position.set(lx, 0.14, lz);
+    legGroup.position.set(lx, 0.17, lz);
 
-    const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.095, 12, 24), blackFur);
-    limb.position.y = -0.055;
+    // Seamless shoulder/hip ball joint embedded inside torso
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 20), blackFur);
+    const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.112, 12, 24), blackFur);
+    limb.position.y = -0.068;
     const paw = new THREE.Mesh(new THREE.SphereGeometry(0.033, 20, 20), whiteFur);
-    paw.scale.set(1, 0.68, 1.22);
-    paw.position.set(0, -0.118, 0.012);
+    paw.scale.set(1, 0.68, 1.24);
+    paw.position.set(0, -0.142, 0.012);
 
-    legGroup.add(limb, paw);
+    legGroup.add(joint, limb, paw);
     root.add(legGroup);
   }
 
-  // Smooth S-Curved Tail with White Tip
+  // Smooth S-Curved Tail Pivoting Directly at Base of Spine
   const tailGroup = new THREE.Group();
   tailGroup.name = 'CatTail';
+  tailGroup.position.set(0, 0.22, -0.175);
+  const tailBase = new THREE.Mesh(new THREE.SphereGeometry(0.032, 18, 18), blackFur);
   const tailCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.22, -0.18),
-    new THREE.Vector3(0, 0.31, -0.28),
-    new THREE.Vector3(0, 0.42, -0.30),
-    new THREE.Vector3(0, 0.49, -0.22),
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0.09, -0.095),
+    new THREE.Vector3(0, 0.20, -0.115),
+    new THREE.Vector3(0, 0.27, -0.045),
   ]);
   const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 28, 0.026, 18, false), blackFur);
   const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.028, 18, 18), whiteFur);
-  tailTip.position.set(0, 0.49, -0.22);
-  tailGroup.add(tailMesh, tailTip);
+  tailTip.position.set(0, 0.27, -0.045);
+  tailGroup.add(tailBase, tailMesh, tailTip);
   root.add(tailGroup);
 
   return root;
