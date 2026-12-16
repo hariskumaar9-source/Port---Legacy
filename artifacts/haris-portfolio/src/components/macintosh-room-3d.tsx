@@ -2198,6 +2198,143 @@ export function MacintoshRoom3D({
       registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
     });
 
+    // Top Shelf Vinyl Collection: Graduation (Kanye West), Octane (Don Toliver), Iceman (Drake)
+    const createVinylTexture = (album: 'graduation' | 'octane' | 'iceman') => {
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 512;
+      const cx = cv.getContext('2d')!;
+
+      if (album === 'graduation') {
+        const g = cx.createLinearGradient(0, 0, 512, 512);
+        g.addColorStop(0, '#581c87');
+        g.addColorStop(0.5, '#db2777');
+        g.addColorStop(1, '#f97316');
+        cx.fillStyle = g;
+        cx.fillRect(0, 0, 512, 512);
+        // Murakami-style glowing orbital rings & stars
+        cx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+        cx.lineWidth = 10;
+        cx.beginPath();
+        cx.ellipse(256, 270, 175, 72, -0.25, 0, Math.PI * 2);
+        cx.stroke();
+        // Stylized bear silhouette launching
+        cx.fillStyle = '#fde047';
+        cx.beginPath();
+        cx.arc(256, 235, 54, 0, Math.PI * 2);
+        cx.arc(216, 192, 18, 0, Math.PI * 2);
+        cx.arc(296, 192, 18, 0, Math.PI * 2);
+        cx.fill();
+        cx.fillStyle = '#18181b';
+        cx.fillRect(236, 224, 12, 12);
+        cx.fillRect(264, 224, 12, 12);
+        cx.fillStyle = '#ffffff';
+        cx.font = 'bold 42px sans-serif';
+        cx.textAlign = 'center';
+        cx.fillText('GRADUATION', 256, 74);
+        cx.font = 'bold 22px monospace';
+        cx.fillStyle = '#fef08a';
+        cx.fillText('KANYE WEST', 256, 466);
+      } else if (album === 'octane') {
+        const g = cx.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0, '#09090b');
+        g.addColorStop(0.65, '#431407');
+        g.addColorStop(1, '#ea580c');
+        cx.fillStyle = g;
+        cx.fillRect(0, 0, 512, 512);
+        // Chrome tachometer / nitro ring
+        cx.strokeStyle = '#fb923c';
+        cx.lineWidth = 16;
+        cx.beginPath();
+        cx.arc(256, 265, 130, Math.PI * 0.75, Math.PI * 2.25);
+        cx.stroke();
+        cx.strokeStyle = '#facc15';
+        cx.lineWidth = 8;
+        cx.beginPath();
+        cx.moveTo(256, 265);
+        cx.lineTo(345, 185);
+        cx.stroke();
+        cx.fillStyle = '#ffffff';
+        cx.font = 'bold 54px sans-serif';
+        cx.textAlign = 'center';
+        cx.fillText('OCTANE', 256, 86);
+        cx.font = 'bold 22px monospace';
+        cx.fillStyle = '#fdba74';
+        cx.fillText('DON TOLIVER', 256, 466);
+      } else {
+        const g = cx.createLinearGradient(0, 0, 512, 512);
+        g.addColorStop(0, '#020617');
+        g.addColorStop(0.55, '#0c4a6e');
+        g.addColorStop(1, '#67e8f9');
+        cx.fillStyle = g;
+        cx.fillRect(0, 0, 512, 512);
+        // Faceted ice crystal shards
+        cx.fillStyle = 'rgba(165, 243, 252, 0.35)';
+        cx.beginPath();
+        cx.moveTo(256, 115);
+        cx.lineTo(350, 260);
+        cx.lineTo(256, 395);
+        cx.lineTo(162, 260);
+        cx.closePath();
+        cx.fill();
+        cx.strokeStyle = '#cffafe';
+        cx.lineWidth = 6;
+        cx.stroke();
+        cx.fillStyle = '#ecfeff';
+        cx.font = 'bold 54px sans-serif';
+        cx.textAlign = 'center';
+        cx.fillText('ICEMAN', 256, 84);
+        cx.font = 'bold 22px monospace';
+        cx.fillStyle = '#a5f3fc';
+        cx.fillText('DRAKE', 256, 466);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      posterTextures.push(tex);
+      return tex;
+    };
+
+    const vinylSpecs: { id: 'graduation' | 'octane' | 'iceman'; label: string; color: string; x: number }[] = [
+      { id: 'graduation', label: 'Graduation — Kanye West (Vinyl LP)', color: '#db2777', x: -0.35 },
+      { id: 'octane', label: 'Octane — Don Toliver (Vinyl LP)', color: '#ea580c', x: 0.0 },
+      { id: 'iceman', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.35 },
+    ];
+    const vinylDiscMat = new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.22, metalness: 0.35 });
+    vinylSpecs.forEach((vn, idx) => {
+      const vnGrp = new THREE.Group();
+      const vTex = createVinylTexture(vn.id);
+      const sleeve = new THREE.Mesh(
+        new THREE.BoxGeometry(0.275, 0.275, 0.012),
+        [
+          new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.6 }),
+          new THREE.MeshStandardMaterial({ color: vn.color, roughness: 0.5 }),
+          new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.6 }),
+          new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.6 }),
+          new THREE.MeshStandardMaterial({ map: vTex, roughness: 0.38 }),
+          new THREE.MeshStandardMaterial({ color: '#111216', roughness: 0.6 }),
+        ]
+      );
+      sleeve.castShadow = true;
+
+      // Grooved black 12" vinyl disc peeking out of the right side of the sleeve
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.128, 0.004, 28), vinylDiscMat);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(0.055, 0, -0.001);
+      const discLabel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.044, 0.044, 0.005, 20),
+        new THREE.MeshStandardMaterial({ color: vn.color, roughness: 0.4 })
+      );
+      discLabel.rotation.x = Math.PI / 2;
+      discLabel.position.set(0.055, 0, -0.001);
+
+      vnGrp.add(sleeve, disc, discLabel);
+      vnGrp.position.set(vn.x, 1.705, 0.14);
+      vnGrp.rotation.x = -0.10;
+      vnGrp.rotation.y = idx === 0 ? 0.14 : idx === 2 ? -0.14 : 0.04;
+      shelfGroup.add(vnGrp);
+      registerInteractive(sleeve, 'focus-rack', vn.label);
+    });
+
     // High-Detail Sculpted 3D Action Figures on the Lower Rack (Batman, Itachi Uchiha, Optimus Prime)
     const addActionFigure = (type: 'batman' | 'itachi' | 'optimus', x: number, label: string) => {
       const fig = new THREE.Group();
