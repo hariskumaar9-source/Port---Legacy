@@ -492,6 +492,104 @@ function buildMemoryCard() {
   saveGlb('memory_card.glb', root);
 }
 
+// 8. Modern Upholstered Studio Bed with Real Pinched/Puffed Pillows & Folded Duvet
+function makePillowGeometry(w, h, d) {
+  const geo = new THREE.BoxGeometry(w, h, d, 24, 12, 18);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const nx = x / (w * 0.5); // -1..1
+    const ny = y / (h * 0.5); // -1..1
+    const nz = z / (d * 0.5); // -1..1
+
+    // Pinch perimeter seam smoothly & puff center + corners like a real stuffed pillow
+    const edgeFalloff = Math.max(0, 1 - nx * nx) * Math.max(0, 1 - nz * nz);
+    const cornerFlare = 1 + 0.08 * (nx * nx) * (nz * nz);
+    const yScale = 0.22 + 0.95 * Math.pow(edgeFalloff, 0.55);
+
+    pos.setXYZ(
+      i,
+      x * cornerFlare,
+      y * yScale,
+      z * cornerFlare
+    );
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildStudioBed() {
+  const root = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.58 });
+  const headboardMat = new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.85 });
+  const sheetMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.78 });
+  const duvetMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82 });
+  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.74 });
+  const accentPillowMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.72 });
+
+  // 4 tapered wooden legs
+  for (const [lx, lz] of [
+    [-0.60, -0.88],
+    [0.60, -0.88],
+    [-0.60, 0.88],
+    [0.60, 0.88],
+  ]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.02, 0.16, 14), woodMat);
+    leg.position.set(lx, 0.08, lz);
+    root.add(leg);
+  }
+
+  // Platform wood frame
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 1.94), woodMat);
+  frame.position.y = 0.22;
+  root.add(frame);
+
+  // Upholstered tall headboard with vertical channel tufting
+  const hbFrame = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.86, 0.09), woodMat);
+  hbFrame.position.set(0, 0.58, -0.94);
+  root.add(hbFrame);
+  for (let t = -3; t <= 3; t++) {
+    const tuft = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.62, 8, 14), headboardMat);
+    tuft.position.set(t * 0.175, 0.61, -0.88);
+    root.add(tuft);
+  }
+
+  // Thick cream mattress
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.20, 1.82), sheetMat);
+  mattress.position.set(0, 0.36, 0.02);
+  root.add(mattress);
+
+  // Folded comforter / duvet covering lower 72% of bed + turned-down top fold
+  const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.31, 0.14, 1.30), duvetMat);
+  duvet.position.set(0, 0.41, 0.29);
+  const topFold = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.31, 16), sheetMat);
+  topFold.rotation.z = Math.PI / 2;
+  topFold.position.set(0, 0.46, -0.34);
+  root.add(duvet, topFold);
+
+  // Two real pinched/puffed sleeping pillows angled against headboard
+  const pillowGeo = makePillowGeometry(0.52, 0.16, 0.34);
+  for (const px of [-0.31, 0.31]) {
+    const p = new THREE.Mesh(pillowGeo, pillowMat);
+    p.position.set(px, 0.51, -0.66);
+    p.rotation.x = 0.28;
+    p.rotation.y = px < 0 ? 0.06 : -0.06;
+    root.add(p);
+  }
+
+  // Accent throw pillow in front
+  const throwGeo = makePillowGeometry(0.36, 0.13, 0.26);
+  const throwPillow = new THREE.Mesh(throwGeo, accentPillowMat);
+  throwPillow.position.set(0, 0.52, -0.49);
+  throwPillow.rotation.x = 0.45;
+  throwPillow.rotation.z = -0.04;
+  root.add(throwPillow);
+
+  saveGlb('studio_bed.glb', root);
+}
+
 buildSakuraTree();
 buildWalkman();
 buildVcrTape();
@@ -499,3 +597,4 @@ buildCassetteTape();
 buildCdPlayer();
 buildGameBoy();
 buildMemoryCard();
+buildStudioBed();

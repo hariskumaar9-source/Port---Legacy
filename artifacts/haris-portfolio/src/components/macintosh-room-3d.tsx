@@ -1655,6 +1655,7 @@ export function MacintoshRoom3D({
     let riggedCatEarR: THREE.Object3D = catEarR;
     let felixHappyTimer = 0;
     let felixActionBubbleTimer = 0;
+    let isBattingYarn = false;
     const felixMoods = [
       '🐱 Felix: *Purrrr...*',
       '🐱 Felix: *Meow!*',
@@ -2524,6 +2525,50 @@ export function MacintoshRoom3D({
       }
     });
 
+    // Rear Macintosh 128K/Plus Connectivity (Top Louvers, Spec Plate, Power Cord & Bottom I/O Ports)
+    const portMetalMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', metalness: 0.75, roughness: 0.3 });
+    const macRearCableMat = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.62 });
+    const rearLabelMat = new THREE.MeshStandardMaterial({ color: '#e5e5e0', roughness: 0.6 });
+
+    // Rear top shoulder vent louvers (left & right of carrying handle)
+    for (const side of [-1, 1]) {
+      for (let lv = 0; lv < 5; lv++) {
+        const louver = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.014, 0.022), beigeDarkMat);
+        louver.position.set(side * 0.28, 0.775 - lv * 0.022, -0.262);
+        macBodyGroup.add(louver);
+      }
+    }
+
+    // Rear spec plate + right-side programmer/battery compartment
+    const rearSpecPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.006), rearLabelMat);
+    rearSpecPlate.position.set(0.06, 0.44, -0.264);
+    const batteryDoor = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.26, 0.012), beigeDarkMat);
+    batteryDoor.position.set(0.35, 0.60, -0.262);
+    macBodyGroup.add(rearSpecPlate, batteryDoor);
+
+    // Rear AC power switch + IEC socket + power cord dropping behind desk
+    const pwrSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.065, 0.018), darkPlasticMat);
+    pwrSwitch.position.set(0.35, 0.38, -0.264);
+    const iecSocket = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.072, 0.024), darkPlasticMat);
+    iecSocket.position.set(0.35, 0.24, -0.266);
+    const pwrCordCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.35, 0.24, -0.28),
+      new THREE.Vector3(0.35, 0.12, -0.34),
+      new THREE.Vector3(0.35, 0.02, -0.39),
+      new THREE.Vector3(0.35, -0.18, -0.44),
+    ]);
+    const pwrCord = new THREE.Mesh(new THREE.TubeGeometry(pwrCordCurve, 16, 0.012, 10, false), macRearCableMat);
+    macBodyGroup.add(pwrSwitch, iecSocket, pwrCord);
+
+    // 4 Bottom Rear D-Sub I/O Ports (Mouse, Ext Floppy, Printer, Modem) with silver standoffs
+    [-0.25, -0.09, 0.07, 0.23].forEach((px) => {
+      const portHousing = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.038, 0.014), darkPlasticMat);
+      portHousing.position.set(px, 0.095, -0.264);
+      const portRim = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.028, 0.018), portMetalMat);
+      portRim.position.set(px, 0.095, -0.265);
+      macBodyGroup.add(portHousing, portRim);
+    });
+
     const bezelOuter = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.52, 0.03), beigeBevelMat);
     bezelOuter.position.set(0, 0.535, 0.252);
     macBodyGroup.add(bezelOuter);
@@ -2686,6 +2731,20 @@ export function MacintoshRoom3D({
     mouseButton.position.set(0, 0.038, -0.034);
     mouseGroup.add(mouseButton);
     registerInteractive(mouseBody, 'mouse-click', 'Macintosh Mouse (Click!)');
+
+    // Curved Mouse Cable connecting rear-left Mouse D-Sub port to the Macintosh Mouse
+    const mouseCableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.23, 0.095, -0.34),
+      new THREE.Vector3(0.32, 0.024, -0.38),
+      new THREE.Vector3(0.54, 0.014, -0.18),
+      new THREE.Vector3(0.56, 0.014, 0.08),
+      new THREE.Vector3(0.46, 0.022, 0.214),
+    ]);
+    const mouseCable = new THREE.Mesh(
+      new THREE.TubeGeometry(mouseCableCurve, 28, 0.0075, 8, false),
+      macRearCableMat
+    );
+    macStation.add(mouseCable);
 
     // TV Remote Control Next to the Mac (Left of Macintosh on the Desk!)
     const remoteGroup = new THREE.Group();
@@ -3168,34 +3227,38 @@ export function MacintoshRoom3D({
         riggedCatEarR.rotation.z = -0.26 - Math.sin(elapsed * 16) * 0.12;
       } else if (catCycle < 600) {
         if (playPhase >= 16 && playPhase < 24) {
-          // Trots over to the Ball of Yarn & bats it playfully
+          // Trots over to the Ball of Yarn & bats it playfully (with hysteresis + smooth lerp so legs never flicker)
           const distToYarn = Math.hypot(yarnGroup.position.x - catGroup.position.x, yarnGroup.position.z - catGroup.position.z);
+          if (distToYarn < 0.30) isBattingYarn = true;
+          else if (distToYarn > 0.44) isBattingYarn = false;
+
           const dxY = yarnGroup.position.x - catGroup.position.x;
           const dzY = yarnGroup.position.z - catGroup.position.z;
           catGroup.rotation.y = Math.atan2(dxY, dzY);
-          if (distToYarn > 0.34) {
+          if (!isBattingYarn) {
             catGroup.position.lerp(
-              new THREE.Vector3(yarnGroup.position.x, Math.abs(Math.sin(elapsed * 9)) * 0.015, yarnGroup.position.z),
+              new THREE.Vector3(yarnGroup.position.x, Math.abs(Math.sin(elapsed * 8.5)) * 0.012, yarnGroup.position.z),
               dt * 2.5
             );
-            const stride = Math.sin(elapsed * 9) * 0.42;
-            riggedCatLegs[0].rotation.x = stride;
-            riggedCatLegs[3].rotation.x = stride;
-            riggedCatLegs[1].rotation.x = -stride;
-            riggedCatLegs[2].rotation.x = -stride;
+            const stride = Math.sin(elapsed * 8.5) * 0.38;
+            riggedCatLegs[0].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[0].rotation.x, stride, dt * 10);
+            riggedCatLegs[3].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[3].rotation.x, stride, dt * 10);
+            riggedCatLegs[1].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[1].rotation.x, -stride, dt * 10);
+            riggedCatLegs[2].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[2].rotation.x, -stride, dt * 10);
           } else {
-            // Bat the yarn with right front paw!
-            const bat = Math.sin(elapsed * 10);
-            riggedCatLegs[1].rotation.x = -0.65 + bat * 0.45;
-            riggedCatLegs[0].rotation.x = 0;
-            riggedCatLegs[2].rotation.x = 0;
-            riggedCatLegs[3].rotation.x = 0;
-            if (bat > 0.92 && yarnVel.length() < 0.25) {
-              yarnVel.set((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4);
+            // Settle body cleanly on floor and bat smoothly with right front paw
+            catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 8);
+            const bat = Math.sin(elapsed * 7.5);
+            riggedCatLegs[1].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[1].rotation.x, -0.55 + bat * 0.35, dt * 10);
+            riggedCatLegs[0].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[0].rotation.x, 0, dt * 8);
+            riggedCatLegs[2].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[2].rotation.x, 0, dt * 8);
+            riggedCatLegs[3].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[3].rotation.x, 0, dt * 8);
+            if (bat > 0.94 && yarnVel.length() < 0.2) {
+              yarnVel.set((Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 1.1);
             }
           }
-          riggedCatHead.rotation.x = 0.18;
-          riggedCatTail.rotation.z = Math.sin(elapsed * 7) * 0.38;
+          riggedCatHead.rotation.x = THREE.MathUtils.lerp(riggedCatHead.rotation.x, 0.18, dt * 6);
+          riggedCatTail.rotation.z = Math.sin(elapsed * 6) * 0.34;
         } else if (playPhase >= 24 && playPhase < 31) {
           // Sit, look around & groom/stretch (classic MyFelix idle personality)
           catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 6);
