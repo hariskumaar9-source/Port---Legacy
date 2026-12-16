@@ -27,6 +27,7 @@ import {
   retroAudio,
 } from '@/components/retro-os';
 import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
+import { trackPortfolioActivity } from '@/lib/activity-tracker';
 import {
   AlertCircle,
   ArrowDown,
@@ -541,10 +542,35 @@ function Home() {
       setIsModalOpen(true);
       return;
     }
+    const windowLabels: Record<string, string> = {
+      work: '01_Selected_Work.fldr',
+      experience: '02_Experience.log',
+      skills: '03_Skills.sys',
+      about: '04_About_Me.txt',
+      contact: '05_Mail_Haris.msg',
+      games: '06_Arcade.app',
+    };
+    trackPortfolioActivity('Opened Window', windowLabels[id] || id);
     retroAudio.windowOpen();
     setWindows((prev) => ({ ...prev, [id]: true }));
     bringToFront(id);
   };
+
+  useEffect(() => {
+    trackPortfolioActivity('Switched View', viewMode === 'os' ? 'Macintosh OS' : '3D Room');
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (selectedStudy) {
+      trackPortfolioActivity('Case Study', selectedStudy.title);
+    }
+  }, [selectedStudy]);
+
+  useEffect(() => {
+    if (isModalOpen) {
+      trackPortfolioActivity('Opened AI Agent', 'Haris Studio AI Agent');
+    }
+  }, [isModalOpen]);
 
   const closeWindow = (id: string) => {
     setWindows((prev) => ({ ...prev, [id]: false }));

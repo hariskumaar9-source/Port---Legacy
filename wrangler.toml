@@ -14,4 +14,4 @@ binding = "PORTFOLIO_ANALYTICS"
 id = "34d8a9e326c947bf84d2d3924f818df4"
 
 [triggers]
-crons = ["0 9 */3 * *"]
+crons = ["30 3 * * *"]

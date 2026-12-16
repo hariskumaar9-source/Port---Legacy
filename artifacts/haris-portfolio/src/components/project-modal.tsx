@@ -14,6 +14,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { retroAudio } from './retro-os';
+import { getSessionActivities, trackPortfolioActivity, type SessionActivity } from '@/lib/activity-tracker';
 
 type ProjectModalProps = {
   isOpen: boolean;
@@ -44,6 +45,7 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
 
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [feedback, setFeedback] = useState('');
+  const [sessionContext, setSessionContext] = useState<SessionActivity[]>([]);
 
   // Close on Escape key
   useEffect(() => {
@@ -62,6 +64,7 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
     if (isOpen) {
       retroAudio.windowOpen();
       document.body.style.overflow = 'hidden';
+      setSessionContext(getSessionActivities());
     } else {
       document.body.style.overflow = '';
     }
@@ -86,6 +89,23 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
     retroAudio.click();
 
     try {
+      const viewedSummary = sessionContext
+        .map((a) => `${a.action}: ${a.target}`)
+        .filter((v, idx, arr) => arr.indexOf(v) === idx)
+        .slice(-8)
+        .join(' | ');
+
+      const enrichedMessage = [
+        `Project Type: ${projectType}`,
+        `Timeline: ${timeline}`,
+        viewedSummary ? `Viewed in Portfolio: ${viewedSummary}` : null,
+        '',
+        'Client Message:',
+        message,
+      ]
+        .filter((line) => line !== null)
+        .join('\n');
+
       const templateParams = {
         name,
         from_name: name,
@@ -97,8 +117,8 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
         project_type: projectType,
         timeline,
         subject: `Project Inquiry: [${projectType}] from ${name}`,
-        message: `Project Type: ${projectType}\nTimeline: ${timeline}\n\nClient Message:\n${message}`,
-        content: `Project Type: ${projectType}\nTimeline: ${timeline}\n\nClient Message:\n${message}`,
+        message: enrichedMessage,
+        content: enrichedMessage,
       };
 
       await emailjs.send(
@@ -120,6 +140,7 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
           keepalive: true,
         }).catch(() => {});
       }
+      trackPortfolioActivity('AI Agent Inquiry Sent', projectType);
 
       setStatus('success');
       setFeedback('Your project inquiry has been delivered directly to Haris Kumaar’s Gmail inbox. You will receive a response shortly.');
