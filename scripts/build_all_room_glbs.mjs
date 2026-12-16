@@ -351,57 +351,87 @@ function buildWalkman() {
   saveGlb('walkman.glb', root);
 }
 
-// 3. Classic VHS / VCR Tape
+// 3. Classic VHS / VCR Tape (Ribbed grip sides, hinged dust flap, twin geared reel windows, spine & face labels)
 function buildVcrTape() {
   const root = new THREE.Group();
-  const shellMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 });
-  const flapMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.38 });
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0x16171c, roughness: 0.44 });
+  const flapMat = new THREE.MeshStandardMaterial({ color: 0x24262e, roughness: 0.36 });
   const labelMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.65 });
   const accentMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 });
-  const spoolMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-  const windowMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.15 });
+  const blueStripeMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 });
+  const spoolMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  const tapeRingMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.5 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.12, metalness: 0.15 });
 
   const shell = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.036), shellMat);
-  const dustFlap = new THREE.Mesh(new THREE.BoxGeometry(0.218, 0.022, 0.038), flapMat);
+  const dustFlap = new THREE.Mesh(new THREE.BoxGeometry(0.218, 0.024, 0.039), flapMat);
   dustFlap.position.y = 0.056;
   root.add(shell, dustFlap);
 
-  // Twin reel windows
-  for (const sx of [-0.058, 0.058]) {
-    const win = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.006, 20), windowMat);
-    win.rotation.x = Math.PI / 2;
-    win.position.set(sx, -0.006, 0.017);
-    const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.007, 14), spoolMat);
-    spool.rotation.x = Math.PI / 2;
-    spool.position.set(sx, -0.006, 0.018);
-    root.add(win, spool);
+  // Side grip ribs
+  for (const sx of [-0.111, 0.111]) {
+    for (let r = -2; r <= 2; r++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.008, 0.032), flapMat);
+      rib.position.set(sx, r * 0.016 - 0.01, 0);
+      root.add(rib);
+    }
   }
 
-  // Printed face & spine label
-  const faceLabel = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.078, 0.004), labelMat);
+  // Twin reel windows with dark magnetic tape rings & 6-spoke white gear hubs
+  for (const sx of [-0.058, 0.058]) {
+    const win = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 24), windowMat);
+    win.rotation.x = Math.PI / 2;
+    win.position.set(sx, -0.006, 0.017);
+    const tapeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.0065, 22), tapeRingMat);
+    tapeRing.rotation.x = Math.PI / 2;
+    tapeRing.position.set(sx, -0.006, 0.0174);
+    const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.007, 16), spoolMat);
+    spool.rotation.x = Math.PI / 2;
+    spool.position.set(sx, -0.006, 0.018);
+    root.add(win, tapeRing, spool);
+  }
+
+  // Printed face & spine label with retro color bars
+  const faceLabel = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.078, 0.004), labelMat);
   faceLabel.position.set(0, -0.008, 0.018);
-  const labelStripe = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.014, 0.005), accentMat);
-  labelStripe.position.set(0, 0.022, 0.0185);
-  const spineLabel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.004, 0.022), labelMat);
+  const labelStripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.012, 0.005), accentMat);
+  labelStripe1.position.set(0, 0.023, 0.0185);
+  const labelStripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.007, 0.005), blueStripeMat);
+  labelStripe2.position.set(0, 0.012, 0.0185);
+  const spineLabel = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.004, 0.024), labelMat);
   spineLabel.position.set(0, -0.066, 0);
-  root.add(faceLabel, labelStripe, spineLabel);
+  root.add(faceLabel, labelStripe1, labelStripe2, spineLabel);
 
   saveGlb('vcr_tape.glb', root);
 }
 
-// 4. Retro Audio Cassette Tape
+// 4. Retro Audio Cassette Tape (Corner screws, trapezoid head bridge, toothed hubs, retro stripes)
 function buildCassetteTape() {
   const root = new THREE.Group();
-  const shellMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.42 });
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0x1b1e26, roughness: 0.42 });
   const labelCream = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.65 });
   const labelOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
   const windowMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.15 });
   const hubMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+  const screwMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, metalness: 0.8, roughness: 0.25 });
 
   const shell = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.098, 0.022), shellMat);
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.022, 0.026), shellMat);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.022, 0.026), shellMat);
   bridge.position.y = -0.04;
   root.add(shell, bridge);
+
+  // 4 corner screws
+  for (const [sx, sy] of [
+    [-0.07, 0.042],
+    [0.07, 0.042],
+    [-0.07, -0.042],
+    [0.07, -0.042],
+  ]) {
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.023, 8), screwMat);
+    screw.rotation.x = Math.PI / 2;
+    screw.position.set(sx, sy, 0);
+    root.add(screw);
+  }
 
   const label = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.056, 0.004), labelCream);
   label.position.set(0, 0.01, 0.011);
@@ -412,7 +442,7 @@ function buildCassetteTape() {
   root.add(label, stripe, win);
 
   for (const hx of [-0.024, 0.024]) {
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.007, 14), hubMat);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.007, 16), hubMat);
     hub.rotation.x = Math.PI / 2;
     hub.position.set(hx, 0.008, 0.013);
     root.add(hub);
@@ -421,26 +451,44 @@ function buildCassetteTape() {
   saveGlb('cassette_tape.glb', root);
 }
 
-// 5. Portable CD Player (Sony Discman)
+// 5. Portable CD Player (Sony Discman) + Standalone Iridescent CD Disc Beside It
 function buildCdPlayer() {
   const root = new THREE.Group();
   const silverMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.78, roughness: 0.25 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.42 });
   const cdMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.92, roughness: 0.12 });
+  const cdRainbowMat = new THREE.MeshStandardMaterial({ color: 0xf0abfc, metalness: 0.9, roughness: 0.15 });
   const lcdMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.25 });
+  const btnMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.35 });
 
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.102, 0.032, 32), darkMat);
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.09, 0.012, 32), silverMat);
   lid.position.y = 0.018;
-  const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.004, 28), cdMat);
+  const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 28), cdMat);
   cdDisc.position.y = 0.024;
   const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.007, 16), darkMat);
   spindle.position.y = 0.025;
-  const frontLip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.042), silverMat);
+  const frontLip = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.024, 0.042), silverMat);
   frontLip.position.set(0, -0.002, 0.088);
   const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.006, 0.016), lcdMat);
-  lcd.position.set(-0.02, 0.011, 0.095);
+  lcd.position.set(-0.022, 0.011, 0.095);
+  for (let b = 0; b < 3; b++) {
+    const btn = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.006, 0.01), btnMat);
+    btn.position.set(0.015 + b * 0.016, 0.011, 0.095);
+    root.add(btn);
+  }
   root.add(base, lid, cdDisc, spindle, frontLip, lcd);
+
+  // Standalone glossy CD disc resting beside the player
+  const looseCd = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.003, 32), cdMat);
+  looseCd.position.set(0.135, -0.012, 0.03);
+  const looseCdRing = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 6, 28), cdRainbowMat);
+  looseCdRing.rotation.x = Math.PI / 2;
+  looseCdRing.scale.z = 0.15;
+  looseCdRing.position.set(0.135, -0.01, 0.03);
+  const looseHole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 16), darkMat);
+  looseHole.position.set(0.135, -0.0115, 0.03);
+  root.add(looseCd, looseCdRing, looseHole);
 
   saveGlb('cd_player.glb', root);
 }
@@ -675,6 +723,70 @@ function buildCushionSofa() {
   saveGlb('cushion_sofa.glb', root);
 }
 
+// 10. Audiophile In-Ear Monitor (IEM) Earphones with Braided Cable & Gold 3.5mm Jack
+function buildIemEarphones() {
+  const root = new THREE.Group();
+  const resinShellMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.18, metalness: 0.25 });
+  const goldFaceMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 });
+  const tipMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.65 });
+  const copperCableMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.6, roughness: 0.35 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.22 });
+
+  // Left & Right ergonomic IEM shells + gold faceplates + acoustic nozzles + silicone ear tips
+  for (const side of [-1, 1]) {
+    const earGrp = new THREE.Group();
+    earGrp.position.set(side * 0.042, 0.012, -0.02);
+    earGrp.rotation.set(0.2, side * 0.35, side * 0.2);
+
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.018, 18, 18), resinShellMat);
+    shell.scale.set(1.15, 0.95, 0.85);
+    const faceplate = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.005, 16), goldFaceMat);
+    faceplate.rotation.x = Math.PI / 2;
+    faceplate.position.z = 0.013;
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.014, 12), metalMat);
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.position.set(-side * 0.004, -0.004, -0.016);
+    const eartip = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 14, 14), tipMat);
+    eartip.scale.set(1, 1, 1.2);
+    eartip.position.set(-side * 0.005, -0.005, -0.024);
+
+    // Over-ear memory hook
+    const hookCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.015, 0),
+      new THREE.Vector3(side * 0.012, 0.032, 0.012),
+      new THREE.Vector3(side * 0.018, 0.015, 0.035),
+      new THREE.Vector3(side * 0.006, -0.008, 0.055),
+    ]);
+    const hook = new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 14, 0.0028, 8, false), copperCableMat);
+    earGrp.add(shell, faceplate, nozzle, eartip, hook);
+    root.add(earGrp);
+  }
+
+  // Y-Splitter + coiled braided cable + gold 3.5mm TRS plug
+  const splitter = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.018, 12), metalMat);
+  splitter.rotation.x = Math.PI / 2;
+  splitter.position.set(0, 0.005, 0.038);
+  root.add(splitter);
+
+  const mainCableCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.005, 0.046),
+    new THREE.Vector3(0.025, 0.004, 0.072),
+    new THREE.Vector3(-0.02, 0.004, 0.095),
+    new THREE.Vector3(0.018, 0.006, 0.115),
+  ]);
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(mainCableCurve, 20, 0.0028, 8, false), copperCableMat));
+
+  const plugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.02, 12), metalMat);
+  plugBody.rotation.z = Math.PI / 2;
+  plugBody.position.set(0.026, 0.006, 0.115);
+  const plugPin = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.014, 10), goldFaceMat);
+  plugPin.rotation.z = Math.PI / 2;
+  plugPin.position.set(0.042, 0.006, 0.115);
+  root.add(plugBody, plugPin);
+
+  saveGlb('iem_earphones.glb', root);
+}
+
 buildSakuraTree();
 buildWalkman();
 buildVcrTape();
@@ -684,3 +796,4 @@ buildGameBoy();
 buildMemoryCard();
 buildStudioBed();
 buildCushionSofa();
+buildIemEarphones();

@@ -2405,7 +2405,16 @@ export function MacintoshRoom3D({
     const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.035, 24), new THREE.MeshStandardMaterial({ color: '#7dd3fc', metalness: 0.85, roughness: 0.15 }));
     cdGrp.add(cdBody, cdDisc);
     cdGrp.rotation.x = 0.22;
-    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player', 'cd_player.glb');
+    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player & Disc', 'cd_player.glb');
+
+    const iemGrp = new THREE.Group();
+    iemGrp.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.022, 12, 12),
+        new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 })
+      )
+    );
+    registerTechJump(iemGrp, -0.18, 0.02, 'In-Ear Monitor (IEM) Earphones', 'iem_earphones.glb');
 
     const gbGrp = new THREE.Group();
     gbGrp.add(
