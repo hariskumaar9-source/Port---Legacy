@@ -324,11 +324,28 @@ function buildWalkman() {
   hotline.position.set(0.074, 0.055, 0.004);
   root.add(hotline);
 
-  // Top A/B headphone jacks + volume slider
+  // Top A/B headphone jacks + plugged-in retro orange-foam headphones
   for (const jx of [-0.022, 0.012]) {
     const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 12), silverMetal);
     jack.position.set(jx, 0.095, 0);
     root.add(jack);
+  }
+  const cordCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.022, 0.10, 0),
+    new THREE.Vector3(-0.04, 0.14, 0.02),
+    new THREE.Vector3(-0.11, 0.06, 0.04),
+    new THREE.Vector3(-0.14, -0.06, 0.02),
+  ]);
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(cordCurve, 16, 0.003, 6, false), tapeMat));
+  const headband = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.004, 8, 24, Math.PI), silverMetal);
+  headband.position.set(-0.14, -0.02, 0.02);
+  headband.rotation.y = Math.PI / 2;
+  root.add(headband);
+  for (const ez of [-0.045, 0.085]) {
+    const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.014, 16), orangeBtn);
+    foam.rotation.x = Math.PI / 2;
+    foam.position.set(-0.14, -0.055, ez);
+    root.add(foam);
   }
 
   saveGlb('walkman.glb', root);
@@ -590,6 +607,74 @@ function buildStudioBed() {
   saveGlb('studio_bed.glb', root);
 }
 
+// 9. Plush Modern Tufted Cushion Sofa with Pinched Cushions & Accent Pillows
+function buildCushionSofa() {
+  const root = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.55 });
+  const fabricMat = new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.84 });
+  const cushionMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+  const limePillowMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.72 });
+  const creamPillowMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.76 });
+
+  // 4 tapered wooden legs
+  for (const [lx, lz] of [
+    [-0.82, -0.34],
+    [0.82, -0.34],
+    [-0.82, 0.34],
+    [0.82, 0.34],
+  ]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.14, 12), woodMat);
+    leg.position.set(lx, 0.07, lz);
+    root.add(leg);
+  }
+
+  // Wood base apron + upholstered deck
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.80), woodMat);
+  apron.position.y = 0.17;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.12, 0.78), fabricMat);
+  deck.position.y = 0.25;
+  root.add(apron, deck);
+
+  // Rounded padded armrests (left & right)
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.82), fabricMat);
+    arm.position.set(side * 0.81, 0.40, 0);
+    const armTop = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.82, 16), fabricMat);
+    armTop.rotation.x = Math.PI / 2;
+    armTop.position.set(side * 0.81, 0.61, 0);
+    root.add(arm, armTop);
+  }
+
+  // Back frame
+  const backFrame = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 0.16), fabricMat);
+  backFrame.position.set(0, 0.52, -0.33);
+  root.add(backFrame);
+
+  // Two pinched/puffed seat cushions + two backrest cushions
+  const seatGeo = makePillowGeometry(0.70, 0.15, 0.66);
+  const backGeo = makePillowGeometry(0.68, 0.38, 0.18);
+  for (const cx of [-0.36, 0.36]) {
+    const seat = new THREE.Mesh(seatGeo, cushionMat);
+    seat.position.set(cx, 0.37, 0.05);
+    const back = new THREE.Mesh(backGeo, cushionMat);
+    back.position.set(cx, 0.58, -0.18);
+    back.rotation.x = -0.16;
+    root.add(seat, back);
+  }
+
+  // Two cozy accent throw pillows
+  const throwGeo = makePillowGeometry(0.32, 0.28, 0.12);
+  const p1 = new THREE.Mesh(throwGeo, limePillowMat);
+  p1.position.set(-0.56, 0.54, -0.02);
+  p1.rotation.set(-0.25, 0.42, 0.12);
+  const p2 = new THREE.Mesh(throwGeo, creamPillowMat);
+  p2.position.set(0.56, 0.54, -0.02);
+  p2.rotation.set(-0.25, -0.38, -0.10);
+  root.add(p1, p2);
+
+  saveGlb('cushion_sofa.glb', root);
+}
+
 buildSakuraTree();
 buildWalkman();
 buildVcrTape();
@@ -598,3 +683,4 @@ buildCdPlayer();
 buildGameBoy();
 buildMemoryCard();
 buildStudioBed();
+buildCushionSofa();

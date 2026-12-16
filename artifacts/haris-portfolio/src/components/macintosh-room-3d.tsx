@@ -2164,19 +2164,26 @@ export function MacintoshRoom3D({
       const coverTex = textureLoader.load(bk.coverUrl);
       coverTex.colorSpace = THREE.SRGBColorSpace;
       posterTextures.push(coverTex);
+      // Real 3D hardcover book: recessed cream page block + front/back boards + rounded spine
+      const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(0.192, 0.268, 0.036), pagesMat);
+      pageBlock.position.x = 0.003;
       const coverMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.20, 0.28, 0.045),
-        [
-          pagesMat,
-          new THREE.MeshStandardMaterial({ color: bk.accent, roughness: 0.45 }),
-          pagesMat,
-          pagesMat,
-          new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.4 }),
-          new THREE.MeshStandardMaterial({ color: bk.bg, roughness: 0.5 }),
-        ]
+        new THREE.BoxGeometry(0.20, 0.28, 0.005),
+        new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.4 })
       );
+      coverMesh.position.z = 0.0205;
       coverMesh.castShadow = true;
-      bookGrp.add(coverMesh);
+      const backBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.28, 0.005),
+        new THREE.MeshStandardMaterial({ color: bk.bg, roughness: 0.5 })
+      );
+      backBoard.position.z = -0.0205;
+      const spineMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.023, 0.023, 0.28, 12, 1, false, Math.PI / 2, Math.PI),
+        new THREE.MeshStandardMaterial({ color: bk.accent, roughness: 0.45 })
+      );
+      spineMesh.position.x = -0.10;
+      bookGrp.add(pageBlock, coverMesh, backBoard, spineMesh);
       bookGrp.position.set(bk.x, bk.y, bk.z);
       bookGrp.rotation.y = (idx % 2 === 0 ? 1 : -1) * 0.14;
       shelfGroup.add(bookGrp);
