@@ -1621,6 +1621,9 @@ export function MacintoshRoom3D({
 
     let riggedCatLegs: THREE.Object3D[] = catLegs;
     let riggedCatTail: THREE.Object3D = catTailGroup;
+    let riggedCatHead: THREE.Object3D = catHead;
+    let riggedCatEarL: THREE.Object3D = catEarL;
+    let riggedCatEarR: THREE.Object3D = catEarR;
     let felixHappyTimer = 0;
     let felixActionBubbleTimer = 0;
     const felixMoods = [
@@ -1726,6 +1729,21 @@ export function MacintoshRoom3D({
       if ((c as THREE.Mesh).isMesh) {
         registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
       }
+    });
+    tryLoadBlenderGlb('/models/felix_cat.glb', catGroup, 1, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)', (root) => {
+      const fl = root.getObjectByName('CatLegFL');
+      const fr = root.getObjectByName('CatLegFR');
+      const bl = root.getObjectByName('CatLegBL');
+      const br = root.getObjectByName('CatLegBR');
+      const tl = root.getObjectByName('CatTail');
+      const hd = root.getObjectByName('CatHead');
+      const el = root.getObjectByName('CatEarL');
+      const er = root.getObjectByName('CatEarR');
+      if (fl && fr && bl && br) riggedCatLegs = [fl, fr, bl, br];
+      if (tl) riggedCatTail = tl;
+      if (hd) riggedCatHead = hd;
+      if (el) riggedCatEarL = el;
+      if (er) riggedCatEarR = er;
     });
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
@@ -3087,11 +3105,11 @@ export function MacintoshRoom3D({
         const hop = Math.abs(Math.sin(elapsed * 12)) * 0.12;
         catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, hop, dt * 10);
         catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.06;
-        catHead.rotation.x = -0.22;
-        catHead.rotation.z = Math.sin(elapsed * 9) * 0.14;
+        riggedCatHead.rotation.x = -0.22;
+        riggedCatHead.rotation.z = Math.sin(elapsed * 9) * 0.14;
         riggedCatTail.rotation.z = Math.sin(elapsed * 14) * 0.55;
-        catEarL.rotation.z = 0.26 + Math.sin(elapsed * 16) * 0.12;
-        catEarR.rotation.z = -0.26 - Math.sin(elapsed * 16) * 0.12;
+        riggedCatEarL.rotation.z = 0.26 + Math.sin(elapsed * 16) * 0.12;
+        riggedCatEarR.rotation.z = -0.26 - Math.sin(elapsed * 16) * 0.12;
       } else if (catCycle < 600) {
         if (playPhase >= 16 && playPhase < 24) {
           // Trots over to the Ball of Yarn & bats it playfully
@@ -3120,14 +3138,14 @@ export function MacintoshRoom3D({
               yarnVel.set((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4);
             }
           }
-          catHead.rotation.x = 0.18;
+          riggedCatHead.rotation.x = 0.18;
           riggedCatTail.rotation.z = Math.sin(elapsed * 7) * 0.38;
         } else if (playPhase >= 24 && playPhase < 31) {
           // Sit, look around & groom/stretch (classic MyFelix idle personality)
           catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 6);
           catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.93, dt * 4);
-          catHead.rotation.y = Math.sin(elapsed * 1.6) * 0.35;
-          catHead.rotation.x = Math.sin(elapsed * 3.2) * 0.12;
+          riggedCatHead.rotation.y = Math.sin(elapsed * 1.6) * 0.35;
+          riggedCatHead.rotation.x = Math.sin(elapsed * 3.2) * 0.12;
           riggedCatLegs.forEach((leg) => {
             leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0.15, dt * 4);
           });
@@ -3145,9 +3163,9 @@ export function MacintoshRoom3D({
           );
           catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 1, dt * 5);
           catGroup.rotation.y = Math.atan2(dxCat, dzCat);
-          catHead.rotation.x = Math.sin(elapsed * 2.1) * 0.08;
-          catHead.rotation.y = Math.sin(elapsed * 1.2) * 0.18;
-          catHead.rotation.z = 0;
+          riggedCatHead.rotation.x = Math.sin(elapsed * 2.1) * 0.08;
+          riggedCatHead.rotation.y = Math.sin(elapsed * 1.2) * 0.18;
+          riggedCatHead.rotation.z = 0;
           const stride = Math.sin(elapsed * 7.8) * 0.4;
           riggedCatLegs[0].rotation.x = stride;
           riggedCatLegs[3].rotation.x = stride;
@@ -3158,7 +3176,7 @@ export function MacintoshRoom3D({
       } else {
         catGroup.position.lerp(new THREE.Vector3(catBedPos.x, -0.025, catBedPos.z), dt * 2.2);
         catGroup.scale.y = 0.84 + Math.sin(elapsed * 1.8) * 0.025;
-        catHead.rotation.x = 0.15;
+        riggedCatHead.rotation.x = 0.15;
         riggedCatLegs.forEach((leg) => {
           leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, Math.PI / 2.4, dt * 4);
         });
