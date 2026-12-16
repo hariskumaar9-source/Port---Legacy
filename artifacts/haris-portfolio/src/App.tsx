@@ -866,6 +866,7 @@ function Home() {
                   { label: '04_About_Haris.txt', id: 'about' },
                   { label: '05_Contact_Desk.app', id: 'contact' },
                   { label: '✦ Discuss Project Brief', id: 'project-modal' },
+                  { label: '⚖ Parody & Fair-Use Notice', id: 'disclaimer' },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -1992,16 +1993,16 @@ function Home() {
           onClose={() => closeWindow('disclaimer')}
           zIndex={zIndices.disclaimer}
           onFocus={() => bringToFront('disclaimer')}
-          defaultPos={{ x: 140, y: 60 }}
-          defaultSize={{ width: 560, height: 430 }}
+          defaultPos={{ x: 140, y: 50 }}
+          defaultSize={{ width: 600, height: 470 }}
         >
-          <div className="space-y-4 font-mono text-xs text-[#111111]">
+          <div className="space-y-3.5 font-mono text-xs text-[#111111] dark:text-zinc-100">
             <div className="rounded border-2 border-black bg-[#e03a3e] p-3 text-white shadow-[3px_3px_0px_#000]">
               <h2 className="text-sm font-bold uppercase tracking-wider">
-                Parody &amp; Fair-Use Disclaimer Notice
+                Parody, Transformative Art &amp; Fair-Use Legal Notice
               </h2>
               <p className="mt-1 text-[11px] font-medium text-white/90">
-                100% Creative Portfolio Tribute · Non-Commercial Parody · Zero Piracy
+                100% Non-Commercial Creative Portfolio · Transformative Parody · Zero Piracy
               </p>
             </div>
 
@@ -2014,17 +2015,46 @@ function Home() {
               </p>
             </div>
 
-            <div className="rounded border-2 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000]">
-              <h3 className="font-bold uppercase text-black">2. YouTube TV Streams (Fair Use &amp; Official Embeds)</h3>
-              <p className="mt-1 leading-relaxed text-black/80">
-                All videos played on the room&apos;s wall-mounted TV stream directly through the official{' '}
-                <strong>YouTube Embed Player</strong>. No video or audio files are downloaded, re-hosted, or
-                monetized. All rights belong to their respective creators and copyright holders.
+            <div className="rounded border-2 border-black bg-white dark:bg-[#111318] p-3.5 shadow-[3px_3px_0px_#000]">
+              <h3 className="font-bold uppercase text-black dark:text-[#d8ee57]">
+                2. 3D Action Figures &amp; Virtual Pet Parody
+              </h3>
+              <p className="mt-1 leading-relaxed text-black/80 dark:text-zinc-300">
+                All 3D shelf collectibles (Batman, Itachi Uchiha, Optimus Prime) and the Virtual Felix screenmate cat
+                are original, non-commercial <strong>fan-art parody sculptures</strong> created solely as personal studio
+                decor. No official trademarks, commercial merchandise, or downloadable IP assets are sold or claimed.
               </p>
             </div>
 
-            <div className="rounded border-2 border-black bg-[#f4f4f0] p-3 text-[11px] font-semibold text-black/75">
-              Please no copyright strikes — we&apos;re just vibing in the anti-design studio room!
+            <div className="rounded border-2 border-black bg-white dark:bg-[#111318] p-3.5 shadow-[3px_3px_0px_#000]">
+              <h3 className="font-bold uppercase text-black dark:text-[#d8ee57]">
+                3. Books &amp; Framed Wall Posters (Parody &amp; Mood-Board Tribute)
+              </h3>
+              <p className="mt-1 leading-relaxed text-black/80 dark:text-zinc-300">
+                All miniature 3D books on the shelf and framed wall posters inside the 3D room are{' '}
+                <strong>transformative visual parodies and artistic homage</strong> representing creative influences.
+                No full books, printable artwork, or commercial reproductions are hosted, distributed, or monetized.
+              </p>
+            </div>
+
+            <div className="rounded border-2 border-black bg-white dark:bg-[#111318] p-3.5 shadow-[3px_3px_0px_#000]">
+              <h3 className="font-bold uppercase text-black dark:text-[#d8ee57]">
+                4. Music, 8-Bit Synth &amp; YouTube TV Streams (Fair Use)
+              </h3>
+              <p className="mt-1 leading-relaxed text-black/80 dark:text-zinc-300">
+                Background 8-bit chiptune audio is a synthesized WebAudio parody tribute, and all videos on the room&apos;s
+                wall-mounted TV stream directly via the official <strong>YouTube Embed Player</strong>. No copyrighted
+                MP3, audio, or video files are downloaded, re-hosted, or monetized.
+              </p>
+            </div>
+
+            <div className="rounded border-2 border-black bg-[#f4f4f0] dark:bg-[#18181f] p-3 text-[11px] font-semibold text-black/80 dark:text-zinc-300">
+              Protected as transformative parody &amp; fair use/dealing (17 U.S.C. § 107 / Indian Copyright Act § 52).
+              Rights holders with any concern may email{' '}
+              <a href="mailto:hariskum_ar@zohomail.in" className="underline font-bold dark:text-[#d8ee57]">
+                hariskum_ar@zohomail.in
+              </a>{' '}
+              for prompt good-faith resolution prior to any takedown or copyright strike.
             </div>
           </div>
         </MacWindow>
