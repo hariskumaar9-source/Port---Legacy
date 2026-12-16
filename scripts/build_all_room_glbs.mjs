@@ -1,0 +1,501 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import * as THREE from '../artifacts/haris-portfolio/node_modules/three/build/three.module.js';
+
+/**
+ * Pure-Node glTF 2.0 Binary (.glb) serializer for Three.js Object3D hierarchies.
+ */
+function exportObjectToGlb(root) {
+  root.updateMatrixWorld(true);
+
+  const nodes = [];
+  const meshes = [];
+  const materials = [];
+  const matMap = new Map();
+  const accessors = [];
+  const bufferViews = [];
+  const chunks = [];
+  let byteOffset = 0;
+
+  const align4 = (n) => (n + 3) & ~3;
+
+  function pushBuffer(typedArray, target) {
+    const raw = Buffer.from(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
+    const paddedLen = align4(raw.length);
+    const padded = Buffer.alloc(paddedLen);
+    raw.copy(padded);
+    chunks.push(padded);
+    const bvIdx = bufferViews.length;
+    const bv = { buffer: 0, byteOffset, byteLength: raw.length };
+    if (target) bv.target = target;
+    bufferViews.push(bv);
+    byteOffset += paddedLen;
+    return bvIdx;
+  }
+
+  function getMatIndex(mat) {
+    if (matMap.has(mat)) return matMap.get(mat);
+    const idx = materials.length;
+    matMap.set(mat, idx);
+    const c = mat.color;
+    const gltfMat = {
+      name: mat.name || `Mat_${idx}`,
+      pbrMetallicRoughness: {
+        baseColorFactor: [c.r, c.g, c.b, mat.opacity ?? 1.0],
+        metallicFactor: mat.metalness ?? 0.0,
+        roughnessFactor: mat.roughness ?? 0.5,
+      },
+    };
+    if (mat.transparent) gltfMat.alphaMode = 'BLEND';
+    if (mat.emissive && mat.emissiveIntensity > 0) {
+      const e = mat.emissive;
+      gltfMat.emissiveFactor = [
+        e.r * mat.emissiveIntensity,
+        e.g * mat.emissiveIntensity,
+        e.b * mat.emissiveIntensity,
+      ];
+    }
+    materials.push(gltfMat);
+    return idx;
+  }
+
+  function addMesh(meshObj) {
+    const geom = meshObj.geometry;
+    if (!geom.attributes.normal) geom.computeVertexNormals();
+    const pos = geom.attributes.position;
+    const norm = geom.attributes.normal;
+    const index = geom.index;
+
+    const posArr = new Float32Array(pos.array);
+    const normArr = new Float32Array(norm.array);
+
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < pos.count; i++) {
+      const x = posArr[i * 3];
+      const y = posArr[i * 3 + 1];
+      const z = posArr[i * 3 + 2];
+      if (x < min[0]) min[0] = x;
+      if (y < min[1]) min[1] = y;
+      if (z < min[2]) min[2] = z;
+      if (x > max[0]) max[0] = x;
+      if (y > max[1]) max[1] = y;
+      if (z > max[2]) max[2] = z;
+    }
+
+    const posBv = pushBuffer(posArr, 34962);
+    const posAcc = accessors.length;
+    accessors.push({ bufferView: posBv, componentType: 5126, count: pos.count, type: 'VEC3', min, max });
+
+    const normBv = pushBuffer(normArr, 34962);
+    const normAcc = accessors.length;
+    accessors.push({ bufferView: normBv, componentType: 5126, count: norm.count, type: 'VEC3' });
+
+    const primitive = {
+      attributes: { POSITION: posAcc, NORMAL: normAcc },
+      material: getMatIndex(meshObj.material),
+    };
+
+    if (index) {
+      const use32 = pos.count > 65535;
+      const idxArr = use32 ? new Uint32Array(index.array) : new Uint16Array(index.array);
+      const idxBv = pushBuffer(idxArr, 34963);
+      const idxAcc = accessors.length;
+      accessors.push({
+        bufferView: idxBv,
+        componentType: use32 ? 5125 : 5123,
+        count: index.count,
+        type: 'SCALAR',
+      });
+      primitive.indices = idxAcc;
+    }
+
+    const meshIdx = meshes.length;
+    meshes.push({ primitives: [primitive] });
+    return meshIdx;
+  }
+
+  function visit(obj) {
+    const nodeIdx = nodes.length;
+    const node = {};
+    if (obj.name) node.name = obj.name;
+    const p = obj.position;
+    const q = obj.quaternion;
+    const s = obj.scale;
+    if (p.x !== 0 || p.y !== 0 || p.z !== 0) node.translation = [p.x, p.y, p.z];
+    if (q.x !== 0 || q.y !== 0 || q.z !== 0 || q.w !== 1) node.rotation = [q.x, q.y, q.z, q.w];
+    if (s.x !== 1 || s.y !== 1 || s.z !== 1) node.scale = [s.x, s.y, s.z];
+    nodes.push(node);
+
+    if (obj.isMesh) node.mesh = addMesh(obj);
+    if (obj.children && obj.children.length > 0) {
+      node.children = obj.children.map((ch) => visit(ch));
+    }
+    return nodeIdx;
+  }
+
+  const rootIdx = visit(root);
+  const binBuf = Buffer.concat(chunks);
+
+  const gltf = {
+    asset: { version: '2.0', generator: 'HarisOS Advanced GLB Sculptor' },
+    scene: 0,
+    scenes: [{ nodes: [rootIdx] }],
+    nodes,
+    meshes,
+    materials,
+    accessors,
+    bufferViews,
+    buffers: [{ byteLength: binBuf.length }],
+  };
+
+  const jsonRaw = Buffer.from(JSON.stringify(gltf), 'utf8');
+  const jsonPaddedLen = align4(jsonRaw.length);
+  const jsonChunk = Buffer.alloc(jsonPaddedLen, 0x20);
+  jsonRaw.copy(jsonChunk);
+
+  const totalLen = 12 + 8 + jsonChunk.length + 8 + binBuf.length;
+  const header = Buffer.alloc(12);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(totalLen, 8);
+
+  const jsonHeader = Buffer.alloc(8);
+  jsonHeader.writeUInt32LE(jsonChunk.length, 0);
+  jsonHeader.writeUInt32LE(0x4e4f534a, 4);
+
+  const binHeader = Buffer.alloc(8);
+  binHeader.writeUInt32LE(binBuf.length, 0);
+  binHeader.writeUInt32LE(0x004e4942, 4);
+
+  return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binBuf]);
+}
+
+function saveGlb(filename, root) {
+  const outPath = path.resolve('artifacts/haris-portfolio/public/models', filename);
+  const glb = exportObjectToGlb(root);
+  fs.writeFileSync(outPath, glb);
+  console.log(`Generated ${filename} (${(glb.length / 1024).toFixed(1)} KiB)`);
+}
+
+// Deterministic PRNG so sculptures are reproducible
+function mulberry32(seed) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 1. Stylized Gnarled Sakura Tree (Curving trunk, 5 sweeping limbs, 3-tier blossom clouds)
+function buildSakuraTree() {
+  const root = new THREE.Group();
+  const potMat = new THREE.MeshStandardMaterial({ color: 0x272a33, roughness: 0.45, metalness: 0.1 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x2a1d17, roughness: 0.92 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x3b2218, roughness: 0.88 });
+  const blossomMats = [
+    new THREE.MeshStandardMaterial({ color: 0xdb2777, emissive: 0x831843, emissiveIntensity: 0.18, roughness: 0.68 }), // inner shadow
+    new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0x9d174d, emissiveIntensity: 0.22, roughness: 0.62 }), // mid pink
+    new THREE.MeshStandardMaterial({ color: 0xf9a8d4, emissive: 0xbe185d, emissiveIntensity: 0.2, roughness: 0.58 }),  // bubblegum
+    new THREE.MeshStandardMaterial({ color: 0xfce7f3, emissive: 0xf472b6, emissiveIntensity: 0.22, roughness: 0.52 }), // sunlit highlight
+  ];
+
+  // Ceramic pot + flared rim + moss/soil mound
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.17, 0.34, 28), potMat);
+  pot.position.y = 0.17;
+  const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 12, 28), potMat);
+  potRim.rotation.x = Math.PI / 2;
+  potRim.position.y = 0.34;
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 24), soilMat);
+  soil.position.y = 0.33;
+  root.add(pot, potRim, soil);
+
+  // Flared root buttresses
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const rCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.42, 0),
+      new THREE.Vector3(Math.cos(a) * 0.07, 0.37, Math.sin(a) * 0.07),
+      new THREE.Vector3(Math.cos(a) * 0.14, 0.34, Math.sin(a) * 0.14),
+    ]);
+    root.add(new THREE.Mesh(new THREE.TubeGeometry(rCurve, 10, 0.032, 10, false), barkMat));
+  }
+
+  // Gnarled S-curved main trunk
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.33, 0),
+    new THREE.Vector3(-0.04, 0.62, 0.03),
+    new THREE.Vector3(0.06, 0.96, -0.04),
+    new THREE.Vector3(-0.02, 1.24, 0.02),
+  ]);
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 24, 0.056, 14, false), barkMat));
+
+  // Sweeping gnarled limbs + canopy anchors
+  const limbs = [
+    [new THREE.Vector3(0.02, 1.08, -0.02), new THREE.Vector3(-0.22, 1.28, -0.10), new THREE.Vector3(-0.46, 1.44, -0.14)],
+    [new THREE.Vector3(0.01, 1.12, 0.01), new THREE.Vector3(0.24, 1.32, 0.12), new THREE.Vector3(0.48, 1.48, 0.16)],
+    [new THREE.Vector3(-0.01, 1.18, 0.02), new THREE.Vector3(-0.10, 1.38, 0.24), new THREE.Vector3(-0.16, 1.54, 0.42)],
+    [new THREE.Vector3(0.01, 1.16, -0.01), new THREE.Vector3(0.14, 1.36, -0.22), new THREE.Vector3(0.22, 1.52, -0.40)],
+    [new THREE.Vector3(-0.02, 1.22, 0.02), new THREE.Vector3(0.04, 1.48, 0.04), new THREE.Vector3(0.02, 1.68, -0.02)],
+  ];
+
+  const rand = mulberry32(2026);
+  const canopyCenters = [];
+  for (const pts of limbs) {
+    const bCurve = new THREE.CatmullRomCurve3(pts);
+    root.add(new THREE.Mesh(new THREE.TubeGeometry(bCurve, 16, 0.026, 10, false), barkMat));
+    canopyCenters.push(pts[1].clone().lerp(pts[2], 0.55));
+    canopyCenters.push(pts[2].clone());
+
+    // Secondary twig fork
+    const tip = pts[2];
+    const twigEnd = new THREE.Vector3(
+      tip.x + (rand() - 0.5) * 0.24,
+      tip.y + 0.12 + rand() * 0.1,
+      tip.z + (rand() - 0.5) * 0.24
+    );
+    const twCurve = new THREE.CatmullRomCurve3([pts[1], tip, twigEnd]);
+    root.add(new THREE.Mesh(new THREE.TubeGeometry(twCurve, 10, 0.014, 8, false), barkMat));
+    canopyCenters.push(twigEnd);
+  }
+
+  // 3-tier layered sakura blossom cloud clusters
+  for (let i = 0; i < 96; i++) {
+    const center = canopyCenters[i % canopyCenters.length];
+    const ox = center.x + (rand() - 0.5) * 0.30;
+    const oy = center.y + (rand() - 0.4) * 0.22;
+    const oz = center.z + (rand() - 0.5) * 0.30;
+    const r = 0.052 + rand() * 0.068;
+    // Higher puffs get brighter sunlit pink; lower/inner get deeper shadow pink
+    const tier = oy > 1.62 ? 3 : oy > 1.52 ? 2 : oy > 1.42 ? 1 : 0;
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), blossomMats[tier]);
+    puff.scale.set(0.95 + rand() * 0.35, 0.65 + rand() * 0.25, 0.95 + rand() * 0.35);
+    puff.position.set(ox, oy, oz);
+    root.add(puff);
+  }
+
+  saveGlb('sakura_tree.glb', root);
+}
+
+// 2. Sony Walkman TPS-L2 (Metallic blue + brushed silver, cassette window, orange buttons, A/B jacks)
+function buildWalkman() {
+  const root = new THREE.Group();
+  const blueMetal = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.72, roughness: 0.26 });
+  const silverMetal = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.22 });
+  const darkWindow = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.2 });
+  const orangeBtn = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.36 });
+  const whiteSpool = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 });
+
+  // Main blue chassis + silver side frame
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.185, 0.044), blueMetal);
+  const silverTrim = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.187, 0.046), silverMetal);
+  silverTrim.position.x = -0.053;
+  root.add(body, silverTrim);
+
+  // Cassette viewing window + visible spools
+  const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.105, 0.006), silverMetal);
+  winFrame.position.set(0.022, 0.01, 0.022);
+  const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.094, 0.006), darkWindow);
+  winGlass.position.set(0.022, 0.01, 0.024);
+  root.add(winFrame, winGlass);
+
+  for (const sy of [-0.016, 0.036]) {
+    const tapeReel = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.006, 18), tapeMat);
+    tapeReel.rotation.x = Math.PI / 2;
+    tapeReel.position.set(0.022, sy, 0.026);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.007, 12), whiteSpool);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(0.022, sy, 0.0265);
+    root.add(tapeReel, hub);
+  }
+
+  // Iconic orange mechanical buttons (Play, Stop, FF, REW + Hotline)
+  [-0.05, -0.02, 0.01, 0.04].forEach((by) => {
+    const btn = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.022, 0.016), orangeBtn);
+    btn.position.set(-0.075, by, 0.004);
+    root.add(btn);
+  });
+  const hotline = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.012, 16), orangeBtn);
+  hotline.rotation.z = Math.PI / 2;
+  hotline.position.set(0.074, 0.055, 0.004);
+  root.add(hotline);
+
+  // Top A/B headphone jacks + volume slider
+  for (const jx of [-0.022, 0.012]) {
+    const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 12), silverMetal);
+    jack.position.set(jx, 0.095, 0);
+    root.add(jack);
+  }
+
+  saveGlb('walkman.glb', root);
+}
+
+// 3. Classic VHS / VCR Tape
+function buildVcrTape() {
+  const root = new THREE.Group();
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 });
+  const flapMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.38 });
+  const labelMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.65 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 });
+  const spoolMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.15 });
+
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.036), shellMat);
+  const dustFlap = new THREE.Mesh(new THREE.BoxGeometry(0.218, 0.022, 0.038), flapMat);
+  dustFlap.position.y = 0.056;
+  root.add(shell, dustFlap);
+
+  // Twin reel windows
+  for (const sx of [-0.058, 0.058]) {
+    const win = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.006, 20), windowMat);
+    win.rotation.x = Math.PI / 2;
+    win.position.set(sx, -0.006, 0.017);
+    const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.007, 14), spoolMat);
+    spool.rotation.x = Math.PI / 2;
+    spool.position.set(sx, -0.006, 0.018);
+    root.add(win, spool);
+  }
+
+  // Printed face & spine label
+  const faceLabel = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.078, 0.004), labelMat);
+  faceLabel.position.set(0, -0.008, 0.018);
+  const labelStripe = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.014, 0.005), accentMat);
+  labelStripe.position.set(0, 0.022, 0.0185);
+  const spineLabel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.004, 0.022), labelMat);
+  spineLabel.position.set(0, -0.066, 0);
+  root.add(faceLabel, labelStripe, spineLabel);
+
+  saveGlb('vcr_tape.glb', root);
+}
+
+// 4. Retro Audio Cassette Tape
+function buildCassetteTape() {
+  const root = new THREE.Group();
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.42 });
+  const labelCream = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.65 });
+  const labelOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.15 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.098, 0.022), shellMat);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.022, 0.026), shellMat);
+  bridge.position.y = -0.04;
+  root.add(shell, bridge);
+
+  const label = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.056, 0.004), labelCream);
+  label.position.set(0, 0.01, 0.011);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.012, 0.005), labelOrange);
+  stripe.position.set(0, 0.032, 0.0115);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.024, 0.006), windowMat);
+  win.position.set(0, 0.008, 0.012);
+  root.add(label, stripe, win);
+
+  for (const hx of [-0.024, 0.024]) {
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.007, 14), hubMat);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(hx, 0.008, 0.013);
+    root.add(hub);
+  }
+
+  saveGlb('cassette_tape.glb', root);
+}
+
+// 5. Portable CD Player (Sony Discman)
+function buildCdPlayer() {
+  const root = new THREE.Group();
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.78, roughness: 0.25 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.42 });
+  const cdMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.92, roughness: 0.12 });
+  const lcdMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.25 });
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.102, 0.032, 32), darkMat);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.09, 0.012, 32), silverMat);
+  lid.position.y = 0.018;
+  const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.004, 28), cdMat);
+  cdDisc.position.y = 0.024;
+  const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.007, 16), darkMat);
+  spindle.position.y = 0.025;
+  const frontLip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.042), silverMat);
+  frontLip.position.set(0, -0.002, 0.088);
+  const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.006, 0.016), lcdMat);
+  lcd.position.set(-0.02, 0.011, 0.095);
+  root.add(base, lid, cdDisc, spindle, frontLip, lcd);
+
+  saveGlb('cd_player.glb', root);
+}
+
+// 6. Classic Game Boy DMG-01
+function buildGameBoy() {
+  const root = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd6d3cd, roughness: 0.52 });
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.4 });
+  const lcdMat = new THREE.MeshStandardMaterial({ color: 0x84a94c, roughness: 0.32 });
+  const dpadMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 });
+  const magentaMat = new THREE.MeshStandardMaterial({ color: 0xbe185d, roughness: 0.35 });
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.8 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.19, 0.036), bodyMat);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.078, 0.006), bezelMat);
+  bezel.position.set(0, 0.042, 0.018);
+  const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.056, 0.007), lcdMat);
+  lcd.position.set(0.003, 0.042, 0.019);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.0035, 10, 10), ledMat);
+  led.position.set(-0.039, 0.046, 0.021);
+  root.add(body, bezel, lcd, led);
+
+  // D-Pad
+  const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.011, 0.008), dpadMat);
+  dpadH.position.set(-0.03, -0.028, 0.02);
+  const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.032, 0.008), dpadMat);
+  dpadV.position.set(-0.03, -0.028, 0.02);
+  root.add(dpadH, dpadV);
+
+  // A/B Magenta Buttons
+  const btnB = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.008, 16), magentaMat);
+  btnB.rotation.x = Math.PI / 2;
+  btnB.position.set(0.022, -0.034, 0.02);
+  const btnA = btnB.clone();
+  btnA.position.set(0.041, -0.022, 0.02);
+  root.add(btnB, btnA);
+
+  // Start/Select pills
+  for (const sx of [-0.014, 0.006]) {
+    const pill = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.005, 0.006), bezelMat);
+    pill.rotation.z = 0.45;
+    pill.position.set(sx, -0.066, 0.019);
+    root.add(pill);
+  }
+
+  saveGlb('game_boy.glb', root);
+}
+
+// 7. Retro 8MB Memory Card
+function buildMemoryCard() {
+  const root = new THREE.Group();
+  const cardMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42 });
+  const labelMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.45 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.25 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.112, 0.016), cardMat);
+  const ridgeTop = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.018, 0.019), cardMat);
+  ridgeTop.position.y = 0.042;
+  const label = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.054, 0.004), labelMat);
+  label.position.set(0, -0.002, 0.0085);
+  const pins = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.008, 0.012), goldMat);
+  pins.position.y = -0.056;
+  root.add(body, ridgeTop, label, pins);
+
+  saveGlb('memory_card.glb', root);
+}
+
+buildSakuraTree();
+buildWalkman();
+buildVcrTape();
+buildCassetteTape();
+buildCdPlayer();
+buildGameBoy();
+buildMemoryCard();

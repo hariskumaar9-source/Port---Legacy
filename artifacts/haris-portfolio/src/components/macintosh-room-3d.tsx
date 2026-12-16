@@ -1229,19 +1229,45 @@ export function MacintoshRoom3D({
         wg.add(moonLight);
       }
       const winFrameMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.4 });
-      const topF = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.07, 0.06), winFrameMat);
+      const sillMat = new THREE.MeshStandardMaterial({ color: '#3b2b20', roughness: 0.55 });
+      const curtainMat = new THREE.MeshStandardMaterial({ color: '#272a36', roughness: 0.85 });
+      const rodMat = new THREE.MeshStandardMaterial({ color: '#d4d4d8', metalness: 0.8, roughness: 0.25 });
+
+      const topF = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.08, 0.08), winFrameMat);
       topF.position.y = h / 2 + 0.03;
-      const botF = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.08, 0.10), winFrameMat);
-      botF.position.y = -h / 2 - 0.03;
-      const leftF = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, 0.06), winFrameMat);
+      const botF = new THREE.Mesh(new THREE.BoxGeometry(w + 0.26, 0.07, 0.16), sillMat);
+      botF.position.set(0, -h / 2 - 0.035, 0.04);
+      const leftF = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.08), winFrameMat);
       leftF.position.x = -w / 2 - 0.03;
-      const rightF = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, 0.06), winFrameMat);
+      const rightF = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.08), winFrameMat);
       rightF.position.x = w / 2 + 0.03;
-      const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.035, h, 0.04), winFrameMat);
-      mullionV.position.z = 0.025;
-      const mullionH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, 0.04), winFrameMat);
-      mullionH.position.z = 0.025;
-      wg.add(pane, topF, botF, leftF, rightF, mullionV, mullionH);
+      const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.038, h, 0.05), winFrameMat);
+      mullionV.position.z = 0.028;
+      const mullionH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.038, 0.05), winFrameMat);
+      mullionH.position.z = 0.028;
+
+      // Top Venetian blind slats
+      for (let b = 0; b < 4; b++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.012, 0.035), winFrameMat);
+        slat.position.set(0, h / 2 - 0.06 - b * 0.045, 0.035);
+        slat.rotation.x = 0.35;
+        wg.add(slat);
+      }
+
+      // Curtain rod + finials + draped side curtains
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, w + 0.48, 12), rodMat);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(0, h / 2 + 0.14, 0.08);
+      for (const side of [-1, 1]) {
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), rodMat);
+        finial.position.set(side * (w / 2 + 0.25), h / 2 + 0.14, 0.08);
+        const curtain = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, h + 0.24, 12), curtainMat);
+        curtain.scale.set(1.1, 1, 0.55);
+        curtain.position.set(side * (w / 2 + 0.06), 0.02, 0.08);
+        wg.add(finial, curtain);
+      }
+
+      wg.add(pane, topF, botF, leftF, rightF, mullionV, mullionH, rod);
       roomGroup.add(wg);
     };
     // Sakura-side front window: no moon; Owl-side right window: glowing moon
@@ -1759,11 +1785,29 @@ export function MacintoshRoom3D({
     roomGroup.add(tvGroup);
 
     const tvBody = new THREE.Mesh(
-      new THREE.BoxGeometry(1.75, 1.02, 0.1),
-      new THREE.MeshStandardMaterial({ color: '#15171a', roughness: 0.35, metalness: 0.35 })
+      new THREE.BoxGeometry(1.76, 1.03, 0.075),
+      new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.3, metalness: 0.45 })
     );
     tvBody.castShadow = false;
     tvGroup.add(tvBody);
+
+    // Subtle ambient OLED bias glow halo behind TV + sleek bottom IR chin
+    const tvBiasGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.94, 1.18),
+      new THREE.MeshBasicMaterial({ color: '#d8ee57', transparent: true, opacity: 0.08 })
+    );
+    tvBiasGlow.position.set(0, 0, -0.045);
+    const tvChin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.025, 0.02),
+      new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6, roughness: 0.25 })
+    );
+    tvChin.position.set(0, -0.525, 0.025);
+    const tvLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.008, 8, 8),
+      new THREE.MeshBasicMaterial({ color: '#4ade80' })
+    );
+    tvLed.position.set(0, -0.525, 0.038);
+    tvGroup.add(tvBiasGlow, tvChin, tvLed);
 
     const tvMount = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 0.25, 0.14),
@@ -1927,18 +1971,27 @@ export function MacintoshRoom3D({
       box.castShadow = false;
       spk.add(box);
 
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.058 * scale, 0.072 * scale, 20), speakerRingMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.064 * scale, 0.009 * scale, 12, 24), speakerRingMat);
       ring.position.set(0, -0.04 * scale, 0.102 * scale);
       spk.add(ring);
 
-      const woofer = new THREE.Mesh(new THREE.CircleGeometry(0.058 * scale, 20), speakerConeMat);
-      woofer.position.set(0, -0.04 * scale, 0.103 * scale);
+      const woofer = new THREE.Mesh(new THREE.ConeGeometry(0.056 * scale, 0.024 * scale, 22), speakerConeMat);
+      woofer.rotation.x = -Math.PI / 2;
+      woofer.position.set(0, -0.04 * scale, 0.094 * scale);
       spk.add(woofer);
       wooferCones.push(woofer);
 
-      const tweeter = new THREE.Mesh(new THREE.CircleGeometry(0.025 * scale, 16), speakerConeMat);
-      tweeter.position.set(0, 0.08 * scale, 0.102 * scale);
-      spk.add(tweeter);
+      const dustCap = new THREE.Mesh(new THREE.SphereGeometry(0.018 * scale, 14, 14), speakerRingMat);
+      dustCap.scale.set(1, 1, 0.5);
+      dustCap.position.set(0, -0.04 * scale, 0.102 * scale);
+      spk.add(dustCap);
+
+      const tweeterRing = new THREE.Mesh(new THREE.TorusGeometry(0.026 * scale, 0.005 * scale, 10, 20), speakerCabinetMat);
+      tweeterRing.position.set(0, 0.08 * scale, 0.102 * scale);
+      const tweeter = new THREE.Mesh(new THREE.SphereGeometry(0.02 * scale, 14, 14), speakerConeMat);
+      tweeter.scale.set(1, 1, 0.45);
+      tweeter.position.set(0, 0.08 * scale, 0.101 * scale);
+      spk.add(tweeterRing, tweeter);
 
       const led = new THREE.Mesh(new THREE.BoxGeometry(0.016 * scale, 0.008 * scale, 0.01), speakerLedMat);
       led.position.set(0.06 * scale, 0.12 * scale, 0.102 * scale);
