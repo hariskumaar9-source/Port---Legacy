@@ -775,32 +775,33 @@ function drawCrtScreenCanvas(
   ctx.scale(scaleX, scaleY);
   ctx.translate(-w / 2, -h / 2);
 
-  ctx.fillStyle = '#1b2b35';
+  ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = 'rgba(216, 238, 87, 0.14)';
+  ctx.fillStyle = 'rgba(216, 238, 87, 0.16)';
   for (let gx = 10; gx < w; gx += 18) {
     for (let gy = 38; gy < h; gy += 18) {
       ctx.fillRect(gx, gy, 2, 2);
     }
   }
 
-  ctx.fillStyle = '#f0f0f0';
+  ctx.fillStyle = '#050507';
   ctx.fillRect(0, 0, w, 34);
-  ctx.fillStyle = '#111111';
+  ctx.fillStyle = '#27272a';
   ctx.fillRect(0, 33, w, 2);
+  ctx.fillStyle = '#f4f4f5';
   ctx.font = 'bold 17px monospace';
-  ctx.fillText('   File   View   Special       HarisOS 7.5', 16, 23);
+  ctx.fillText('   File   View   Special       HarisOS 7.5  [OLED]', 16, 23);
 
   const icons = ['01_Work', '02_Exp', '03_Skills', '04_About', '05_Mail'];
   icons.forEach((lbl, idx) => {
     const iy = 56 + idx * 74;
-    ctx.fillStyle = idx === 0 ? '#d8ee57' : '#ffffff';
+    ctx.fillStyle = idx === 0 ? '#d8ee57' : '#18181b';
     ctx.fillRect(22, iy, 42, 34);
-    ctx.strokeStyle = '#111';
+    ctx.strokeStyle = idx === 0 ? '#d8ee57' : '#52525b';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(22, iy, 42, 34);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#f4f4f5';
     ctx.font = 'bold 13px monospace';
     ctx.fillText(lbl, 16, iy + 52);
   });
@@ -812,31 +813,32 @@ function drawCrtScreenCanvas(
 
   ctx.fillStyle = '#000000';
   ctx.fillRect(wx + 7, wy + 7, ww, wh);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#050507';
   ctx.fillRect(wx, wy, ww, wh);
-  ctx.strokeStyle = '#111111';
+  ctx.strokeStyle = '#3f3f46';
   ctx.lineWidth = 3.5;
   ctx.strokeRect(wx, wy, ww, wh);
 
-  ctx.fillStyle = '#e8e8e8';
+  ctx.fillStyle = '#0f0f14';
   ctx.fillRect(wx, wy, ww, 32);
-  ctx.fillStyle = '#111111';
+  ctx.fillStyle = '#27272a';
   ctx.fillRect(wx, wy + 31, ww, 2);
+  ctx.fillStyle = '#3f3f46';
   for (let py = wy + 7; py < wy + 26; py += 5) {
     ctx.fillRect(wx + 34, py, ww - 54, 1.5);
   }
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#050507';
   ctx.fillRect(wx + 90, wy + 5, ww - 180, 22);
-  ctx.fillStyle = '#111111';
+  ctx.fillStyle = '#f4f4f5';
   ctx.font = 'bold 15px monospace';
   ctx.fillText(activeWindowTitle || 'HarisOS 7.5 — Portfolio', wx + 104, wy + 21);
 
   ctx.fillStyle = '#d8ee57';
   ctx.fillRect(wx + 20, wy + 50, ww - 40, 68);
-  ctx.strokeStyle = '#111';
+  ctx.strokeStyle = '#000000';
   ctx.lineWidth = 2.5;
   ctx.strokeRect(wx + 20, wy + 50, ww - 40, 68);
-  ctx.fillStyle = '#111';
+  ctx.fillStyle = '#000000';
   ctx.font = 'bold 21px monospace';
   ctx.fillText('HARIS KUMAAR // PRODUCT & UX', wx + 36, wy + 82);
   ctx.font = '15px monospace';
@@ -849,21 +851,21 @@ function drawCrtScreenCanvas(
     const cx = wx + 20 + col * ((ww - 56) / 2 + 16);
     const cy = wy + 136 + row * 86;
     const cw = (ww - 56) / 2;
-    ctx.fillStyle = '#f6f6f2';
+    ctx.fillStyle = '#0d0d11';
     ctx.fillRect(cx, cy, cw, 70);
-    ctx.strokeStyle = '#111';
+    ctx.strokeStyle = '#27272a';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(cx, cy, cw, 70);
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = '#f4f4f5';
     ctx.font = 'bold 16px monospace';
     ctx.fillText(`0${i + 1}. ${c}`, cx + 14, cy + 30);
-    ctx.fillStyle = '#555';
+    ctx.fillStyle = '#d8ee57';
     ctx.font = '14px monospace';
     ctx.fillText('Case Study ↗', cx + 14, cy + 54);
   });
 
   if (floppyInserted) {
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = '#111116';
     ctx.fillRect(wx + 20, wy + wh - 44, ww - 40, 28);
     ctx.fillStyle = '#d8ee57';
     ctx.font = 'bold 14px monospace';
@@ -872,7 +874,7 @@ function drawCrtScreenCanvas(
 
   const curX = w * 0.55 + Math.sin(time * 1.8) * 70;
   const curY = h * 0.58 + Math.cos(time * 1.3) * 42;
-  ctx.fillStyle = '#111111';
+  ctx.fillStyle = '#d8ee57';
   ctx.beginPath();
   ctx.moveTo(curX, curY);
   ctx.lineTo(curX, curY + 22);
