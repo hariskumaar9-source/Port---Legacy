@@ -2243,161 +2243,24 @@ export function MacintoshRoom3D({
       registerInteractive(sleeve, 'focus-rack', vn.label);
     });
 
-    // High-Detail Sculpted 3D Action Figures on the Lower Rack (Batman, Itachi Uchiha, Optimus Prime)
-    const addActionFigure = (type: 'batman' | 'itachi' | 'optimus', x: number, label: string) => {
-      const fig = new THREE.Group();
-      fig.position.set(x, 0.24, 0.21);
-      const standPad = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.088, 0.095, 0.016, 20),
-        new THREE.MeshStandardMaterial({ color: '#171920', roughness: 0.35, metalness: 0.4 })
-      );
-      standPad.position.y = 0.008;
-      const standRim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.088, 0.004, 8, 24),
-        new THREE.MeshStandardMaterial({ color: '#d8ee57', roughness: 0.3 })
-      );
-      standRim.rotation.x = Math.PI / 2;
-      standRim.position.y = 0.016;
-      fig.add(standPad, standRim);
-
-      if (type === 'batman') {
-        const armorMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.38, metalness: 0.35 });
-        const capeMat = new THREE.MeshStandardMaterial({ color: '#101116', roughness: 0.65, side: THREE.DoubleSide });
-        const beltMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.3, metalness: 0.55 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: '#deb69b', roughness: 0.55 });
-        const whiteEyeMat = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
-
-        [-1, 1].forEach((s) => {
-          const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.045, 6, 10), armorMat);
-          thigh.position.set(s * 0.026, 0.105, 0);
-          const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.052, 6, 10), armorMat);
-          shin.position.set(s * 0.026, 0.052, 0.004);
-          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.022, 0.048), armorMat);
-          boot.position.set(s * 0.026, 0.02, 0.01);
-          const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.068, 6, 10), armorMat);
-          arm.position.set(s * 0.062, 0.19, 0.008);
-          arm.rotation.z = s * 0.18;
-          const fin = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.024, 4), armorMat);
-          fin.position.set(s * 0.075, 0.165, -0.008);
-          fin.rotation.z = s * -0.5;
-          fig.add(thigh, shin, boot, arm, fin);
-        });
-        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.038, 0.105, 14), armorMat);
-        chest.scale.set(1.05, 1, 0.65);
-        chest.position.y = 0.195;
-        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.042, 0.018, 14), beltMat);
-        belt.scale.set(1.05, 1, 0.68);
-        belt.position.y = 0.138;
-        const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.016, 0.01), beltMat);
-        emblem.position.set(0, 0.215, 0.033);
-        const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.098, 0.23, 12, 1, true, Math.PI * 0.65, Math.PI * 0.7), capeMat);
-        cape.position.set(0, 0.135, -0.01);
-        const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 16), armorMat);
-        cowl.position.y = 0.282;
-        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.022, 0.026), skinMat);
-        jaw.position.set(0, 0.264, 0.024);
-        [-1, 1].forEach((s) => {
-          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.042, 6), armorMat);
-          ear.position.set(s * 0.026, 0.324, -0.004);
-          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, 0.006), whiteEyeMat);
-          eye.position.set(s * 0.014, 0.286, 0.034);
-          eye.rotation.z = s * -0.18;
-          fig.add(ear, eye);
-        });
-        fig.add(chest, belt, emblem, cape, cowl, jaw);
-      } else if (type === 'itachi') {
-        const cloakMat = new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.55 });
-        const redMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#450a0a', roughness: 0.35 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: '#ebd0bd', roughness: 0.55 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: '#0d0e12', roughness: 0.65 });
-        const cloakPts = [
-          new THREE.Vector2(0.072, 0.015),
-          new THREE.Vector2(0.064, 0.09),
-          new THREE.Vector2(0.048, 0.19),
-          new THREE.Vector2(0.056, 0.245),
-        ];
-        const cloak = new THREE.Mesh(new THREE.LatheGeometry(cloakPts, 20), cloakMat);
-        cloak.scale.set(1.05, 1, 0.82);
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.048, 16, 1, true), cloakMat);
-        collar.position.y = 0.248;
-        [[-0.034, 0.11, 0.046], [0.03, 0.165, 0.04], [-0.015, 0.06, 0.054]].forEach(([cx, cy, cz]) => {
-          const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), redMat);
-          cloud.scale.set(1.3, 0.8, 0.5);
-          cloud.position.set(cx, cy, cz);
-          fig.add(cloud);
-        });
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 16), skinMat);
-        head.position.y = 0.278;
-        const hairBack = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.095, 10), hairMat);
-        hairBack.position.set(0, 0.275, -0.022);
-        hairBack.rotation.x = -0.3;
-        const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.041, 14, 14), hairMat);
-        hairTop.position.set(0, 0.288, -0.006);
-        const headband = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.040, 0.040, 0.015, 16),
-          new THREE.MeshStandardMaterial({ color: '#9ca3af', metalness: 0.7, roughness: 0.25 })
-        );
-        headband.position.y = 0.292;
-        [-1, 1].forEach((s) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 8), redMat);
-          eye.position.set(s * 0.014, 0.278, 0.036);
-          const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.045, 4, 6), hairMat);
-          strand.position.set(s * 0.028, 0.262, 0.024);
-          fig.add(eye, strand);
-        });
-        fig.add(cloak, collar, head, hairBack, hairTop, headband);
-      } else {
-        const mechRed = new THREE.MeshPhysicalMaterial({ color: '#c82026', roughness: 0.28, metalness: 0.45, clearcoat: 0.5 });
-        const mechBlue = new THREE.MeshPhysicalMaterial({ color: '#1b479e', roughness: 0.3, metalness: 0.45, clearcoat: 0.4 });
-        const mechSilver = new THREE.MeshStandardMaterial({ color: '#d8dee8', roughness: 0.22, metalness: 0.8 });
-        const eyeBlue = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-
-        [-1, 1].forEach((s) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.125, 0.046), mechBlue);
-          leg.position.set(s * 0.028, 0.078, 0);
-          const knee = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.052), mechSilver);
-          knee.position.set(s * 0.028, 0.095, 0.004);
-          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.018, 0.062), mechBlue);
-          foot.position.set(s * 0.028, 0.02, 0.01);
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.095, 0.036), mechRed);
-          arm.position.set(s * 0.072, 0.19, 0.004);
-          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.095, 8), mechSilver);
-          stack.position.set(s * 0.088, 0.245, -0.012);
-          fig.add(leg, knee, foot, arm, stack);
-        });
-        const abs = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.048, 0.046), mechSilver);
-        abs.position.y = 0.155;
-        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.082, 0.064), mechRed);
-        chest.position.y = 0.215;
-        [-1, 1].forEach((s) => {
-          const pane = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.038, 0.01), new THREE.MeshPhysicalMaterial({ color: '#7dd3fc', metalness: 0.2, roughness: 0.1, clearcoat: 1 }));
-          pane.position.set(s * 0.025, 0.222, 0.032);
-          fig.add(pane);
-        });
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.052, 0.048), mechBlue);
-        head.position.y = 0.292;
-        const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.024, 0.012), mechSilver);
-        faceplate.position.set(0, 0.282, 0.024);
-        [-1, 1].forEach((s) => {
-          const ant = new THREE.Mesh(new THREE.ConeGeometry(0.005, 0.042, 6), mechBlue);
-          ant.position.set(s * 0.026, 0.322, 0);
-          const optic = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.006, 0.006), eyeBlue);
-          optic.position.set(s * 0.012, 0.298, 0.024);
-          fig.add(ant, optic);
-        });
-        fig.add(abs, chest, head, faceplate);
-      }
-
-      shelfGroup.add(fig);
-      tryLoadBlenderGlb(`/models/${type}.glb`, fig, 1.15, 'focus-rack', label);
-      fig.traverse((c) => {
-        if ((c as THREE.Mesh).isMesh) registerInteractive(c, 'focus-rack', label);
-      });
-    };
-
-    addActionFigure('batman', -0.34, 'Batman Action Figure — Click to Zoom Rack');
-    addActionFigure('itachi', 0.0, 'Itachi Uchiha Figure — Click to Zoom Rack');
-    addActionFigure('optimus', 0.34, 'Optimus Prime Figure — Click to Zoom Rack');
+    // Bottom Shelf Showpiece: 1:18 Scale Ferrari F40 Diecast in Side-View Profile
+    const f40Group = new THREE.Group();
+    f40Group.position.set(0, 0.24, 0.20);
+    const f40Fallback = new THREE.Mesh(
+      new THREE.BoxGeometry(0.84, 0.18, 0.34),
+      new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.25 })
+    );
+    f40Fallback.position.y = 0.09;
+    f40Group.add(f40Fallback);
+    shelfGroup.add(f40Group);
+    void tryLoadBlenderGlb(
+      '/models/ferrari_f40.glb',
+      f40Group,
+      1,
+      'focus-rack',
+      'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack'
+    );
+    registerInteractive(f40Fallback, 'focus-rack', 'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack');
 
     shelfGroup.position.set(2.55, 0, -1.95);
     shelfGroup.rotation.y = -0.25;

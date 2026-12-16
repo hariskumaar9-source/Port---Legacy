@@ -787,6 +787,150 @@ function buildIemEarphones() {
   saveGlb('iem_earphones.glb', root);
 }
 
+// 11. 1:18 Scale Ferrari F40 Diecast (Pininfarina Rosso Corsa Side-View Profile + Collector Plinth)
+function buildFerrariF40() {
+  const root = new THREE.Group();
+  const rossoMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.22, metalness: 0.28 });
+  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.52, metalness: 0.15 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.65 });
+  const alloyMat = new THREE.MeshStandardMaterial({ color: 0xe4e4e7, metalness: 0.85, roughness: 0.2 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.78 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.65 });
+  const fogMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde047, emissiveIntensity: 0.35 });
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.45 });
+  const limeTrimMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.35 });
+
+  // Black collector plinth
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.36), plinthMat);
+  plinth.position.y = 0.01;
+  const plinthTrim = new THREE.Mesh(new THREE.BoxGeometry(0.884, 0.005, 0.364), limeTrimMat);
+  plinthTrim.position.y = 0.018;
+  root.add(plinth, plinthTrim);
+
+  // Pininfarina F40 wedge side profile extruded along Z
+  const bodyShape = new THREE.Shape();
+  bodyShape.moveTo(-0.39, 0.055);
+  bodyShape.lineTo(-0.37, 0.095); // sharp nose
+  bodyShape.lineTo(-0.18, 0.135); // sloping hood
+  bodyShape.lineTo(-0.04, 0.198); // windshield rake
+  bodyShape.lineTo(0.11, 0.202);  // roof line
+  bodyShape.lineTo(0.28, 0.152);  // fastback engine deck
+  bodyShape.lineTo(0.39, 0.148);  // rear deck
+  bodyShape.lineTo(0.39, 0.055);  // rear fascia
+  bodyShape.closePath();
+
+  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+    depth: 0.31,
+    bevelEnabled: true,
+    bevelThickness: 0.014,
+    bevelSize: 0.012,
+    bevelSegments: 3,
+  });
+  bodyGeo.translate(0, 0, -0.155);
+  const bodyMesh = new THREE.Mesh(bodyGeo, rossoMat);
+  root.add(bodyMesh);
+
+  // Carbon front splitter, side skirts & rear diffuser
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.81, 0.016, 0.34), carbonMat);
+  splitter.position.set(0, 0.048, 0);
+  const rearGrille = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.068, 0.29), carbonMat);
+  rearGrille.position.set(0.398, 0.096, 0);
+  root.add(splitter, rearGrille);
+
+  // Smoked wraparound cabin glass + louvered rear engine bay
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.014, 0.255), glassMat);
+  windshield.position.set(-0.10, 0.168, 0);
+  windshield.rotation.z = 0.42;
+  const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.052, 0.328), glassMat);
+  sideWin.position.set(0.03, 0.162, 0);
+  const engineGlass = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.22), glassMat);
+  engineGlass.position.set(0.205, 0.174, 0);
+  engineGlass.rotation.z = -0.26;
+  root.add(windshield, sideWin, engineGlass);
+
+  // Twin-turbo V8 red valve covers visible under rear deck
+  for (const vz of [-0.045, 0.045]) {
+    const v8 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.018, 0.048), tailMat);
+    v8.position.set(0.20, 0.16, vz);
+    root.add(v8);
+  }
+
+  // Iconic NACA air ducts on hood and side doors
+  for (const side of [-1, 1]) {
+    const sideDuct = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.018), carbonMat);
+    sideDuct.position.set(0.09, 0.105, side * 0.165);
+    const upperVent = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.016, 0.016), carbonMat);
+    upperVent.position.set(0.18, 0.145, side * 0.164);
+    root.add(sideDuct, upperVent);
+  }
+  const hoodDuct = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.012, 0.075), carbonMat);
+  hoodDuct.position.set(-0.24, 0.122, 0);
+  hoodDuct.rotation.z = 0.2;
+  root.add(hoodDuct);
+
+  // Signature tall integrated F40 rear wing
+  for (const side of [-1, 1]) {
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.11, 0.018), rossoMat);
+    pylon.position.set(0.35, 0.195, side * 0.155);
+    pylon.rotation.z = -0.22;
+    root.add(pylon);
+  }
+  const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.014, 0.34), rossoMat);
+  wingBlade.position.set(0.365, 0.245, 0);
+  wingBlade.rotation.z = -0.06;
+  root.add(wingBlade);
+
+  // Front fog/headlight lenses + 4 circular F40 taillights + triple center exhaust
+  for (const lz of [-0.11, 0.11]) {
+    const fog = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.022, 0.056), fogMat);
+    fog.position.set(-0.386, 0.082, lz);
+    root.add(fog);
+  }
+  for (const tz of [-0.115, -0.075, 0.075, 0.115]) {
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 16), tailMat);
+    lamp.rotation.z = Math.PI / 2;
+    lamp.position.set(0.402, 0.105, tz);
+    root.add(lamp);
+  }
+  for (const ez of [-0.022, 0, 0.022]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.026, 12), alloyMat);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(0.402, 0.058, ez);
+    root.add(pipe);
+  }
+
+  // 4 Speedline 5-spoke magnesium alloy wheels + Pirelli tires + red brake calipers
+  for (const [wx, wz] of [
+    [-0.245, -0.155],
+    [-0.245, 0.155],
+    [0.245, -0.155],
+    [0.245, 0.155],
+  ]) {
+    const wGrp = new THREE.Group();
+    wGrp.position.set(wx, 0.068, wz);
+
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.044, 24), tireMat);
+    tire.rotation.x = Math.PI / 2;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.046, 20), alloyMat);
+    rim.rotation.x = Math.PI / 2;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 12), carbonMat);
+    hub.rotation.x = Math.PI / 2;
+    wGrp.add(tire, rim, hub);
+
+    // 5 star spokes
+    for (let sp = 0; sp < 5; sp++) {
+      const a = (sp / 5) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.034, 0.048), alloyMat);
+      spoke.position.set(Math.sin(a) * 0.016, Math.cos(a) * 0.016, 0);
+      spoke.rotation.z = -a;
+      wGrp.add(spoke);
+    }
+    root.add(wGrp);
+  }
+
+  saveGlb('ferrari_f40.glb', root);
+}
+
 buildSakuraTree();
 buildWalkman();
 buildVcrTape();
@@ -797,3 +941,4 @@ buildMemoryCard();
 buildStudioBed();
 buildCushionSofa();
 buildIemEarphones();
+buildFerrariF40();
