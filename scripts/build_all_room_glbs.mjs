@@ -626,12 +626,12 @@ function buildStudioBed() {
   mattress.position.set(0, 0.36, 0.02);
   root.add(mattress);
 
-  // Folded comforter / duvet covering lower 72% of bed + turned-down top fold
+  // Folded comforter / duvet covering lower 72% of bed + turned-down top fold (offset widths prevent Z-fighting)
   const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.31, 0.14, 1.30), duvetMat);
   duvet.position.set(0, 0.41, 0.29);
-  const topFold = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.31, 16), sheetMat);
+  const topFold = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 1.318, 20), sheetMat);
   topFold.rotation.z = Math.PI / 2;
-  topFold.position.set(0, 0.46, -0.34);
+  topFold.position.set(0, 0.455, -0.34);
   root.add(duvet, topFold);
 
   // Two real pinched/puffed sleeping pillows angled against headboard
@@ -683,11 +683,11 @@ function buildCushionSofa() {
   deck.position.y = 0.25;
   root.add(apron, deck);
 
-  // Rounded padded armrests (left & right)
+  // Rounded padded armrests (left & right — offset depth prevents Z-fighting)
   for (const side of [-1, 1]) {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.82), fabricMat);
     arm.position.set(side * 0.81, 0.40, 0);
-    const armTop = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.82, 16), fabricMat);
+    const armTop = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.826, 18), fabricMat);
     armTop.rotation.x = Math.PI / 2;
     armTop.position.set(side * 0.81, 0.61, 0);
     root.add(arm, armTop);
