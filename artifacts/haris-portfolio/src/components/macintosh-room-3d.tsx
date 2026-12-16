@@ -126,6 +126,7 @@ interface MacintoshRoom3DProps {
   onLoadProgress?: (pct: number) => void;
   tvOverlayRef?: React.RefObject<HTMLDivElement | null>;
   activeWindowTitle?: string;
+  felixEnabled?: boolean;
 }
 
 interface HotspotScreenPos {
@@ -906,6 +907,7 @@ export function MacintoshRoom3D({
   onLoadProgress,
   tvOverlayRef,
   activeWindowTitle = 'HarisOS 7.5 — Portfolio',
+  felixEnabled = true,
 }: MacintoshRoom3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
@@ -949,6 +951,7 @@ export function MacintoshRoom3D({
     onCrtBoundsChange,
     tvOverlayRef,
     activeWindowTitle,
+    felixEnabled,
   });
   propsRef.current = {
     active,
@@ -961,6 +964,7 @@ export function MacintoshRoom3D({
     onCrtBoundsChange,
     tvOverlayRef,
     activeWindowTitle,
+    felixEnabled,
   };
 
   const animStateRef = useRef({
@@ -1433,42 +1437,54 @@ export function MacintoshRoom3D({
     catTorso.position.set(0, 0.22, 0);
     catTorso.castShadow = true;
 
+    // Smooth neck bridging torso and head seamlessly
+    const catNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.085, 0.11, 16), felixBlackMat);
+    catNeck.position.set(0, 0.27, 0.19);
+    catNeck.rotation.x = 0.42;
+
     // White tuxedo chest bib
-    const catRuff = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 16), felixWhiteMat);
-    catRuff.scale.set(0.85, 1.05, 0.68);
-    catRuff.position.set(0, 0.20, 0.165);
+    const catRuff = new THREE.Mesh(new THREE.SphereGeometry(0.092, 18, 18), felixWhiteMat);
+    catRuff.scale.set(0.84, 1.08, 0.65);
+    catRuff.position.set(0, 0.20, 0.168);
 
     // Classic red collar + gold bell
-    const felixCollar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.014, 10, 20), felixCollarMat);
-    felixCollar.rotation.x = Math.PI / 2.3;
-    felixCollar.position.set(0, 0.27, 0.185);
-    const felixBell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), felixBellMat);
-    felixBell.position.set(0, 0.245, 0.265);
+    const felixCollar = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.013, 12, 24), felixCollarMat);
+    felixCollar.rotation.x = Math.PI / 2.25;
+    felixCollar.position.set(0, 0.265, 0.192);
+    const felixBell = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 12), felixBellMat);
+    felixBell.position.set(0, 0.238, 0.268);
 
     const catHead = new THREE.Group();
-    catHead.position.set(0, 0.32, 0.24);
-    const catSkull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 22, 22), felixBlackMat);
-    catSkull.scale.set(1.08, 0.95, 0.92);
-    // White tuxedo cheeks & muzzle
-    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 14), felixWhiteMat);
-    cheekL.position.set(-0.046, -0.028, 0.068);
+    catHead.position.set(0, 0.335, 0.235);
+    const catSkull = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), felixBlackMat);
+    catSkull.scale.set(1.1, 0.96, 0.94);
+    // White tuxedo cheeks, muzzle & cute cartoon smile
+    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 16), felixWhiteMat);
+    cheekL.position.set(-0.045, -0.028, 0.068);
     const cheekR = cheekL.clone();
-    cheekR.position.x = 0.046;
-    const muzzleL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), felixWhiteMat);
-    muzzleL.position.set(-0.02, -0.026, 0.104);
+    cheekR.position.x = 0.045;
+    const muzzleL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 14), felixWhiteMat);
+    muzzleL.position.set(-0.019, -0.026, 0.105);
     const muzzleR = muzzleL.clone();
-    muzzleR.position.x = 0.02;
-    const chinMesh = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), felixWhiteMat);
+    muzzleR.position.x = 0.019;
+    const chinMesh = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 14), felixWhiteMat);
     chinMesh.position.set(0, -0.052, 0.092);
-    const catNose = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), felixPinkMat);
-    catNose.position.set(0, -0.012, 0.119);
+    const smileMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.024, 0.004, 8, 16, Math.PI * 0.85),
+      pupilMat
+    );
+    smileMesh.rotation.z = Math.PI + 0.24;
+    smileMesh.position.set(0, -0.033, 0.114);
+    const catNose = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), felixPinkMat);
+    catNose.scale.set(1.15, 0.85, 0.85);
+    catNose.position.set(0, -0.012, 0.12);
 
     // Pointed black ears with pink inner triangles
-    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 10), felixBlackMat);
-    catEarL.position.set(-0.078, 0.10, -0.005);
+    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.088, 12), felixBlackMat);
+    catEarL.position.set(-0.078, 0.102, -0.005);
     catEarL.rotation.z = 0.26;
-    const catInnerEarL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 8), felixPinkMat);
-    catInnerEarL.position.set(-0.077, 0.096, 0.012);
+    const catInnerEarL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.052, 10), felixPinkMat);
+    catInnerEarL.position.set(-0.077, 0.098, 0.013);
     catInnerEarL.rotation.z = 0.26;
     const catEarR = catEarL.clone();
     catEarR.position.x = 0.078;
@@ -1477,17 +1493,29 @@ export function MacintoshRoom3D({
     catInnerEarR.position.x = 0.077;
     catInnerEarR.rotation.z = -0.26;
 
-    // Bright green Felix eyes with slit pupils
-    const catEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), felixGreenEyeMat);
-    catEyeL.scale.set(0.95, 1.15, 0.8);
-    catEyeL.position.set(-0.045, 0.02, 0.094);
+    // Expressive Felix cartoon eyes: white sclera + emerald green iris + vertical slit pupil + catchlight
+    const catScleraL = new THREE.Mesh(new THREE.SphereGeometry(0.029, 14, 14), felixWhiteMat);
+    catScleraL.scale.set(0.92, 1.22, 0.65);
+    catScleraL.position.set(-0.044, 0.022, 0.091);
+    const catScleraR = catScleraL.clone();
+    catScleraR.position.x = 0.044;
+
+    const catEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 14), felixGreenEyeMat);
+    catEyeL.scale.set(0.92, 1.18, 0.72);
+    catEyeL.position.set(-0.044, 0.022, 0.101);
     const catEyeR = catEyeL.clone();
-    catEyeR.position.x = 0.045;
-    const catPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), pupilMat);
-    catPupilL.scale.set(0.55, 1.25, 0.7);
-    catPupilL.position.set(-0.045, 0.02, 0.111);
+    catEyeR.position.x = 0.044;
+
+    const catPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 10, 10), pupilMat);
+    catPupilL.scale.set(0.55, 1.28, 0.65);
+    catPupilL.position.set(-0.044, 0.022, 0.111);
     const catPupilR = catPupilL.clone();
-    catPupilR.position.x = 0.045;
+    catPupilR.position.x = 0.044;
+
+    const eyeSparkL = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), felixWhiteMat);
+    eyeSparkL.position.set(-0.038, 0.03, 0.116);
+    const eyeSparkR = eyeSparkL.clone();
+    eyeSparkR.position.x = 0.05;
 
     // Whiskers (3 per side)
     const whiskerGroup = new THREE.Group();
@@ -1507,15 +1535,20 @@ export function MacintoshRoom3D({
       muzzleL,
       muzzleR,
       chinMesh,
+      smileMesh,
       catNose,
       catEarL,
       catInnerEarL,
       catEarR,
       catInnerEarR,
+      catScleraL,
+      catScleraR,
       catEyeL,
       catEyeR,
       catPupilL,
       catPupilR,
+      eyeSparkL,
+      eyeSparkR,
       whiskerGroup
     );
 
@@ -1550,7 +1583,7 @@ export function MacintoshRoom3D({
     catTailTip.position.set(0, 0.49, -0.22);
     catTailGroup.add(catTail, catTailTip);
 
-    catGroup.add(catTorso, catRuff, felixCollar, felixBell, catHead, catTailGroup, ...catLegs);
+    catGroup.add(catTorso, catNeck, catRuff, felixCollar, felixBell, catHead, catTailGroup, ...catLegs);
     roomGroup.add(catGroup);
 
     // Interactive 3D Ball of Yarn for Virtual Felix to bat & chase
@@ -3031,6 +3064,10 @@ export function MacintoshRoom3D({
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
       // Virtual Felix (Windows XP MyFelix Tuxedo Cat): Roam, Play with Yarn, Stretch/Groom & Nap
+      const showFelix = propsRef.current.felixEnabled !== false;
+      catGroup.visible = showFelix;
+      yarnGroup.visible = showFelix;
+
       yarnGroup.position.x += yarnVel.x * dt;
       yarnGroup.position.z += yarnVel.y * dt;
       yarnGroup.rotation.z -= yarnVel.x * dt * 8;
