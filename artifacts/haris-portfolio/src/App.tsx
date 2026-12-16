@@ -233,7 +233,6 @@ function Home() {
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [bgmPlaying, setBgmPlaying] = useState(false);
-  const [felixEnabled, setFelixEnabled] = useState(true);
   const [selectedStudy, setSelectedStudy] = useState<CaseStudy | null>(null);
   const [isStudyModalOpen, setIsStudyModalOpen] = useState(false);
 
@@ -755,7 +754,6 @@ function Home() {
               ? '04_About_Haris.txt'
               : 'HarisOS 7.5 — Portfolio'
           }
-          felixEnabled={felixEnabled}
         />
 
         {/* Live YouTube TV Overlay (Stays mounted in background even when using Macintosh OS!) */}
@@ -830,7 +828,7 @@ function Home() {
         {/* Room Mode HUD */}
         {viewMode === 'room' && (
           <>
-            {/* Top-Left Studio Brand Badge + Virtual Felix Checkbox */}
+            {/* Top-Left Studio Brand Badge */}
             <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-40 flex items-center gap-2">
               <div className="pointer-events-auto flex items-center gap-2 rounded border-2 border-black bg-white px-2.5 py-1.5 shadow-[4px_4px_0px_#000000]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#d8ee57] border border-black" />
@@ -843,22 +841,6 @@ function Home() {
                   </div>
                 </div>
               </div>
-
-              <label
-                title="Toggle Virtual Felix Cat in 3D Room"
-                className="pointer-events-auto flex items-center gap-1.5 rounded border-2 border-black bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[4px_4px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer select-none"
-              >
-                <input
-                  type="checkbox"
-                  checked={felixEnabled}
-                  onChange={(e) => {
-                    retroAudio.click();
-                    setFelixEnabled(e.target.checked);
-                  }}
-                  className="h-3.5 w-3.5 accent-black cursor-pointer"
-                />
-                <span>🐱 Felix</span>
-              </label>
             </div>
 
             {/* Top-Right Reference-Style MENU + CRT View Toggle */}
