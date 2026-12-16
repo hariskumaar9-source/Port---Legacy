@@ -2198,42 +2198,45 @@ export function MacintoshRoom3D({
       registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
     });
 
-    // Top Shelf Vinyl Collection: Graduation (Kanye West), Octane (Don Toliver), Iceman (Drake)
-    const createVinylTexture = (album: 'graduation' | 'octane' | 'iceman') => {
+    // Top Shelf Vinyl Collection: Bully (Kanye West), Octane (Don Toliver), Iceman (Drake)
+    const createVinylTexture = (album: 'bully' | 'octane' | 'iceman') => {
       const cv = document.createElement('canvas');
       cv.width = 512;
       cv.height = 512;
       const cx = cv.getContext('2d')!;
 
-      if (album === 'graduation') {
-        const g = cx.createLinearGradient(0, 0, 512, 512);
-        g.addColorStop(0, '#581c87');
-        g.addColorStop(0.5, '#db2777');
-        g.addColorStop(1, '#f97316');
+      if (album === 'bully') {
+        const g = cx.createRadialGradient(256, 230, 30, 256, 256, 360);
+        g.addColorStop(0, '#3f3f46');
+        g.addColorStop(0.55, '#18181b');
+        g.addColorStop(1, '#050507');
         cx.fillStyle = g;
         cx.fillRect(0, 0, 512, 512);
-        // Murakami-style glowing orbital rings & stars
-        cx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-        cx.lineWidth = 10;
+        // High-contrast monochrome noir silhouette + signature metallic silver grillz motif
+        cx.fillStyle = '#e4e4e7';
         cx.beginPath();
-        cx.ellipse(256, 270, 175, 72, -0.25, 0, Math.PI * 2);
-        cx.stroke();
-        // Stylized bear silhouette launching
-        cx.fillStyle = '#fde047';
-        cx.beginPath();
-        cx.arc(256, 235, 54, 0, Math.PI * 2);
-        cx.arc(216, 192, 18, 0, Math.PI * 2);
-        cx.arc(296, 192, 18, 0, Math.PI * 2);
+        cx.arc(256, 240, 108, 0, Math.PI * 2);
         cx.fill();
-        cx.fillStyle = '#18181b';
-        cx.fillRect(236, 224, 12, 12);
-        cx.fillRect(264, 224, 12, 12);
+        cx.fillStyle = '#09090b';
+        cx.fillRect(190, 200, 52, 22);
+        cx.fillRect(270, 200, 52, 22);
+        // Chrome grin / grillz bar
+        cx.fillStyle = '#d4d4d8';
+        cx.fillRect(198, 268, 116, 34);
+        cx.strokeStyle = '#18181b';
+        cx.lineWidth = 4;
+        for (let gx = 216; gx < 314; gx += 19) {
+          cx.beginPath();
+          cx.moveTo(gx, 268);
+          cx.lineTo(gx, 302);
+          cx.stroke();
+        }
         cx.fillStyle = '#ffffff';
-        cx.font = 'bold 42px sans-serif';
+        cx.font = 'bold 56px sans-serif';
         cx.textAlign = 'center';
-        cx.fillText('GRADUATION', 256, 74);
+        cx.fillText('BULLY', 256, 82);
         cx.font = 'bold 22px monospace';
-        cx.fillStyle = '#fef08a';
+        cx.fillStyle = '#a1a1aa';
         cx.fillText('KANYE WEST', 256, 466);
       } else if (album === 'octane') {
         const g = cx.createLinearGradient(0, 0, 0, 512);
@@ -2294,8 +2297,8 @@ export function MacintoshRoom3D({
       return tex;
     };
 
-    const vinylSpecs: { id: 'graduation' | 'octane' | 'iceman'; label: string; color: string; x: number }[] = [
-      { id: 'graduation', label: 'Graduation — Kanye West (Vinyl LP)', color: '#db2777', x: -0.35 },
+    const vinylSpecs: { id: 'bully' | 'octane' | 'iceman'; label: string; color: string; x: number }[] = [
+      { id: 'bully', label: 'Bully — Kanye West (Vinyl LP)', color: '#d4d4d8', x: -0.35 },
       { id: 'octane', label: 'Octane — Don Toliver (Vinyl LP)', color: '#ea580c', x: 0.0 },
       { id: 'iceman', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.35 },
     ];
@@ -2332,6 +2335,7 @@ export function MacintoshRoom3D({
       vnGrp.rotation.x = -0.10;
       vnGrp.rotation.y = idx === 0 ? 0.14 : idx === 2 ? -0.14 : 0.04;
       shelfGroup.add(vnGrp);
+      shelfBooks.push({ mesh: vnGrp, baseY: 1.705 });
       registerInteractive(sleeve, 'focus-rack', vn.label);
     });
 
