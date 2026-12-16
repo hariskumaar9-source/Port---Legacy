@@ -1405,90 +1405,170 @@ export function MacintoshRoom3D({
     const eyeAmberMat = new THREE.MeshPhysicalMaterial({ color: '#ffae19', emissive: '#4d2b00', roughness: 0.1, clearcoat: 1.0 });
     const pupilMat = new THREE.MeshBasicMaterial({ color: '#070709' });
 
-    // Realistic 3D Persian Cat Walking Around the Floor
+    // Virtual Felix the Cat (Windows XP MyFelix Tuxedo Cat) Roaming the Room
     const catGroup = new THREE.Group();
-    const catFurMat = new THREE.MeshStandardMaterial({ color: '#f8f2e8', roughness: 0.72 });
-    const catFluffMat = new THREE.MeshStandardMaterial({ color: '#eee5d6', roughness: 0.78 });
-    const catPinkMat = new THREE.MeshStandardMaterial({ color: '#f29aa7', roughness: 0.45 });
+    const felixBlackMat = new THREE.MeshStandardMaterial({ color: '#111216', roughness: 0.62 });
+    const felixWhiteMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.68 });
+    const felixPinkMat = new THREE.MeshStandardMaterial({ color: '#f472b6', roughness: 0.45 });
+    const felixGreenEyeMat = new THREE.MeshStandardMaterial({
+      color: '#4ade80',
+      emissive: '#16a34a',
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+    });
+    const felixCollarMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4 });
+    const felixBellMat = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 });
 
     const catTorsoPts = [
-      new THREE.Vector2(0.01, -0.20),
-      new THREE.Vector2(0.095, -0.16),
-      new THREE.Vector2(0.115, -0.06),
-      new THREE.Vector2(0.112, 0.08),
-      new THREE.Vector2(0.125, 0.17),
+      new THREE.Vector2(0.01, -0.21),
+      new THREE.Vector2(0.088, -0.17),
+      new THREE.Vector2(0.105, -0.05),
+      new THREE.Vector2(0.102, 0.08),
+      new THREE.Vector2(0.112, 0.17),
       new THREE.Vector2(0.01, 0.21),
     ];
-    const catTorso = new THREE.Mesh(new THREE.LatheGeometry(catTorsoPts, 20), catFurMat);
+    const catTorso = new THREE.Mesh(new THREE.LatheGeometry(catTorsoPts, 20), felixBlackMat);
     catTorso.rotation.x = Math.PI / 2;
-    catTorso.scale.set(1.0, 1.0, 0.92);
+    catTorso.scale.set(0.95, 1.0, 0.94);
     catTorso.position.set(0, 0.22, 0);
     catTorso.castShadow = true;
 
-    const catRuff = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 18), catFluffMat);
-    catRuff.scale.set(1.05, 0.95, 0.85);
-    catRuff.position.set(0, 0.24, 0.155);
+    // White tuxedo chest bib
+    const catRuff = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 16), felixWhiteMat);
+    catRuff.scale.set(0.85, 1.05, 0.68);
+    catRuff.position.set(0, 0.20, 0.165);
+
+    // Classic red collar + gold bell
+    const felixCollar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.014, 10, 20), felixCollarMat);
+    felixCollar.rotation.x = Math.PI / 2.3;
+    felixCollar.position.set(0, 0.27, 0.185);
+    const felixBell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), felixBellMat);
+    felixBell.position.set(0, 0.245, 0.265);
 
     const catHead = new THREE.Group();
-    catHead.position.set(0, 0.30, 0.245);
-    const catSkull = new THREE.Mesh(new THREE.SphereGeometry(0.125, 22, 22), catFurMat);
-    catSkull.scale.set(1.12, 0.96, 0.92);
-    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 14), catFluffMat);
-    cheekL.position.set(-0.052, -0.025, 0.065);
+    catHead.position.set(0, 0.32, 0.24);
+    const catSkull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 22, 22), felixBlackMat);
+    catSkull.scale.set(1.08, 0.95, 0.92);
+    // White tuxedo cheeks & muzzle
+    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 14), felixWhiteMat);
+    cheekL.position.set(-0.046, -0.028, 0.068);
     const cheekR = cheekL.clone();
-    cheekR.position.x = 0.052;
-    const muzzleL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), catFurMat);
-    muzzleL.position.set(-0.022, -0.024, 0.105);
+    cheekR.position.x = 0.046;
+    const muzzleL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), felixWhiteMat);
+    muzzleL.position.set(-0.02, -0.026, 0.104);
     const muzzleR = muzzleL.clone();
-    muzzleR.position.x = 0.022;
-    const catNose = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), catPinkMat);
-    catNose.position.set(0, -0.012, 0.118);
-    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.075, 10), catFluffMat);
-    catEarL.position.set(-0.082, 0.095, -0.01);
-    catEarL.rotation.z = 0.25;
+    muzzleR.position.x = 0.02;
+    const chinMesh = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), felixWhiteMat);
+    chinMesh.position.set(0, -0.052, 0.092);
+    const catNose = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), felixPinkMat);
+    catNose.position.set(0, -0.012, 0.119);
+
+    // Pointed black ears with pink inner triangles
+    const catEarL = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 10), felixBlackMat);
+    catEarL.position.set(-0.078, 0.10, -0.005);
+    catEarL.rotation.z = 0.26;
+    const catInnerEarL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 8), felixPinkMat);
+    catInnerEarL.position.set(-0.077, 0.096, 0.012);
+    catInnerEarL.rotation.z = 0.26;
     const catEarR = catEarL.clone();
-    catEarR.position.x = 0.082;
-    catEarR.rotation.z = -0.25;
-    const catEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), eyeAmberMat);
-    catEyeL.position.set(-0.048, 0.016, 0.096);
+    catEarR.position.x = 0.078;
+    catEarR.rotation.z = -0.26;
+    const catInnerEarR = catInnerEarL.clone();
+    catInnerEarR.position.x = 0.077;
+    catInnerEarR.rotation.z = -0.26;
+
+    // Bright green Felix eyes with slit pupils
+    const catEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), felixGreenEyeMat);
+    catEyeL.scale.set(0.95, 1.15, 0.8);
+    catEyeL.position.set(-0.045, 0.02, 0.094);
     const catEyeR = catEyeL.clone();
-    catEyeR.position.x = 0.048;
-    const catPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 8), pupilMat);
-    catPupilL.position.set(-0.048, 0.016, 0.112);
+    catEyeR.position.x = 0.045;
+    const catPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), pupilMat);
+    catPupilL.scale.set(0.55, 1.25, 0.7);
+    catPupilL.position.set(-0.045, 0.02, 0.111);
     const catPupilR = catPupilL.clone();
-    catPupilR.position.x = 0.048;
-    catHead.add(catSkull, cheekL, cheekR, muzzleL, muzzleR, catNose, catEarL, catEarR, catEyeL, catEyeR, catPupilL, catPupilR);
+    catPupilR.position.x = 0.045;
+
+    // Whiskers (3 per side)
+    const whiskerGroup = new THREE.Group();
+    [-1, 1].forEach((side) => {
+      [-0.01, -0.022, -0.034].forEach((wy, wi) => {
+        const wMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.001, 0.085, 6), felixWhiteMat);
+        wMesh.rotation.z = Math.PI / 2 + side * (wi - 1) * 0.12;
+        wMesh.position.set(side * 0.068, wy, 0.095);
+        whiskerGroup.add(wMesh);
+      });
+    });
+
+    catHead.add(
+      catSkull,
+      cheekL,
+      cheekR,
+      muzzleL,
+      muzzleR,
+      chinMesh,
+      catNose,
+      catEarL,
+      catInnerEarL,
+      catEarR,
+      catInnerEarR,
+      catEyeL,
+      catEyeR,
+      catPupilL,
+      catPupilR,
+      whiskerGroup
+    );
 
     const makeCatLeg = (lx: number, lz: number) => {
       const lg = new THREE.Group();
       lg.position.set(lx, 0.14, lz);
-      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.095, 6, 12), catFurMat);
-      limb.position.y = -0.06;
+      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.095, 6, 12), felixBlackMat);
+      limb.position.y = -0.055;
       limb.castShadow = true;
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), catFluffMat);
-      paw.scale.set(1, 0.65, 1.2);
-      paw.position.set(0, -0.12, 0.012);
+      // Crisp white tuxedo paws/socks
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.033, 10, 10), felixWhiteMat);
+      paw.scale.set(1, 0.68, 1.22);
+      paw.position.set(0, -0.118, 0.012);
       lg.add(limb, paw);
       return lg;
     };
     const catLegs = [
-      makeCatLeg(-0.07, 0.14),
-      makeCatLeg(0.07, 0.14),
-      makeCatLeg(-0.07, -0.14),
-      makeCatLeg(0.07, -0.14),
+      makeCatLeg(-0.065, 0.14),
+      makeCatLeg(0.065, 0.14),
+      makeCatLeg(-0.065, -0.14),
+      makeCatLeg(0.065, -0.14),
     ];
     const tailCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.22, -0.18),
-      new THREE.Vector3(0, 0.30, -0.28),
-      new THREE.Vector3(0, 0.40, -0.30),
-      new THREE.Vector3(0, 0.46, -0.23),
+      new THREE.Vector3(0, 0.31, -0.28),
+      new THREE.Vector3(0, 0.42, -0.30),
+      new THREE.Vector3(0, 0.49, -0.22),
     ]);
-    const catTail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 14, 0.036, 10, false), catFluffMat);
-    catTail.position.set(0, 0, 0);
-    catGroup.add(catTorso, catRuff, catHead, catTail, ...catLegs);
+    const catTailGroup = new THREE.Group();
+    const catTail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 14, 0.026, 10, false), felixBlackMat);
+    const catTailTip = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), felixWhiteMat);
+    catTailTip.position.set(0, 0.49, -0.22);
+    catTailGroup.add(catTail, catTailTip);
+
+    catGroup.add(catTorso, catRuff, felixCollar, felixBell, catHead, catTailGroup, ...catLegs);
     roomGroup.add(catGroup);
 
-    // Cozy 3D Cat Bed right next to the Bird Stand (Cat walks 10m / naps 10m)
+    // Interactive 3D Ball of Yarn for Virtual Felix to bat & chase
+    const yarnPos = new THREE.Vector3(1.65, 0.085, 2.15);
+    const yarnVel = new THREE.Vector2(0, 0);
+    const yarnGroup = new THREE.Group();
+    yarnGroup.position.copy(yarnPos);
+    const yarnMat = new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.85 });
+    const yarnMesh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), yarnMat);
+    yarnMesh.castShadow = true;
+    const yarnStripe1 = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.012, 8, 20), yarnMat);
+    const yarnStripe2 = yarnStripe1.clone();
+    yarnStripe2.rotation.x = Math.PI / 2.2;
+    yarnStripe2.rotation.y = Math.PI / 3;
+    yarnGroup.add(yarnMesh, yarnStripe1, yarnStripe2);
+    roomGroup.add(yarnGroup);
+
+    // Cozy 3D Cat Bed right next to the Bird Stand
     const catBedPos = new THREE.Vector3(3.35, 0, 1.35);
     const catBedGroup = new THREE.Group();
     catBedGroup.position.copy(catBedPos);
@@ -1506,9 +1586,18 @@ export function MacintoshRoom3D({
     catBedGroup.add(bedRim, bedPad);
     roomGroup.add(catBedGroup);
 
-    // Optional Blender GLB upgrade loader (activates automatically for /models/*.glb)
     let riggedCatLegs: THREE.Object3D[] = catLegs;
-    let riggedCatTail: THREE.Object3D = catTail;
+    let riggedCatTail: THREE.Object3D = catTailGroup;
+    let felixHappyTimer = 0;
+    let felixActionBubbleTimer = 0;
+    const felixMoods = [
+      '🐱 Felix: *Purrrr...*',
+      '🐱 Felix: *Meow!*',
+      '🐱 Felix: *Bats the yarn!*',
+      '🐱 Felix: *Stretches lazily*',
+      '🐱 Felix: *Grooming paws*',
+    ];
+    let felixMoodIdx = 0;
     const gltfLoader = new GLTFLoader();
     const tryLoadBlenderGlb = (
       url: string,
@@ -1537,14 +1626,16 @@ export function MacintoshRoom3D({
         }
       );
     };
-    tryLoadBlenderGlb('/models/persian_cat.glb', catGroup, 1, undefined, undefined, (root) => {
-      const fl = root.getObjectByName('CatLegFL');
-      const fr = root.getObjectByName('CatLegFR');
-      const bl = root.getObjectByName('CatLegBL');
-      const br = root.getObjectByName('CatLegBR');
-      const tl = root.getObjectByName('CatTail');
-      if (fl && fr && bl && br) riggedCatLegs = [fl, fr, bl, br];
-      if (tl) riggedCatTail = tl;
+    // Keep Virtual Felix (MyFelix Tuxedo Cat) interactive instead of overwriting with Persian GLB
+    catGroup.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
+      }
+    });
+    yarnGroup.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
+      }
     });
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
@@ -2683,6 +2774,18 @@ export function MacintoshRoom3D({
         } else if (actionId === 'spin-chair') {
           retroAudio.click();
           chairSpinVel = 9.5;
+        } else if (actionId === 'pet-felix') {
+          retroAudio.windowOpen();
+          felixHappyTimer = 2.6;
+          felixMoodIdx = (felixMoodIdx + 1) % felixMoods.length;
+          felixActionBubbleTimer = 2.8;
+          setHoveredPart(felixMoods[felixMoodIdx]);
+        } else if (actionId === 'bat-yarn') {
+          retroAudio.click();
+          const ang = Math.random() * Math.PI * 2;
+          yarnVel.set(Math.cos(ang) * 1.4, Math.sin(ang) * 1.4);
+          felixHappyTimer = 1.8;
+          setHoveredPart('🧶 Felix: *Chases the yarn!*');
         } else if (actionId === 'enter-os') {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os' });
@@ -2927,29 +3030,99 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // Persian Cat: 10-minute walk / 10-minute nap interval in its Cat Bed next to the right wall
+      // Virtual Felix (Windows XP MyFelix Tuxedo Cat): Roam, Play with Yarn, Stretch/Groom & Nap
+      yarnGroup.position.x += yarnVel.x * dt;
+      yarnGroup.position.z += yarnVel.y * dt;
+      yarnGroup.rotation.z -= yarnVel.x * dt * 8;
+      yarnGroup.rotation.x += yarnVel.y * dt * 8;
+      yarnVel.multiplyScalar(Math.max(0, 1 - dt * 2.4));
+      if (yarnGroup.position.x < -1.2 || yarnGroup.position.x > 3.6) yarnVel.x *= -0.8;
+      if (yarnGroup.position.z < 0.8 || yarnGroup.position.z > 3.6) yarnVel.y *= -0.8;
+      yarnGroup.position.x = THREE.MathUtils.clamp(yarnGroup.position.x, -1.2, 3.6);
+      yarnGroup.position.z = THREE.MathUtils.clamp(yarnGroup.position.z, 0.8, 3.6);
+
+      if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
+      if (felixActionBubbleTimer > 0) felixActionBubbleTimer = Math.max(0, felixActionBubbleTimer - dt);
+
       const catCycle = elapsed % 1200;
-      if (catCycle < 600) {
-        const catT = elapsed * 0.36;
-        const walkX = 0.55 + Math.sin(catT) * 1.85;
-        const walkZ = 1.85 + Math.cos(catT) * 1.15;
-        const dxCat = Math.cos(catT) * 1.85;
-        const dzCat = -Math.sin(catT) * 1.15;
-        catGroup.position.lerp(
-          new THREE.Vector3(walkX, Math.abs(Math.sin(elapsed * 7.5)) * 0.012, walkZ),
-          dt * 4
-        );
-        catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 1, dt * 5);
-        catGroup.rotation.y = Math.atan2(dxCat, dzCat);
-        const stride = Math.sin(elapsed * 7.5) * 0.38;
-        riggedCatLegs[0].rotation.x = stride;
-        riggedCatLegs[3].rotation.x = stride;
-        riggedCatLegs[1].rotation.x = -stride;
-        riggedCatLegs[2].rotation.x = -stride;
-        riggedCatTail.rotation.z = Math.sin(elapsed * 4.2) * 0.28;
+      const playPhase = elapsed % 44;
+      if (felixHappyTimer > 0) {
+        // Petted / Happy reaction: joyful hop + tail wag + look at viewer
+        const hop = Math.abs(Math.sin(elapsed * 12)) * 0.12;
+        catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, hop, dt * 10);
+        catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.06;
+        catHead.rotation.x = -0.22;
+        catHead.rotation.z = Math.sin(elapsed * 9) * 0.14;
+        riggedCatTail.rotation.z = Math.sin(elapsed * 14) * 0.55;
+        catEarL.rotation.z = 0.26 + Math.sin(elapsed * 16) * 0.12;
+        catEarR.rotation.z = -0.26 - Math.sin(elapsed * 16) * 0.12;
+      } else if (catCycle < 600) {
+        if (playPhase >= 16 && playPhase < 24) {
+          // Trots over to the Ball of Yarn & bats it playfully
+          const distToYarn = Math.hypot(yarnGroup.position.x - catGroup.position.x, yarnGroup.position.z - catGroup.position.z);
+          const dxY = yarnGroup.position.x - catGroup.position.x;
+          const dzY = yarnGroup.position.z - catGroup.position.z;
+          catGroup.rotation.y = Math.atan2(dxY, dzY);
+          if (distToYarn > 0.34) {
+            catGroup.position.lerp(
+              new THREE.Vector3(yarnGroup.position.x, Math.abs(Math.sin(elapsed * 9)) * 0.015, yarnGroup.position.z),
+              dt * 2.5
+            );
+            const stride = Math.sin(elapsed * 9) * 0.42;
+            riggedCatLegs[0].rotation.x = stride;
+            riggedCatLegs[3].rotation.x = stride;
+            riggedCatLegs[1].rotation.x = -stride;
+            riggedCatLegs[2].rotation.x = -stride;
+          } else {
+            // Bat the yarn with right front paw!
+            const bat = Math.sin(elapsed * 10);
+            riggedCatLegs[1].rotation.x = -0.65 + bat * 0.45;
+            riggedCatLegs[0].rotation.x = 0;
+            riggedCatLegs[2].rotation.x = 0;
+            riggedCatLegs[3].rotation.x = 0;
+            if (bat > 0.92 && yarnVel.length() < 0.25) {
+              yarnVel.set((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4);
+            }
+          }
+          catHead.rotation.x = 0.18;
+          riggedCatTail.rotation.z = Math.sin(elapsed * 7) * 0.38;
+        } else if (playPhase >= 24 && playPhase < 31) {
+          // Sit, look around & groom/stretch (classic MyFelix idle personality)
+          catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 6);
+          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.93, dt * 4);
+          catHead.rotation.y = Math.sin(elapsed * 1.6) * 0.35;
+          catHead.rotation.x = Math.sin(elapsed * 3.2) * 0.12;
+          riggedCatLegs.forEach((leg) => {
+            leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0.15, dt * 4);
+          });
+          riggedCatTail.rotation.z = Math.sin(elapsed * 2.5) * 0.22;
+        } else {
+          // Roaming around Haris's room
+          const catT = elapsed * 0.38;
+          const walkX = 0.55 + Math.sin(catT) * 1.85;
+          const walkZ = 1.85 + Math.cos(catT) * 1.15;
+          const dxCat = Math.cos(catT) * 1.85;
+          const dzCat = -Math.sin(catT) * 1.15;
+          catGroup.position.lerp(
+            new THREE.Vector3(walkX, Math.abs(Math.sin(elapsed * 7.8)) * 0.014, walkZ),
+            dt * 4
+          );
+          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 1, dt * 5);
+          catGroup.rotation.y = Math.atan2(dxCat, dzCat);
+          catHead.rotation.x = Math.sin(elapsed * 2.1) * 0.08;
+          catHead.rotation.y = Math.sin(elapsed * 1.2) * 0.18;
+          catHead.rotation.z = 0;
+          const stride = Math.sin(elapsed * 7.8) * 0.4;
+          riggedCatLegs[0].rotation.x = stride;
+          riggedCatLegs[3].rotation.x = stride;
+          riggedCatLegs[1].rotation.x = -stride;
+          riggedCatLegs[2].rotation.x = -stride;
+          riggedCatTail.rotation.z = Math.sin(elapsed * 4.5) * 0.32;
+        }
       } else {
         catGroup.position.lerp(new THREE.Vector3(catBedPos.x, -0.025, catBedPos.z), dt * 2.2);
         catGroup.scale.y = 0.84 + Math.sin(elapsed * 1.8) * 0.025;
+        catHead.rotation.x = 0.15;
         riggedCatLegs.forEach((leg) => {
           leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, Math.PI / 2.4, dt * 4);
         });
