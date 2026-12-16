@@ -2198,114 +2198,18 @@ export function MacintoshRoom3D({
       registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
     });
 
-    // Top Shelf Vinyl Collection: Bully (Kanye West), Octane (Don Toliver), Iceman (Drake)
-    const createVinylTexture = (album: 'bully' | 'octane' | 'iceman') => {
-      const cv = document.createElement('canvas');
-      cv.width = 512;
-      cv.height = 512;
-      const cx = cv.getContext('2d')!;
-
-      if (album === 'bully') {
-        const g = cx.createRadialGradient(256, 230, 30, 256, 256, 360);
-        g.addColorStop(0, '#3f3f46');
-        g.addColorStop(0.55, '#18181b');
-        g.addColorStop(1, '#050507');
-        cx.fillStyle = g;
-        cx.fillRect(0, 0, 512, 512);
-        // High-contrast monochrome noir silhouette + signature metallic silver grillz motif
-        cx.fillStyle = '#e4e4e7';
-        cx.beginPath();
-        cx.arc(256, 240, 108, 0, Math.PI * 2);
-        cx.fill();
-        cx.fillStyle = '#09090b';
-        cx.fillRect(190, 200, 52, 22);
-        cx.fillRect(270, 200, 52, 22);
-        // Chrome grin / grillz bar
-        cx.fillStyle = '#d4d4d8';
-        cx.fillRect(198, 268, 116, 34);
-        cx.strokeStyle = '#18181b';
-        cx.lineWidth = 4;
-        for (let gx = 216; gx < 314; gx += 19) {
-          cx.beginPath();
-          cx.moveTo(gx, 268);
-          cx.lineTo(gx, 302);
-          cx.stroke();
-        }
-        cx.fillStyle = '#ffffff';
-        cx.font = 'bold 56px sans-serif';
-        cx.textAlign = 'center';
-        cx.fillText('BULLY', 256, 82);
-        cx.font = 'bold 22px monospace';
-        cx.fillStyle = '#a1a1aa';
-        cx.fillText('KANYE WEST', 256, 466);
-      } else if (album === 'octane') {
-        const g = cx.createLinearGradient(0, 0, 0, 512);
-        g.addColorStop(0, '#09090b');
-        g.addColorStop(0.65, '#431407');
-        g.addColorStop(1, '#ea580c');
-        cx.fillStyle = g;
-        cx.fillRect(0, 0, 512, 512);
-        // Chrome tachometer / nitro ring
-        cx.strokeStyle = '#fb923c';
-        cx.lineWidth = 16;
-        cx.beginPath();
-        cx.arc(256, 265, 130, Math.PI * 0.75, Math.PI * 2.25);
-        cx.stroke();
-        cx.strokeStyle = '#facc15';
-        cx.lineWidth = 8;
-        cx.beginPath();
-        cx.moveTo(256, 265);
-        cx.lineTo(345, 185);
-        cx.stroke();
-        cx.fillStyle = '#ffffff';
-        cx.font = 'bold 54px sans-serif';
-        cx.textAlign = 'center';
-        cx.fillText('OCTANE', 256, 86);
-        cx.font = 'bold 22px monospace';
-        cx.fillStyle = '#fdba74';
-        cx.fillText('DON TOLIVER', 256, 466);
-      } else {
-        const g = cx.createLinearGradient(0, 0, 512, 512);
-        g.addColorStop(0, '#020617');
-        g.addColorStop(0.55, '#0c4a6e');
-        g.addColorStop(1, '#67e8f9');
-        cx.fillStyle = g;
-        cx.fillRect(0, 0, 512, 512);
-        // Faceted ice crystal shards
-        cx.fillStyle = 'rgba(165, 243, 252, 0.35)';
-        cx.beginPath();
-        cx.moveTo(256, 115);
-        cx.lineTo(350, 260);
-        cx.lineTo(256, 395);
-        cx.lineTo(162, 260);
-        cx.closePath();
-        cx.fill();
-        cx.strokeStyle = '#cffafe';
-        cx.lineWidth = 6;
-        cx.stroke();
-        cx.fillStyle = '#ecfeff';
-        cx.font = 'bold 54px sans-serif';
-        cx.textAlign = 'center';
-        cx.fillText('ICEMAN', 256, 84);
-        cx.font = 'bold 22px monospace';
-        cx.fillStyle = '#a5f3fc';
-        cx.fillText('DRAKE', 256, 466);
-      }
-      const tex = new THREE.CanvasTexture(cv);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      posterTextures.push(tex);
-      return tex;
-    };
-
-    const vinylSpecs: { id: 'bully' | 'octane' | 'iceman'; label: string; color: string; x: number }[] = [
-      { id: 'bully', label: 'Bully — Kanye West (Vinyl LP)', color: '#d4d4d8', x: -0.35 },
-      { id: 'octane', label: 'Octane — Don Toliver (Vinyl LP)', color: '#ea580c', x: 0.0 },
-      { id: 'iceman', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.35 },
+    // Top Shelf Vinyl Collection: Bully (Kanye West / Ye), Octane (Don Toliver), Iceman (Drake)
+    const vinylSpecs: { id: 'bully' | 'octane' | 'iceman'; coverUrl: string; label: string; color: string; x: number }[] = [
+      { id: 'bully', coverUrl: '/vinyls/bully.jpg', label: 'Bully — Kanye West (Vinyl LP)', color: '#d4d4d8', x: -0.35 },
+      { id: 'octane', coverUrl: '/vinyls/octane.jpg', label: 'Octane — Don Toliver (Vinyl LP)', color: '#ea580c', x: 0.0 },
+      { id: 'iceman', coverUrl: '/vinyls/iceman.jpg', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.35 },
     ];
     const vinylDiscMat = new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.22, metalness: 0.35 });
     vinylSpecs.forEach((vn, idx) => {
       const vnGrp = new THREE.Group();
-      const vTex = createVinylTexture(vn.id);
+      const vTex = textureLoader.load(vn.coverUrl);
+      vTex.colorSpace = THREE.SRGBColorSpace;
+      posterTextures.push(vTex);
       const sleeve = new THREE.Mesh(
         new THREE.BoxGeometry(0.275, 0.275, 0.012),
         [
@@ -3239,7 +3143,7 @@ export function MacintoshRoom3D({
       { id: 'power', label: 'Power', pos: new THREE.Vector3(0.32, 0.92, -0.18) },
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.62, 0.94, -0.14) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.55, -2.28) },
-      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.55, 1.85, -1.75) },
+      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.55, 2.18, -1.75) },
     ];
 
     let frameCount = 0;
