@@ -2004,9 +2004,9 @@ export function MacintoshRoom3D({
       registerInteractive(box, 'toggle-bgm', `${label} (Click for 7.1 Music)`);
     };
 
-    // Front-Left & Front-Right desk studio monitors
-    addSurroundSpeaker(-1.02, 0.99, -0.45, 0.25, 0.95, '7.1 Front-Left Monitor');
-    addSurroundSpeaker(1.02, 0.99, -0.45, -0.25, 0.95, '7.1 Front-Right Monitor');
+    // Front-Left & Front-Right desk studio monitors (seated flush on desk top y=0.815)
+    addSurroundSpeaker(-1.02, 0.976, -0.45, 0.25, 0.95, '7.1 Front-Left Monitor');
+    addSurroundSpeaker(1.02, 0.976, -0.45, -0.25, 0.95, '7.1 Front-Right Monitor');
     // Front-Center speaker below the TV
     addSurroundSpeaker(0, 2.30, -2.35, 0, 0.85, '7.1 Center Channel');
     // Side-Left & Side-Right wall surrounds (mounted flush on side walls)
