@@ -866,7 +866,7 @@ function Home() {
                   { label: '04_About_Haris.txt', id: 'about' },
                   { label: '05_Contact_Desk.app', id: 'contact' },
                   { label: '✦ Discuss Project Brief', id: 'project-modal' },
-                  { label: '⚖ Parody & Fair-Use Notice', id: 'disclaimer' },
+                  { label: '⚖ Dark Comedy & Parody Notice', id: 'disclaimer' },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -1988,7 +1988,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="disclaimer"
-          title="Disclaimer.fldr — Parody & Fair-Use Notice"
+          title="Disclaimer.fldr — Dark Comedy, Parody & Fair-Use"
           isOpen={windows.disclaimer}
           onClose={() => closeWindow('disclaimer')}
           zIndex={zIndices.disclaimer}
@@ -1999,10 +1999,10 @@ function Home() {
           <div className="space-y-3.5 font-mono text-xs text-[#111111] dark:text-zinc-100">
             <div className="rounded border-2 border-black bg-[#e03a3e] p-3 text-white shadow-[3px_3px_0px_#000]">
               <h2 className="text-sm font-bold uppercase tracking-wider">
-                Parody, Transformative Art &amp; Fair-Use Legal Notice
+                Dark Comedy, Parody &amp; Fair-Use Legal Disclaimer
               </h2>
               <p className="mt-1 text-[11px] font-medium text-white/90">
-                100% Non-Commercial Creative Portfolio · Transformative Parody · Zero Piracy
+                100% Satirical Dark-Comedy Studio · Non-Commercial Parody · Zero Piracy
               </p>
             </div>
 
@@ -2049,8 +2049,9 @@ function Home() {
             </div>
 
             <div className="rounded border-2 border-black bg-[#f4f4f0] dark:bg-[#18181f] p-3 text-[11px] font-semibold text-black/80 dark:text-zinc-300">
-              Protected as transformative parody &amp; fair use/dealing (17 U.S.C. § 107 / Indian Copyright Act § 52).
-              Rights holders with any concern may email{' '}
+              Dark Comedy &amp; Satire Notice: Everything in this 3D studio (action figures, music, books, posters, and
+              retro hardware) is presented strictly as satirical dark comedy, transformative parody, and fair use/dealing
+              (17 U.S.C. § 107 / Indian Copyright Act § 52). Rights holders with any concern may email{' '}
               <a href="mailto:hariskum_ar@zohomail.in" className="underline font-bold dark:text-[#d8ee57]">
                 hariskum_ar@zohomail.in
               </a>{' '}
