@@ -35,6 +35,74 @@ const EMAILJS_TEMPLATE_ID = 'template_mc4invn';
 const EMAILJS_PUBLIC_KEY = 'YL2lgxieH9RZa6qay';
 const LIVE_PORTFOLIO_URL = 'https://port---legacy.hariskumaar-9.workers.dev';
 
+const MAX_API_BODY_BYTES = 8192;
+const API_RATE_LIMIT_PER_MIN = 60;
+const EXCEL_FAIL_LIMIT_15M = 5;
+
+const BLOCKED_PROBE_PATTERNS = [
+  /^\/(\.env|\.git|\.svn|\.hg|\.htaccess|\.htpasswd|wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|actuator|server-status|vendor\/phpunit)/i,
+  /\.(php|asp|aspx|jsp|cgi|exe|dll|bat|cmd|ps1|sh|msi|vbs|scr)$/i,
+];
+
+const CSP_HEADER = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https://i.ytimg.com",
+  "connect-src 'self' https://api.emailjs.com blob: data:",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  'upgrade-insecure-requests',
+].join('; ');
+
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set('Content-Security-Policy', CSP_HEADER);
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('X-XSS-Protection', '0');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=()'
+  );
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+function sanitizeText(input: unknown, maxLen: number): string {
+  if (typeof input !== 'string') return '';
+  return input
+    .replace(/[\u0000-\u001F\u007F<>]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeSpreadsheetCell(value: string): string {
+  const cleaned = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+  // Prevent CSV/Excel formula injection (=, +, -, @, tab, CR)
+  return /^[=+\-@\t\r]/.test(cleaned) ? `'${cleaned}` : cleaned;
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function sha256Hex(input: string): Promise<string> {
   const bytes = new TextEncoder().encode(input);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -48,9 +116,22 @@ async function getReportAccessKey(env: Env): Promise<string> {
   return (await sha256Hex(`${seed}:excel-export`)).slice(0, 24);
 }
 
+async function checkRateLimit(
+  kv: Env['PORTFOLIO_ANALYTICS'],
+  key: string,
+  limit: number,
+  ttlSeconds: number
+): Promise<boolean> {
+  const raw = await kv.get(key);
+  const count = Number.parseInt(raw || '0', 10) || 0;
+  if (count >= limit) return false;
+  await kv.put(key, String(count + 1), { expirationTtl: ttlSeconds });
+  return true;
+}
+
 function detectDeviceName(ua: string, clientModel?: string, clientPlatform?: string, chModel?: string): string {
-  const model = (clientModel || chModel || '').replace(/"/g, '').trim();
-  const platform = (clientPlatform || '').replace(/"/g, '').trim();
+  const model = sanitizeText((clientModel || chModel || '').replace(/"/g, ''), 64);
+  const platform = sanitizeText((clientPlatform || '').replace(/"/g, ''), 32);
 
   if (model) {
     return platform ? `${model} (${platform})` : model;
@@ -132,15 +213,15 @@ function buildExcelWorkbook(snapshot: DailyArchiveSnapshot): string {
       const intent = summarizeVisitorIntent(activities);
       const timeline = activities.join(' -> ') || 'Initial landing';
       const cells = [
-        v.name,
-        v.device,
-        v.location,
-        v.country,
+        sanitizeSpreadsheetCell(v.name),
+        sanitizeSpreadsheetCell(v.device),
+        sanitizeSpreadsheetCell(v.location),
+        sanitizeSpreadsheetCell(v.country),
         String(v.views),
         v.firstSeenAt,
         v.lastSeenAt,
-        intent,
-        timeline,
+        sanitizeSpreadsheetCell(intent),
+        sanitizeSpreadsheetCell(timeline),
       ];
       return `<Row>${cells
         .map((val, idx) =>
@@ -155,10 +236,10 @@ function buildExcelWorkbook(snapshot: DailyArchiveSnapshot): string {
   const activityRows = snapshot.logs
     .flatMap((v) =>
       (v.activities && v.activities.length > 0 ? v.activities : ['Initial landing']).map((act) => ({
-        name: v.name,
-        device: v.device,
-        location: v.location,
-        act,
+        name: sanitizeSpreadsheetCell(v.name),
+        device: sanitizeSpreadsheetCell(v.device),
+        location: sanitizeSpreadsheetCell(v.location),
+        act: sanitizeSpreadsheetCell(act),
       }))
     )
     .map(
@@ -228,7 +309,7 @@ function buildExcelWorkbook(snapshot: DailyArchiveSnapshot): string {
 }
 
 function csvCell(val: string | number): string {
-  const s = String(val ?? '');
+  const s = sanitizeSpreadsheetCell(String(val ?? ''));
   return `"${s.replace(/"/g, '""')}"`;
 }
 
@@ -306,14 +387,17 @@ async function getStats(kv: Env['PORTFOLIO_ANALYTICS']) {
   };
 }
 
-function jsonResponse(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
+function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+  return withSecurityHeaders(
+    new Response(JSON.stringify(data), {
+      status,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        ...extraHeaders,
+      },
+    })
+  );
 }
 
 async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number; detail?: string }> {
@@ -331,7 +415,6 @@ async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number;
     logs: stats.logs,
   };
 
-  // Persist snapshot before emailing so the Excel download link always has today's data
   await env.PORTFOLIO_ANALYTICS.put('last_daily_archive', JSON.stringify(snapshot), {
     expirationTtl: 60 * 60 * 24 * 14,
   });
@@ -421,7 +504,6 @@ async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number;
     return { ok: false, status: res.status, detail: errText };
   }
 
-  // Only reset the daily period counters after EmailJS confirms delivery
   await Promise.all([
     env.PORTFOLIO_ANALYTICS.put('period_visits', '0'),
     env.PORTFOLIO_ANALYTICS.put('unique_period_visits', '0'),
@@ -437,7 +519,37 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Block common malware, ransomware, and CMS exploit probe paths immediately
+    if (BLOCKED_PROBE_PATTERNS.some((pattern) => pattern.test(url.pathname))) {
+      return jsonResponse({ error: 'Forbidden' }, 403);
+    }
+
+    // Restrict HTTP methods strictly
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) {
+      return jsonResponse({ error: 'Method Not Allowed' }, 405);
+    }
+
+    // Per-IPv4/IPv6 rate limiting on all /api/* routes
+    if (url.pathname.startsWith('/api/')) {
+      const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+      const ipHash = (await sha256Hex(`rl:${ip}`)).slice(0, 20);
+      const allowed = await checkRateLimit(
+        env.PORTFOLIO_ANALYTICS,
+        `rl_min:${ipHash}`,
+        API_RATE_LIMIT_PER_MIN,
+        60
+      );
+      if (!allowed) {
+        return jsonResponse({ error: 'Too Many Requests' }, 429, { 'Retry-After': '60' });
+      }
+    }
+
     if (url.pathname === '/api/visit' && request.method === 'POST') {
+      const contentLength = Number.parseInt(request.headers.get('content-length') || '0', 10);
+      if (contentLength > MAX_API_BODY_BYTES) {
+        return jsonResponse({ error: 'Payload Too Large' }, 413);
+      }
+
       let body: {
         visitorName?: string;
         deviceModel?: string;
@@ -445,7 +557,11 @@ export default {
         identifyOnly?: boolean;
       } = {};
       try {
-        body = await request.json();
+        const rawText = await request.text();
+        if (rawText.length > MAX_API_BODY_BYTES) {
+          return jsonResponse({ error: 'Payload Too Large' }, 413);
+        }
+        body = rawText ? JSON.parse(rawText) : {};
       } catch {
         body = {};
       }
@@ -482,7 +598,7 @@ export default {
         nextCountries[country] = (nextCountries[country] || 0) + 1;
       }
 
-      const cleanedName = typeof body.visitorName === 'string' ? body.visitorName.trim().slice(0, 80) : '';
+      const cleanedName = sanitizeText(body.visitorName, 80);
       const logs = [...stats.logs];
       const existingIdx = logs.findIndex((entry) => entry.id === visitorHash);
 
@@ -529,19 +645,28 @@ export default {
     }
 
     if (url.pathname === '/api/activity' && request.method === 'POST') {
+      const contentLength = Number.parseInt(request.headers.get('content-length') || '0', 10);
+      if (contentLength > MAX_API_BODY_BYTES) {
+        return jsonResponse({ error: 'Payload Too Large' }, 413);
+      }
+
       let body: {
         visitorName?: string;
         action?: string;
         target?: string;
       } = {};
       try {
-        body = await request.json();
+        const rawText = await request.text();
+        if (rawText.length > MAX_API_BODY_BYTES) {
+          return jsonResponse({ error: 'Payload Too Large' }, 413);
+        }
+        body = rawText ? JSON.parse(rawText) : {};
       } catch {
         body = {};
       }
 
-      const action = typeof body.action === 'string' ? body.action.trim().slice(0, 40) : '';
-      const target = typeof body.target === 'string' ? body.target.trim().slice(0, 120) : '';
+      const action = sanitizeText(body.action, 40);
+      const target = sanitizeText(body.target, 120);
       if (!action && !target) {
         return jsonResponse({ ok: false }, 400);
       }
@@ -554,7 +679,7 @@ export default {
       const chPlatform = request.headers.get('sec-ch-ua-platform') || undefined;
 
       const visitorHash = (await sha256Hex(`${ip}::${ua}`)).slice(0, 24);
-      const cleanedName = typeof body.visitorName === 'string' ? body.visitorName.trim().slice(0, 80) : '';
+      const cleanedName = sanitizeText(body.visitorName, 80);
       const activityText = `${nowIso.slice(11, 16)} · ${action}${target ? `: ${target}` : ''}`;
 
       const logs = [...stats.logs];
@@ -594,9 +719,18 @@ export default {
     }
 
     if (url.pathname === '/api/report/excel' && request.method === 'GET') {
+      const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+      const ipHash = (await sha256Hex(`rl_excel:${ip}`)).slice(0, 20);
+      const failKey = `rl_excel_fail:${ipHash}`;
+      const existingFails = Number.parseInt((await env.PORTFOLIO_ANALYTICS.get(failKey)) || '0', 10) || 0;
+      if (existingFails >= EXCEL_FAIL_LIMIT_15M) {
+        return jsonResponse({ error: 'Too many invalid attempts' }, 429, { 'Retry-After': '900' });
+      }
+
       const providedKey = url.searchParams.get('key') || '';
       const expectedKey = await getReportAccessKey(env);
-      if (!providedKey || providedKey !== expectedKey) {
+      if (!providedKey || !timingSafeEqual(providedKey, expectedKey)) {
+        await env.PORTFOLIO_ANALYTICS.put(failKey, String(existingFails + 1), { expirationTtl: 900 });
         return jsonResponse({ error: 'Unauthorized report export key' }, 401);
       }
 
@@ -631,25 +765,29 @@ export default {
       const filenameBase = `haris-portfolio-daily-report-${snapshot.reportDate}`;
       if (format === 'csv') {
         const csv = buildCsvReport(snapshot);
-        return new Response(csv, {
-          status: 200,
-          headers: {
-            'content-type': 'text/csv; charset=utf-8',
-            'content-disposition': `attachment; filename="${filenameBase}.csv"`,
-            'cache-control': 'no-store',
-          },
-        });
+        return withSecurityHeaders(
+          new Response(csv, {
+            status: 200,
+            headers: {
+              'content-type': 'text/csv; charset=utf-8',
+              'content-disposition': `attachment; filename="${filenameBase}.csv"`,
+              'cache-control': 'no-store',
+            },
+          })
+        );
       }
 
       const xls = buildExcelWorkbook(snapshot);
-      return new Response(xls, {
-        status: 200,
-        headers: {
-          'content-type': 'application/vnd.ms-excel; charset=utf-8',
-          'content-disposition': `attachment; filename="${filenameBase}.xls"`,
-          'cache-control': 'no-store',
-        },
-      });
+      return withSecurityHeaders(
+        new Response(xls, {
+          status: 200,
+          headers: {
+            'content-type': 'application/vnd.ms-excel; charset=utf-8',
+            'content-disposition': `attachment; filename="${filenameBase}.xls"`,
+            'cache-control': 'no-store',
+          },
+        })
+      );
     }
 
     if (url.pathname === '/api/visits' && request.method === 'GET') {
@@ -670,7 +808,8 @@ export default {
       });
     }
 
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(assetRes);
   },
 
   async scheduled(_controller: unknown, env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }): Promise<void> {
