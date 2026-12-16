@@ -2164,30 +2164,33 @@ export function MacintoshRoom3D({
       const coverTex = textureLoader.load(bk.coverUrl);
       coverTex.colorSpace = THREE.SRGBColorSpace;
       posterTextures.push(coverTex);
-      // Real 3D hardcover book: recessed cream page block + front/back boards + rounded spine
-      const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(0.192, 0.268, 0.036), pagesMat);
-      pageBlock.position.x = 0.003;
+      // Real 3D hardcover book with zero coplanar Z-fighting & pronounced 3D angle
+      const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.266, 0.033), pagesMat);
+      pageBlock.position.set(0.004, 0, 0);
       const coverMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.20, 0.28, 0.005),
+        new THREE.BoxGeometry(0.20, 0.28, 0.006),
         new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.4 })
       );
       coverMesh.position.z = 0.0205;
       coverMesh.castShadow = true;
       const backBoard = new THREE.Mesh(
-        new THREE.BoxGeometry(0.20, 0.28, 0.005),
+        new THREE.BoxGeometry(0.20, 0.28, 0.006),
         new THREE.MeshStandardMaterial({ color: bk.bg, roughness: 0.5 })
       );
       backBoard.position.z = -0.0205;
       const spineMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.023, 0.023, 0.28, 12, 1, false, Math.PI / 2, Math.PI),
+        new THREE.CylinderGeometry(0.0235, 0.0235, 0.28, 16),
         new THREE.MeshStandardMaterial({ color: bk.accent, roughness: 0.45 })
       );
-      spineMesh.position.x = -0.10;
+      spineMesh.position.x = -0.098;
+      spineMesh.scale.set(0.55, 1, 1);
       bookGrp.add(pageBlock, coverMesh, backBoard, spineMesh);
-      bookGrp.position.set(bk.x, bk.y, bk.z);
-      bookGrp.rotation.y = (idx % 2 === 0 ? 1 : -1) * 0.14;
+      const liftedY = bk.y + 0.006;
+      bookGrp.position.set(bk.x, liftedY, bk.z);
+      bookGrp.rotation.y = idx % 2 === 0 ? 0.34 : -0.28;
+      bookGrp.rotation.x = -0.06;
       shelfGroup.add(bookGrp);
-      shelfBooks.push({ mesh: bookGrp, baseY: bk.y });
+      shelfBooks.push({ mesh: bookGrp, baseY: liftedY });
       registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
     });
 
