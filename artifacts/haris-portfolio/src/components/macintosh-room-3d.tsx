@@ -1659,17 +1659,6 @@ export function MacintoshRoom3D({
         }
       );
     };
-    // Keep Virtual Felix (MyFelix Tuxedo Cat) interactive instead of overwriting with Persian GLB
-    catGroup.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
-      }
-    });
-    yarnGroup.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
-      }
-    });
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
@@ -1733,6 +1722,16 @@ export function MacintoshRoom3D({
       mesh.userData = { actionId, label };
       interactiveMeshes.push(mesh);
     };
+    catGroup.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
+      }
+    });
+    yarnGroup.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
+      }
+    });
 
     const tvGroup = new THREE.Group();
     tvGroup.position.set(0, 2.95, -2.36);
