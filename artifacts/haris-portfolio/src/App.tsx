@@ -222,7 +222,7 @@ const experience = [
 ];
 
 function Home() {
-  const [dark, setDark] = useState(false);
+  const dark = true;
   const [crtEnabled, setCrtEnabled] = useState(false);
   const [animeEnabled, setAnimeEnabled] = useState(false);
   const [lowLatency, setLowLatency] = useState(false);
@@ -592,8 +592,8 @@ function Home() {
   } | null>(null);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem('haris-theme');
-    setDark(stored === 'dark');
+    document.documentElement.classList.add('dark');
+    window.localStorage.setItem('haris-theme', 'dark');
   }, []);
 
   useEffect(() => {
@@ -657,9 +657,9 @@ function Home() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    window.localStorage.setItem('haris-theme', dark ? 'dark' : 'light');
-  }, [dark]);
+    document.documentElement.classList.add('dark');
+    window.localStorage.setItem('haris-theme', 'dark');
+  }, []);
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -1136,7 +1136,7 @@ function Home() {
                 soundEnabled={soundEnabled}
                 onToggleSound={toggleSound}
                 dark={dark}
-                onToggleTheme={() => setDark(!dark)}
+                onToggleTheme={() => {}}
                 lowLatency={lowLatency}
                 onToggleLowLatency={() => setLowLatency(!lowLatency)}
                 eightBit={eightBit}

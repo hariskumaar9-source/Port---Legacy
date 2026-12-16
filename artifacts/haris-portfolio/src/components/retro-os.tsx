@@ -254,7 +254,7 @@ export function MacMenuBar({
         { label: animeEnabled ? '✓ 80s Slam Dunk Anime Loop (ON)' : '80s Slam Dunk Anime Loop (OFF)', action: () => onToggleAnime && onToggleAnime() },
         { label: crtEnabled ? '✓ CRT Scanlines (ON)' : 'CRT Scanlines (OFF)', action: onToggleCrt },
         { label: soundEnabled ? '✓ System Audio (ON)' : 'System Audio (OFF)', action: onToggleSound },
-        { label: dark ? '✓ OLED Black Mode (ON) — Switch Light' : '🌙 Switch to OLED Black Mode', action: onToggleTheme },
+        { label: '✓ OLED Black Mode (ALWAYS ON)', action: () => {} },
       ],
     },
     {
@@ -420,22 +420,13 @@ export function MacMenuBar({
           <span className="hidden sm:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            retroAudio.click();
-            onToggleTheme();
-          }}
-          title="Toggle OLED Black Dark Mode inside HarisOS"
-          className={`flex items-center gap-0.5 sm:gap-1 rounded-sm border px-1.5 sm:px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-            dark
-              ? 'border-[#d8ee57] bg-black text-[#d8ee57] hover:bg-[#d8ee57] hover:text-black'
-              : 'border-black bg-[#e0e0e0] text-black hover:bg-black hover:text-white'
-          }`}
+        <div
+          title="OLED Black Mode (Permanent)"
+          className="flex items-center gap-0.5 sm:gap-1 rounded-sm border border-[#d8ee57] bg-black px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-[#d8ee57] select-none"
         >
-          {dark ? <Moon size={11} /> : <Sun size={11} />}
-          <span className="hidden sm:inline">{dark ? 'OLED' : 'Light'}</span>
-        </button>
+          <Moon size={11} />
+          <span className="hidden sm:inline">OLED</span>
+        </div>
 
         <div className="flex items-center gap-1 font-bold text-[10px] sm:text-[12px] text-black pl-0.5 sm:pl-1 dark:text-[#f4f4f5] shrink-0">
           <Clock size={11} className="hidden sm:inline" />
