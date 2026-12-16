@@ -2062,7 +2062,8 @@ export function MacintoshRoom3D({
     const leatherMat = new THREE.MeshStandardMaterial({ color: '#1d2026', roughness: 0.48, metalness: 0.08 });
     const chairAccentMat = new THREE.MeshStandardMaterial({ color: '#d8ee57', roughness: 0.4 });
 
-    // 5-star caster base
+    // 5-star caster base (stored in chairBase so GLB replacement hides it cleanly — no duplicate 10-leg base!)
+    const chairBase = new THREE.Group();
     for (let i = 0; i < 5; i++) {
       const ang = (i / 5) * Math.PI * 2;
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.024, 0.28), chromeMat);
@@ -2072,11 +2073,12 @@ export function MacintoshRoom3D({
       const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.022, 12), wheelMat);
       caster.rotation.z = Math.PI / 2;
       caster.position.set(Math.sin(ang) * 0.27, 0.026, Math.cos(ang) * 0.27);
-      chairGroup.add(arm, caster);
+      chairBase.add(arm, caster);
     }
     const gasCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.36, 14), chromeMat);
     gasCylinder.position.y = 0.25;
-    chairGroup.add(gasCylinder);
+    chairBase.add(gasCylinder);
+    chairGroup.add(chairBase);
 
     // Contoured seat, armrests, and curved backrest
     const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.075, 0.45), leatherMat);
@@ -2105,7 +2107,9 @@ export function MacintoshRoom3D({
     roomGroup.add(chairGroup);
     registerInteractive(seatCushion, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
     registerInteractive(backrest, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
-    void tryLoadBlenderGlb('/models/rolling_chair.glb', chairSwivel, 1, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
+    void tryLoadBlenderGlb('/models/rolling_chair.glb', chairSwivel, 1, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)', () => {
+      chairBase.visible = false;
+    });
 
     const signGroup = new THREE.Group();
     const cautionTex = createCautionSignTexture();
