@@ -419,7 +419,7 @@ function Home() {
     } else if (action.type === 'toggle-bgm') {
       setTvMuted((prev) => {
         const nextMuted = !prev;
-        showHardwareToast(!nextMuted ? '🔊 7.1 ROOM AUDIO: ON (ALL SPEAKERS)' : '🔇 7.1 ROOM AUDIO: MUTED');
+        showHardwareToast(!nextMuted ? '🔊 9.1.6 DOLBY ATMOS: ON (16 CHANNELS)' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
         return nextMuted;
       });
     } else if (action.type === 'mouse-click') {
@@ -1003,14 +1003,14 @@ function Home() {
               onClick={() => {
                 retroAudio.click();
                 setTvMuted((m) => !m);
-                showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+                showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
               }}
-              title="Toggle 7.1 Music Audio"
+              title="Toggle 9.1.6 Dolby Atmos Audio"
               className={`flex shrink-0 items-center gap-1 rounded-full border border-black px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold cursor-pointer whitespace-nowrap ${
                 !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-[#f4f4f0] text-black hover:bg-black hover:text-white'
               }`}
             >
-              <span>{tvMuted ? '🔇 7.1 OFF' : '🔊 7.1 ON'}</span>
+              <span>{tvMuted ? '🔇 9.1.6 OFF' : '🔊 9.1.6 ATMOS'}</span>
             </button>
 
             <button
@@ -1084,13 +1084,13 @@ function Home() {
               onClick={() => {
                 retroAudio.click();
                 setTvMuted((m) => !m);
-                showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+                showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
               }}
               className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
                 !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-black hover:text-white'
               }`}
             >
-              <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
+              <span>{tvMuted ? '🔇 9.1.6' : '🔊 9.1.6'}</span>
             </button>
             <div className="flex items-center">
               <VolumeKnob value={volume} onChange={handleVolumeChange} compact />
@@ -2118,7 +2118,7 @@ function Home() {
                   onClick={() => {
                     retroAudio.click();
                     setTvMuted((m) => !m);
-                    showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
+                    showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
                   }}
                   className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 px-2 font-mono text-[10px] font-bold leading-none cursor-pointer ${
                     !tvMuted
@@ -2126,7 +2126,7 @@ function Home() {
                       : 'border-[#3f3f46] bg-[#18181b] text-[#e4e4e7]'
                   }`}
                 >
-                  <span>{tvMuted ? '🔇 7.1' : '🔊 7.1'}</span>
+                  <span>{tvMuted ? '🔇 9.1.6' : '🔊 9.1.6'}</span>
                 </button>
                 <button
                   type="button"

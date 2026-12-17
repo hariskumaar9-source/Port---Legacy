@@ -1958,7 +1958,7 @@ export function MacintoshRoom3D({
     addImagePoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, '/posters/benimaru-tarot.jpg', 'enter-contact', 'Benimaru Shinmon — Contact Desk');
 
     // =========================================================================
-    // 3B. 7.1 SURROUND SOUND SPEAKERS AROUND THE ROOM (FL, FC, FR, SL, SR, RL, RR + LFE SUB)
+    // 3B. 9.1.6 DOLBY ATMOS SURROUND SYSTEM (9 EAR-LEVEL + 1 LFE SUB + 6 CEILING HEIGHTS)
     // =========================================================================
     const speakerCabinetMat = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.45, metalness: 0.2 });
     const speakerConeMat = new THREE.MeshStandardMaterial({ color: '#2b2e35', roughness: 0.5 });
@@ -2001,24 +2001,46 @@ export function MacintoshRoom3D({
       spk.position.set(x, y, z);
       spk.rotation.y = ry;
       roomGroup.add(spk);
-      registerInteractive(box, 'toggle-bgm', `${label} (Click for 7.1 Music)`);
+      registerInteractive(box, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
     };
 
-    // Front-Left & Front-Right desk studio monitors (seated flush on desk top y=0.815)
-    addSurroundSpeaker(-1.02, 0.976, -0.45, 0.25, 0.95, '7.1 Front-Left Monitor');
-    addSurroundSpeaker(1.02, 0.976, -0.45, -0.25, 0.95, '7.1 Front-Right Monitor');
-    // Front-Center speaker below the TV
-    addSurroundSpeaker(0, 2.30, -2.35, 0, 0.85, '7.1 Center Channel');
-    // Side-Left & Side-Right wall surrounds (mounted flush on side walls)
-    addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '7.1 Side-Left Surround');
-    addSurroundSpeaker(4.08, 2.25, 0.85, -Math.PI / 2, 1.0, '7.1 Side-Right Surround');
-    // Upper Corner Ceiling Speakers (1 clean speaker per room corner)
-    addSurroundSpeaker(-3.96, 3.85, -2.28, 0.72, 0.9, 'Corner Top-Left Speaker');
-    addSurroundSpeaker(3.96, 3.85, -2.28, -0.72, 0.9, 'Corner Top-Right Speaker');
-    addSurroundSpeaker(-3.96, 3.85, 5.26, Math.PI - 0.72, 0.9, 'Corner Rear-Left Speaker');
-    addSurroundSpeaker(3.96, 3.85, 5.26, -Math.PI + 0.72, 0.9, 'Corner Rear-Right Speaker');
-    // .1 LFE Floor Subwoofer beside the desk
-    addSurroundSpeaker(1.52, 0.24, -0.35, -0.18, 1.45, '7.1 LFE Subwoofer');
+    const addCeilingAtmosSpeaker = (x: number, z: number, label: string) => {
+      const atmos = new THREE.Group();
+      const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 24), speakerCabinetMat);
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.01, 10, 24), speakerRingMat);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = -0.025;
+      const grille = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.022, 20), speakerConeMat);
+      grille.position.y = -0.026;
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), speakerLedMat);
+      led.position.set(0.10, -0.028, 0);
+      atmos.add(housing, trim, grille, led);
+      atmos.position.set(x, 4.56, z);
+      roomGroup.add(atmos);
+      registerInteractive(housing, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+    };
+
+    // 9 Ear-Level Channels: FL, FR, FC, FWL, FWR, SL, SR, RL, RR
+    addSurroundSpeaker(-1.02, 0.976, -0.45, 0.25, 0.95, '9.1.6 Front-Left Monitor');
+    addSurroundSpeaker(1.02, 0.976, -0.45, -0.25, 0.95, '9.1.6 Front-Right Monitor');
+    addSurroundSpeaker(0, 2.30, -2.35, 0, 0.85, '9.1.6 Center Channel');
+    addSurroundSpeaker(-3.98, 1.85, -1.65, 1.05, 0.9, '9.1.6 Front-Wide Left');
+    addSurroundSpeaker(3.98, 1.85, -1.65, -1.05, 0.9, '9.1.6 Front-Wide Right');
+    addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '9.1.6 Side-Left Surround');
+    addSurroundSpeaker(4.08, 2.25, 0.85, -Math.PI / 2, 1.0, '9.1.6 Side-Right Surround');
+    addSurroundSpeaker(-3.45, 2.25, 5.28, Math.PI - 0.35, 0.95, '9.1.6 Rear-Left Surround');
+    addSurroundSpeaker(3.45, 2.25, 5.28, -Math.PI + 0.35, 0.95, '9.1.6 Rear-Right Surround');
+
+    // 1 LFE Floor Subwoofer beside the desk
+    addSurroundSpeaker(1.52, 0.24, -0.35, -0.18, 1.45, '9.1.6 Dolby Atmos LFE Subwoofer');
+
+    // 6 Overhead Dolby Atmos Ceiling Height Channels (TFL, TFR, TML, TMR, TRL, TRR)
+    addCeilingAtmosSpeaker(-1.65, -0.65, 'Atmos Top-Front Left');
+    addCeilingAtmosSpeaker(1.65, -0.65, 'Atmos Top-Front Right');
+    addCeilingAtmosSpeaker(-1.65, 1.55, 'Atmos Top-Middle Left');
+    addCeilingAtmosSpeaker(1.65, 1.55, 'Atmos Top-Middle Right');
+    addCeilingAtmosSpeaker(-1.65, 3.75, 'Atmos Top-Rear Left');
+    addCeilingAtmosSpeaker(1.65, 3.75, 'Atmos Top-Rear Right');
 
     // =========================================================================
     // 4. ANTI-DESIGN FURNITURE
