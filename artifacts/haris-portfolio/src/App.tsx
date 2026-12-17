@@ -2091,16 +2091,16 @@ function Home() {
             )}
 
             {/* Mobile Dedicated Bottom Hardware Bar (Never overlaps window content or top bezel) */}
-            <div className="sm:hidden flex items-center justify-between gap-1.5 border-t-2 border-[#27272a] bg-[#0d0d10] px-2.5 py-2 shrink-0 z-40">
+            <div className="sm:hidden flex min-h-[48px] items-center justify-between gap-1.5 border-t-2 border-[#27272a] bg-[#0d0d10] px-2.5 py-2 shrink-0 z-40">
               <button
                 type="button"
                 onClick={() => {
                   retroAudio.windowClose();
                   setViewMode('room');
                 }}
-                className="flex items-center gap-1 rounded border-2 border-black bg-[#d8ee57] px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[2px_2px_0px_#000000] active:translate-y-px cursor-pointer"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 border-black bg-[#d8ee57] px-2.5 font-mono text-[10px] font-bold leading-none text-black shadow-[2px_2px_0px_#000000] active:translate-y-px cursor-pointer"
               >
-                <span>↩ Step Back to Room</span>
+                <span>↩ Room</span>
               </button>
               <div className="flex items-center gap-1.5">
                 <button
@@ -2109,7 +2109,7 @@ function Home() {
                     retroAudio.windowOpen();
                     handleToggleFloppy();
                   }}
-                  className="flex items-center gap-1 rounded border-2 border-[#3f3f46] bg-[#18181b] px-2 py-1.5 font-mono text-[10px] font-bold text-[#f4f4f5] cursor-pointer"
+                  className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 border-[#3f3f46] bg-[#18181b] px-2 font-mono text-[10px] font-bold leading-none text-[#f4f4f5] cursor-pointer"
                 >
                   <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
                 </button>
@@ -2120,7 +2120,7 @@ function Home() {
                     setTvMuted((m) => !m);
                     showHardwareToast(tvMuted ? '🔊 7.1 MUSIC AUDIO: ON' : '🔇 7.1 MUSIC AUDIO: MUTED');
                   }}
-                  className={`flex items-center gap-1 rounded border-2 px-2 py-1.5 font-mono text-[10px] font-bold cursor-pointer ${
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 px-2 font-mono text-[10px] font-bold leading-none cursor-pointer ${
                     !tvMuted
                       ? 'border-[#d8ee57] bg-black text-[#d8ee57]'
                       : 'border-[#3f3f46] bg-[#18181b] text-[#e4e4e7]'
@@ -2134,7 +2134,7 @@ function Home() {
                     retroAudio.click();
                     handleTogglePower();
                   }}
-                  className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold cursor-pointer ${
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 border-black px-2.5 font-mono text-[10px] font-bold leading-none cursor-pointer ${
                     powerOn ? 'bg-[#39e658] text-black' : 'bg-[#e03a3e] text-white'
                   }`}
                 >

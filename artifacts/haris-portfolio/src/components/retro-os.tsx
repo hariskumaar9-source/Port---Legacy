@@ -270,7 +270,7 @@ export function MacMenuBar({
   ];
 
   return (
-    <div className="absolute top-0 left-0 right-0 z-40 flex h-9 sm:h-10 items-center justify-between border-b-2 border-black bg-[#f0f0f0] px-2.5 sm:px-3.5 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
+    <div className="absolute top-0 left-0 right-0 z-40 flex h-10 items-center justify-between border-b-2 border-black bg-[#f0f0f0] px-2.5 sm:px-3.5 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
       <div className="flex items-center gap-0.5 sm:gap-1.5">
         {menus.map((menu) => (
           <div key={menu.id} className="relative">
@@ -400,7 +400,7 @@ export function MacMenuBar({
             onToggleCrt();
           }}
           title="Toggle CRT Screen Tube Effect"
-          className={`inline-flex h-6 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2 text-[10px] font-bold leading-none cursor-pointer ${
+          className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2 text-[10px] font-bold leading-none cursor-pointer ${
             crtEnabled
               ? 'border-[#d8ee57] bg-[#d8ee57] text-black'
               : 'border-[#3f3f46] bg-[#09090b] text-[#f4f4f5] hover:border-[#d8ee57] hover:text-[#d8ee57]'
@@ -418,13 +418,13 @@ export function MacMenuBar({
             retroAudio.click();
           }}
           title="Toggle Vintage Macintosh Audio"
-          className="inline-flex h-6 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#3f3f46] bg-[#09090b] px-2 text-[10px] font-bold leading-none text-[#f4f4f5] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
+          className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#3f3f46] bg-[#09090b] px-2 text-[10px] font-bold leading-none text-[#f4f4f5] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
         >
           {soundEnabled ? <Volume2 size={11} className="shrink-0" /> : <VolumeX size={11} className="shrink-0" />}
           <span className="hidden sm:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
         </button>
 
-        <div className="inline-flex h-6 sm:h-7 shrink-0 items-center justify-center font-bold text-[11px] sm:text-[12px] leading-none text-[#f4f4f5] pl-0.5 sm:pl-1">
+        <div className="inline-flex h-7 shrink-0 items-center justify-center font-bold text-[11px] sm:text-[12px] leading-none text-[#f4f4f5] pl-0.5 sm:pl-1">
           <span className="sm:hidden">{(time || '12:00 PM').replace(/\s*(AM|PM)$/i, '')}</span>
           <span className="hidden sm:inline">{time || '12:00 PM'}</span>
         </div>
