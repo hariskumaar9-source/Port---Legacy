@@ -398,11 +398,13 @@ export function MacMenuBar({
             onToggleCrt();
           }}
           title="Toggle CRT Screen Tube Effect"
-          className={`flex items-center gap-0.5 sm:gap-1 rounded-sm border border-black px-1.5 sm:px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-            crtEnabled ? 'bg-black text-[#d8ee57]' : 'bg-[#e0e0e0] text-black hover:bg-black hover:text-white'
+          className={`inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-sm border px-2 text-[10px] font-bold leading-none cursor-pointer ${
+            crtEnabled
+              ? 'border-[#d8ee57] bg-[#d8ee57] text-black'
+              : 'border-[#3f3f46] bg-[#09090b] text-[#f4f4f5] hover:border-[#d8ee57] hover:text-[#d8ee57]'
           }`}
         >
-          <Tv size={11} />
+          <Tv size={11} className="shrink-0" />
           <span className="hidden sm:inline">CRT {crtEnabled ? 'ON' : 'OFF'}</span>
           <span className="sm:hidden">CRT</span>
         </button>
@@ -414,22 +416,13 @@ export function MacMenuBar({
             retroAudio.click();
           }}
           title="Toggle Vintage Macintosh Audio"
-          className="flex items-center gap-1 rounded-sm border border-black bg-[#e0e0e0] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold hover:bg-black hover:text-white cursor-pointer text-black dark:border-[#3f3f46] dark:bg-[#09090b] dark:text-[#f4f4f5] dark:hover:bg-[#d8ee57] dark:hover:text-black"
+          className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#3f3f46] bg-[#09090b] px-2 text-[10px] font-bold leading-none text-[#f4f4f5] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
         >
-          {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
+          {soundEnabled ? <Volume2 size={11} className="shrink-0" /> : <VolumeX size={11} className="shrink-0" />}
           <span className="hidden sm:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
         </button>
 
-        <div
-          title="OLED Black Mode (Permanent)"
-          className="flex items-center gap-0.5 sm:gap-1 rounded-sm border border-[#d8ee57] bg-black px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-[#d8ee57] select-none"
-        >
-          <Moon size={11} />
-          <span className="hidden sm:inline">OLED</span>
-        </div>
-
-        <div className="flex items-center gap-1 font-bold text-[10px] sm:text-[12px] text-black pl-0.5 sm:pl-1 dark:text-[#f4f4f5] shrink-0">
-          <Clock size={11} className="hidden sm:inline" />
+        <div className="inline-flex h-6 shrink-0 items-center justify-center font-bold text-[11px] sm:text-[12px] leading-none text-[#f4f4f5] pl-0.5 sm:pl-1">
           <span className="sm:hidden">{(time || '12:00 PM').replace(/\s*(AM|PM)$/i, '')}</span>
           <span className="hidden sm:inline">{time || '12:00 PM'}</span>
         </div>
