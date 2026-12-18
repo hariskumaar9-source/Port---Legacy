@@ -117,9 +117,10 @@ const projects: Project[] = [
     title: 'Simpliaxis Learning Dashboard',
     description:
       'Enterprise learning management platform designed to simplify certification learning through structured dashboards, personalized learning paths, and progress-driven UX.',
-    tags: ['Responsive Dashboard Design', 'AI-Assisted UX Workflow', 'Usability Testing'],
+    tags: ['Responsive Dashboard Design', 'AI-Assisted UX Workflow', 'Usability Testing', 'Live Website'],
     tone: 'coral',
     meta: 'Live Product Experience · 2024–25',
+    liveUrl: 'https://axis.simpliaxis.com/',
   },
   {
     id: 'solarix',

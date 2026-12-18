@@ -180,9 +180,10 @@ export const caseStudiesData: CaseStudy[] = [
     status: 'Live Product Experience',
     year: '2024–2025',
     role: 'Product Designer',
-    tags: ['Responsive Dashboard Design', 'AI-Assisted UX Workflow', 'Usability Testing'],
+    tags: ['Responsive Dashboard Design', 'AI-Assisted UX Workflow', 'Usability Testing', 'Live Website'],
     tone: 'coral',
     meta: 'Live Product Experience · 2024–25',
+    liveUrl: 'https://axis.simpliaxis.com/',
     overview:
       'Focused on improving learner accessibility, engagement, and scalability across desktop and mobile environments while integrating AI-assisted workflows into research, UX writing, and design iteration.',
     problemStatement:
