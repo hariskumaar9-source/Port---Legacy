@@ -2026,12 +2026,13 @@ function Home() {
 
             <div className="rounded border-2 border-black bg-white dark:bg-[#111318] p-3.5 shadow-[3px_3px_0px_#000]">
               <h3 className="font-bold uppercase text-black dark:text-[#d8ee57]">
-                2. 3D Action Figures &amp; Virtual Pet Parody
+                2. 3D Scale Models &amp; Virtual Pet Parody
               </h3>
               <p className="mt-1 leading-relaxed text-black/80 dark:text-zinc-300">
-                All 3D shelf collectibles (Batman, Itachi Uchiha, Optimus Prime) and the Virtual Felix screenmate cat
-                are original, non-commercial <strong>fan-art parody sculptures</strong> created solely as personal studio
-                decor. No official trademarks, commercial merchandise, or downloadable IP assets are sold or claimed.
+                All 3D shelf collectibles (including the 1:18 Ferrari F40 scale model and retro electronics props) and
+                the Virtual Felix screenmate cat are original, non-commercial <strong>fan-art parody sculptures</strong>{' '}
+                created solely as personal studio decor. No official trademarks, commercial merchandise, or downloadable
+                IP assets are sold or claimed.
               </p>
             </div>
 
@@ -2057,14 +2058,22 @@ function Home() {
               </p>
             </div>
 
-            <div className="rounded border-2 border-black bg-[#f4f4f0] dark:bg-[#18181f] p-3 text-[11px] font-semibold text-black/80 dark:text-zinc-300">
-              Dark Comedy &amp; Satire Notice: Everything in this 3D studio (action figures, music, books, posters, and
-              retro hardware) is presented strictly as satirical dark comedy, transformative parody, and fair use/dealing
-              (17 U.S.C. § 107 / Indian Copyright Act § 52). Rights holders with any concern may email{' '}
-              <a href="mailto:hariskum_ar@zohomail.in" className="underline font-bold dark:text-[#d8ee57]">
-                hariskum_ar@zohomail.in
-              </a>{' '}
-              for prompt good-faith resolution prior to any takedown or copyright strike.
+            <div className="space-y-2 rounded border-2 border-black bg-[#f4f4f0] dark:bg-[#18181f] p-3.5 text-[11px] leading-relaxed font-medium text-black/85 dark:text-zinc-300">
+              <p>
+                This website is a personal portfolio created for non-commercial purposes. Some content is presented as
+                parody, satire, and dark comedy, and should not be taken literally or as professional, legal, or
+                personal advice.
+              </p>
+              <p>
+                All trademarks, logos, brand names, and other references belong to their respective owners. Their use
+                here is for commentary, parody, and illustration, and does not imply any affiliation with, endorsement
+                by, or sponsorship from those owners. No copyright infringement is intended.
+              </p>
+              <p>
+                My professional work, experience, and results described on this site are accurate to the best of my
+                knowledge. The humorous content is separate and is not meant to offend or mislead any person or
+                organization.
+              </p>
             </div>
           </div>
         </MacWindow>

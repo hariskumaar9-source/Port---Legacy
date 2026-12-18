@@ -545,14 +545,13 @@ export default {
         commercialUse: false,
         piracyOrRehosting: false,
         coveredElements: {
-          hardwareAndOs: 'Haris-Tosh 7.5 3D workstation & UI parody',
-          actionFiguresAndPets: 'Non-commercial 3D fan-art parody sculptures (Batman, Itachi, Optimus Prime, Virtual Felix)',
+          hardwareAndOs: 'Retro 3D workstation & desktop OS parody',
+          scaleModelsAndPets: 'Non-commercial 3D fan-art parody sculptures (1:18 Ferrari F40 scale model, retro electronics props, Virtual Felix)',
           booksAndPosters: 'Miniature 3D studio mood-board tributes & transformative visual parodies',
           musicAndVideo: 'Synthesized 8-bit WebAudio parody tribute & official YouTube Embed Player streams only',
         },
-        goodFaithResolutionContact: 'hariskum_ar@zohomail.in',
         notice:
-          'Please contact the owner in good faith at hariskum_ar@zohomail.in for attribution or prompt removal prior to any automated takedown or copyright strike.',
+          'This website is a personal portfolio created for non-commercial purposes. Some content is presented as parody, satire, and dark comedy, and all trademarks, logos, and brand names belong to their respective owners. No copyright infringement is intended.',
       });
     }
 
