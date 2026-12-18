@@ -111,6 +111,11 @@ export const TV_CHANNELS = [
   { id: 32, code: 'CH-33', title: 'CHANNEL 33', sub: 'STUDIO TV', videoId: '2fDzCWNS3ig' },
   { id: 33, code: 'CH-34', title: 'CHANNEL 34', sub: 'STUDIO TV', videoId: '8zHWTsdnC7A' },
   { id: 34, code: 'CH-35', title: 'CHANNEL 35', sub: 'STUDIO TV', videoId: 'Tpcpl44bIbY' },
+  { id: 35, code: 'CH-36', title: 'CHANNEL 36', sub: 'STUDIO TV', videoId: 'wfTC2o05OEw' },
+  { id: 36, code: 'CH-37', title: 'CHANNEL 37', sub: 'STUDIO TV', videoId: '5NPBIwQyPWE' },
+  { id: 37, code: 'CH-38', title: 'CHANNEL 38', sub: 'STUDIO TV', videoId: 'Bg59q4puhmg' },
+  { id: 38, code: 'CH-39', title: 'CHANNEL 39', sub: 'STUDIO TV', videoId: 'kffacxfA7G4' },
+  { id: 39, code: 'CH-40', title: 'CHANNEL 40', sub: 'STUDIO TV', videoId: 'hN5duQfLd4o' },
 ] as const;
 
 interface MacintoshRoom3DProps {
