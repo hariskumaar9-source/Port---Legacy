@@ -506,6 +506,10 @@ async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number;
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
     console.error('EmailJS daily report failed:', res.status, errText);
+    await Promise.all([
+      env.PORTFOLIO_ANALYTICS.put('last_report_attempt_at', nowIso),
+      env.PORTFOLIO_ANALYTICS.put('last_report_error', `${res.status}: ${errText.slice(0, 300)}`),
+    ]);
     return { ok: false, status: res.status, detail: errText };
   }
 
@@ -515,6 +519,8 @@ async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number;
     env.PORTFOLIO_ANALYTICS.put('period_countries', JSON.stringify({})),
     env.PORTFOLIO_ANALYTICS.put('period_visitor_logs', JSON.stringify([])),
     env.PORTFOLIO_ANALYTICS.put('last_report_at', nowIso),
+    env.PORTFOLIO_ANALYTICS.put('last_report_attempt_at', nowIso),
+    env.PORTFOLIO_ANALYTICS.put('last_report_error', ''),
   ]);
 
   return { ok: true, status: res.status };
@@ -775,7 +781,7 @@ export default {
         }
       }
 
-      if (!snapshot || (snapshot.logs.length === 0 && useLive)) {
+      if (useLive || !snapshot) {
         const stats = await getStats(env.PORTFOLIO_ANALYTICS);
         const nowIso = new Date().toISOString();
         snapshot = {
@@ -816,13 +822,32 @@ export default {
       );
     }
 
+    if (url.pathname === '/api/report/send-now' && request.method === 'GET') {
+      const providedKey = url.searchParams.get('key') || '';
+      const expectedKey = await getReportAccessKey(env);
+      if (!providedKey || !timingSafeEqual(providedKey, expectedKey)) {
+        return jsonResponse({ error: 'Unauthorized report trigger key' }, 401);
+      }
+      const result = await sendDailyReport(env);
+      return jsonResponse({
+        ...result,
+        excelUrl: `${LIVE_PORTFOLIO_URL}/api/report/excel?key=${expectedKey}`,
+      });
+    }
+
     if (url.pathname === '/api/visits' && request.method === 'GET') {
-      const stats = await getStats(env.PORTFOLIO_ANALYTICS);
+      const [stats, lastAttemptAt, lastError] = await Promise.all([
+        getStats(env.PORTFOLIO_ANALYTICS),
+        env.PORTFOLIO_ANALYTICS.get('last_report_attempt_at'),
+        env.PORTFOLIO_ANALYTICS.get('last_report_error'),
+      ]);
       return jsonResponse({
         totalVisits: stats.totalVisits,
         periodVisits: stats.periodVisits,
         uniquePeriodVisitors: stats.uniquePeriodVisitors,
         lastReportAt: stats.lastReportAt,
+        lastReportAttemptAt: lastAttemptAt || null,
+        lastReportError: lastError || null,
         recentVisitors: stats.logs.slice(-15).reverse().map((v) => ({
           name: v.name,
           device: v.device,
