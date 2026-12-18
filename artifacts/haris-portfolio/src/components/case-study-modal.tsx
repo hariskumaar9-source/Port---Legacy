@@ -34,6 +34,7 @@ export type CaseStudy = {
   meta: string;
   liveUrl?: string;
   userResearchUrl?: string;
+  presentationUrl?: string;
   overview: string;
   problemStatement?: string;
   userResearchInsights?: string[];
@@ -383,6 +384,7 @@ export const caseStudiesData: CaseStudy[] = [
     tags: ['Brand Design', 'Visual Identity', 'Editorial Typography', 'Content Direction'],
     tone: 'coral',
     meta: 'Brand Guidelines · 23-Page Deck',
+    presentationUrl: '/presentations/sulphyx-brand-guidelines.pdf',
     overview:
       'Crafted a cohesive slow-travel brand identity and production-ready social content architecture for Sulphyx Creatives. Anchored by the brand line "Go slower. See more.", the 23-page system unifies color theory, editorial typography, photography framing rules, and a full October pre-production calendar.',
     problemStatement:
@@ -436,6 +438,7 @@ export const caseStudiesData: CaseStudy[] = [
     tags: ['Brand Identity', 'Presentation Design', 'Editorial Layout', 'Visual Storytelling'],
     tone: 'ink',
     meta: 'BNI Presentation · 10-Page Deck',
+    presentationUrl: '/presentations/velavan-co-presentation.pdf',
     overview:
       'Designed a cohesive brand identity and 10-page BNI Presentation 2026 deck for Velavan & Co, waterproofing specialists serving homes, apartments, commercial, and industrial buildings across Tamil Nadu from Erode. Centered on "Protecting Buildings. Preserving Value.", the deck translates technical waterproofing into a transparent plan for scope, stages, and delivery.',
     problemStatement:
@@ -525,6 +528,60 @@ export const caseStudiesData: CaseStudy[] = [
       badgeText: '☀️ 8-BIT ELDER-FIRST SAFETY ENGINE',
       color: '#2563EB',
       accentBg: 'bg-blue-600 text-white',
+    },
+  },
+  {
+    id: 'avr-predictive-forum',
+    index: '09',
+    eyebrow: 'Astrology Academy, Admissions & Bilingual Blog',
+    title: 'AVR Predictive Forum — Astrology Classes & Blog',
+    subtitle: '"Ancient Wisdom. Structured Mastery." — Course Admission & Research Blog Platform',
+    description:
+      'Bespoke bilingual (Tamil + English) astrology blog and class admission website crafted specifically for Mr. AVR Sathish Kumar (Founder of the AVRS System since 1995), blending structured astrological teachings with student enrollment.',
+    client: 'AVR Predictive Forum (Mr. AVR Sathish Kumar)',
+    status: 'Live Academy & Blog Website',
+    year: '2026',
+    role: 'Product Designer & Web Architect',
+    tags: ['Editorial Blog UX', 'Course Admissions', 'Bilingual Content', 'Live Website'],
+    tone: 'lime',
+    meta: 'Live Academy & Blog · 2026',
+    liveUrl: 'https://www.avrsathishkumar.in/',
+    overview:
+      'Designed and structured the official digital platform for AVR Predictive Forum in Tamil Nadu, translating three decades of Mr. AVR Sathish Kumar’s astrological lineage (Bogar Naadi under Shri Damodaran, K.P. Method under Shri Ponnaiya Swamigal, and Nellai K. Vasanthan Ayya’s teachings) into a serene, trustworthy academy for admissions and an ongoing bilingual Tamil/English insights blog.',
+    problemStatement:
+      'Traditional astrology websites often feel cluttered, sensationalized, or hard to navigate between spiritual essays and actual class admissions. Students seeking structured mastery needed clear lineage proof, transparent curriculum access, and distraction-free Tamil + English reading experiences.',
+    userResearchInsights: [
+      'Positioned trust signals right above the fold: "Ancient wisdom. Structured mastery." paired with 4.8/5 rating across 2,400+ reviews and 1,000+ mentored students (90% practicing professionally).',
+      'Balanced dual user intents: dual hero CTAs ("View Course" for class admissions + "Contact Us") alongside a dedicated Insights & Wisdom blog.',
+      'Structured bilingual Tamil + English editorial cards covering core astrology teachings: planetary name vibrations, planetary conjunctions, pariharam, yogas & doshas, birth chart rectification, marriage matching, and Kubera Sampathu.',
+      'Dedicated Story & Philosophy storytelling highlighting the Nellai K. Vasanthan Ayya lineage and structured AVRS System methodology.',
+    ],
+    informationArchitecture: [
+      'Hero & Admissions Funnel → "Ancient wisdom. Structured mastery." + View Course / Contact Us + 4.8/5 (2,400+ reviews)',
+      'Lineage & Philosophy → Story & Visionary bio (1995 origin, Bogar Naadi, K.P. Method, Nellai Vasanthan Ayya, AVRS System)',
+      'Bilingual Knowledge Blog → Tamil & English long-form articles (5 min reads on planetary forces, rectification, doshas & pariharam)',
+      'Media & Social Proof → Videos, Student Testimonials, and Direct Admission Inquiry routes',
+    ],
+    achieved:
+      'Delivered the live AVR Predictive Forum website uniting authoritative class admissions with an inviting, fast-loading Tamil/English astrological blog that honors traditional lineage with modern editorial clarity.',
+    roleDetails: [
+      'Architected the dual-purpose Academy Admissions + Editorial Blog information hierarchy for Mr. AVR Sathish Kumar.',
+      'Crafted serene, high-contrast typography supporting smooth reading across both English and Tamil scripts.',
+      'Designed modular blog cards with read-time tags, category clarity, and seamless transitions into course admission inquiries.',
+      'Highlighted 30+ years of lineage credibility, 1,000+ student outcomes, and the structured AVRS System methodology.',
+    ],
+    skillsUsed: [
+      'Editorial Blog UX',
+      'EdTech Admissions Funnel',
+      'Bilingual Tamil/English UI',
+      'Information Architecture',
+      'Content Strategy',
+      'Responsive Web Design',
+    ],
+    eightBitTheme: {
+      badgeText: '🪐 8-BIT AVRS ASTROLOGY ENGINE',
+      color: '#65a30d',
+      accentBg: 'bg-lime-500 text-black',
     },
   },
 ];
@@ -631,6 +688,16 @@ export function CaseStudyModal({
                 className="inline-flex items-center gap-1 rounded border border-white bg-black px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#d8ee57] hover:text-black transition-colors"
               >
                 <FileText size={11} /> Notion Research <ArrowUpRight size={10} />
+              </a>
+            )}
+            {study.presentationUrl && (
+              <a
+                href={study.presentationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded border border-[#d8ee57] bg-[#d8ee57] px-2.5 py-0.5 text-[10px] font-bold text-black hover:bg-white hover:border-white transition-colors"
+              >
+                <FileText size={11} /> Show Presentation <ArrowUpRight size={10} />
               </a>
             )}
           </div>

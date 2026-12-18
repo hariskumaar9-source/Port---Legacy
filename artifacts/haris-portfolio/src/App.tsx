@@ -81,6 +81,7 @@ type Project = {
   meta: string;
   liveUrl?: string;
   userResearchUrl?: string;
+  presentationUrl?: string;
 };
 
 const projects: Project[] = [
@@ -164,6 +165,7 @@ const projects: Project[] = [
     tags: ['Brand Design', 'Visual Identity', 'Editorial Typography', 'Content Direction'],
     tone: 'coral',
     meta: 'Brand Guidelines · 23-Page Deck',
+    presentationUrl: '/presentations/sulphyx-brand-guidelines.pdf',
   },
   {
     id: 'velavan-co',
@@ -175,6 +177,7 @@ const projects: Project[] = [
     tags: ['Brand Identity', 'Presentation Design', 'Editorial Layout', 'Visual Storytelling'],
     tone: 'ink',
     meta: 'BNI Presentation · 10-Page Deck',
+    presentationUrl: '/presentations/velavan-co-presentation.pdf',
   },
   {
     id: 'sunspot',
@@ -186,6 +189,18 @@ const projects: Project[] = [
     tags: ['Brand Design', 'Accessibility UX', 'Trilingual Typography', 'Creative Direction'],
     tone: 'blue',
     meta: 'Creative Brief · Mobile & Web',
+  },
+  {
+    id: 'avr-predictive-forum',
+    index: '09',
+    eyebrow: 'Astrology Academy, Admissions & Bilingual Blog',
+    title: 'AVR Predictive Forum — Astrology Classes & Blog',
+    description:
+      'Tailored editorial blog and astrology class admission platform for Mr. AVR Sathish Kumar (AVRS System · 30+ years, 1,000+ students), unifying Tamil/English astrological articles with course enrollment.',
+    tags: ['Editorial Blog UX', 'Course Admissions', 'Bilingual Content', 'Live Website'],
+    tone: 'lime',
+    meta: 'Live Academy & Blog · 2026',
+    liveUrl: 'https://www.avrsathishkumar.in/',
   },
 ];
 
@@ -1329,7 +1344,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="work"
-          title="01_Selected_Work.fldr — 9 items"
+          title="01_Selected_Work.fldr — 10 items"
           isOpen={windows.work}
           onClose={() => closeWindow('work')}
           zIndex={zIndices.work}
@@ -1386,8 +1401,8 @@ function Home() {
                     <h3 className="mt-3.5 font-mono text-base font-bold text-black leading-snug">{project.title}</h3>
                     <p className="mt-2 font-mono text-xs font-medium leading-relaxed text-[#222222]">{project.description}</p>
 
-                    {/* Quick Direct Links if present (e.g. Vamvora live & Notion research) */}
-                    {(project.liveUrl || project.userResearchUrl) && (
+                    {/* Quick Direct Links if present (e.g. Live Website, Notion Research, Show Presentation) */}
+                    {(project.liveUrl || project.userResearchUrl || project.presentationUrl) && (
                       <div className="mt-3 flex flex-wrap gap-2 pt-2 border-t border-dashed border-black/20">
                         {project.liveUrl && (
                           <a
@@ -1407,6 +1422,16 @@ function Home() {
                             className="inline-flex items-center gap-1 text-[10px] font-bold text-black underline hover:text-blue-700"
                           >
                             <FileText size={11} /> Notion Research <ExternalLink size={9} />
+                          </a>
+                        )}
+                        {project.presentationUrl && (
+                          <a
+                            href={project.presentationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded border border-black bg-[#d8ee57] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-black hover:text-[#d8ee57] transition-colors"
+                          >
+                            <FileText size={11} /> Show Presentation <ExternalLink size={9} />
                           </a>
                         )}
                       </div>

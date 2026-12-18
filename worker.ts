@@ -61,7 +61,8 @@ const CSP_HEADER = [
 
 function withSecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
-  headers.set('Content-Security-Policy', CSP_HEADER);
+  const isPdf = headers.get('content-type')?.toLowerCase().includes('application/pdf');
+  headers.set('Content-Security-Policy', isPdf ? CSP_HEADER.replace("object-src 'none'", "object-src 'self'") : CSP_HEADER);
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
