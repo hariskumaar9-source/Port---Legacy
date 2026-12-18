@@ -99,14 +99,14 @@ const projects: Project[] = [
   {
     id: 'vamvora',
     index: '01',
-    eyebrow: 'Enterprise Cloud & Cybersecurity UX',
-    title: 'Vamvora Technologies — Digital Transformation',
+    eyebrow: 'Enterprise Cloud, Workspace & AI UX',
+    title: 'Vamvora Technologies — Cloud & Workspace Platform',
     description:
-      'Complete UX research, user mapping, and enterprise website redesign. Restructured dense cloud and cybersecurity offerings into frictionless B2B buyer journeys.',
-    tags: ['User Research', 'B2B Enterprise UX', 'Information Architecture', 'Live Website'],
+      'Complete UX research, information architecture, and B2B website redesign ("Beyond Technology. Into Better Business.") unifying Google Workspace, Microsoft 365, Zoho Solutions, Cloud Management, and AI workflows for 500+ clients.',
+    tags: ['B2B Cloud UX', 'Information Architecture', 'User Research', 'AI Workflows', 'Live Website'],
     tone: 'lime',
-    meta: 'Live Product & Research · 2025',
-    liveUrl: 'https://vamvoratech.com/',
+    meta: 'Live Product & Research · 2025–26',
+    liveUrl: 'https://www.vamvoratech.com/',
     userResearchUrl: 'https://app.notion.com/p/Vamvora-Website-User-Research-cae3d306de9d4d6e86f6abc14a42e424?source=copy_link',
   },
   {
@@ -124,12 +124,13 @@ const projects: Project[] = [
     id: 'solarix',
     index: '03',
     eyebrow: 'Renewable Energy Digital Platform',
-    title: 'Solarix Solar Energy Solutions',
+    title: 'Solarix Systems — Solar EPC Platform',
     description:
-      'Renewable energy platform designed to educate users about solar adoption while simplifying access to residential and commercial solar solutions.',
-    tags: ['Information Hierarchy', 'AI Content Strategy', 'User Research'],
+      'MNRE & TANGEDCO-approved solar EPC platform ("Let The Sun Pay Your Bill") simplifying PM Surya Ghar ₹78,000 subsidy calculators, 3kW–500kW residential/commercial quotes, and solar adoption.',
+    tags: ['Information Hierarchy', 'AI Content Strategy', 'User Research', 'Live Website'],
     tone: 'blue',
-    meta: 'Live Marketing Website · 2024',
+    meta: 'Live Marketing Website · 2024–26',
+    liveUrl: 'https://www.solarixsystems.in/',
   },
   {
     id: 'sowbhagya',
