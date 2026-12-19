@@ -483,13 +483,13 @@ export function DesktopIcon({
       whileHover={{ scale: 1.06, y: -2 }}
       whileTap={{ scale: 0.94 }}
       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-      className="group flex h-[84px] w-[96px] sm:h-[96px] sm:w-[116px] max-w-full flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
+      className="group flex h-[82px] w-[104px] sm:h-[88px] sm:w-[132px] max-w-full flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
     >
-      <div className="relative mb-1 sm:mb-1.5 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
+      <div className="relative mb-1 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
         {getIcon()}
       </div>
       <span
-        className={`max-w-full truncate px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black dark:border-[#3f3f46] ${
+        className={`max-w-full truncate sm:max-w-none sm:overflow-visible px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black dark:border-[#3f3f46] ${
           isSelected
             ? 'bg-black text-[#d8ee57] shadow-[2px_2px_0px_#000000] dark:border-[#d8ee57] dark:shadow-[2px_2px_0px_rgba(216,238,87,0.3)]'
             : 'bg-white text-black shadow-[2px_2px_0px_rgba(0,0,0,0.85)] group-hover:bg-black group-hover:text-white dark:bg-black dark:text-[#f4f4f5] dark:group-hover:bg-[#d8ee57] dark:group-hover:text-black'
