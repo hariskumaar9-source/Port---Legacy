@@ -3325,10 +3325,11 @@ export function MacintoshRoom3D({
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
           tvScreen.updateWorldMatrix(true, false);
-          tvTopLeft.set(-1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(1.60 / 2, 0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(1.60 / 2, -0.88 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Exact 16:9 viewport (1.58 x 0.88875) centered cleanly inside 1.62 x 0.90 screen bezel
+          tvTopLeft.set(-1.58 / 2, 0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(1.58 / 2, 0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-1.58 / 2, -0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(1.58 / 2, -0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,

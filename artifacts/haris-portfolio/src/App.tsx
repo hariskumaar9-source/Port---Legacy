@@ -804,7 +804,7 @@ function Home() {
           <iframe
             ref={tvIframeRef}
             key={TV_CHANNELS[tvChannel].videoId}
-            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1${typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : ''}`}
+            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&rel=0&playsinline=1&enablejsapi=1${typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : ''}`}
             onLoad={() => {
               const win = tvIframeRef.current?.contentWindow;
               if (!win) return;
