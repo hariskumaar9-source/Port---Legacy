@@ -1790,37 +1790,79 @@ export function MacintoshRoom3D({
     tvGroup.position.set(0, 2.95, -2.36);
     roomGroup.add(tvGroup);
 
-    const tvBody = new THREE.Mesh(
-      new THREE.BoxGeometry(1.76, 1.03, 0.075),
-      new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.3, metalness: 0.45 })
-    );
-    tvBody.castShadow = false;
+    const tvFrameMat = new THREE.MeshStandardMaterial({ color: '#14171d', roughness: 0.25, metalness: 0.62 });
+    const tvTrimMat = new THREE.MeshStandardMaterial({ color: '#3f3f46', roughness: 0.22, metalness: 0.85 });
+    const tvRearMat = new THREE.MeshStandardMaterial({ color: '#0c0e12', roughness: 0.45, metalness: 0.3 });
+
+    // Slim OLED main backing panel
+    const tvBody = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.04, 0.048), tvFrameMat);
+    tvBody.position.set(0, 0, 0.014);
     tvGroup.add(tvBody);
 
-    // Subtle ambient OLED bias glow halo behind TV + sleek bottom IR chin
+    // Real 3D extruded 4-sided raised bezel lip framing the recessed screen
+    const bezelTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.058, 0.052), tvFrameMat);
+    bezelTop.position.set(0, 0.495, 0.048);
+    const bezelBot = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.068, 0.056), tvFrameMat);
+    bezelBot.position.set(0, -0.495, 0.048);
+    const bezelLeft = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.04, 0.052), tvFrameMat);
+    bezelLeft.position.set(-0.855, 0, 0.048);
+    const bezelRight = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.04, 0.052), tvFrameMat);
+    bezelRight.position.set(0.855, 0, 0.048);
+
+    // Metallic brushed-titanium chamfer trim rails around outer perimeter
+    const trimTop = new THREE.Mesh(new THREE.BoxGeometry(1.795, 0.012, 0.056), tvTrimMat);
+    trimTop.position.set(0, 0.526, 0.048);
+    const trimBot = new THREE.Mesh(new THREE.BoxGeometry(1.795, 0.012, 0.06), tvTrimMat);
+    trimBot.position.set(0, -0.531, 0.048);
+    const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.012, 1.068, 0.056), tvTrimMat);
+    trimLeft.position.set(-0.892, 0, 0.048);
+    const trimRight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 1.068, 0.056), tvTrimMat);
+    trimRight.position.set(0.892, 0, 0.048);
+    tvGroup.add(bezelTop, bezelBot, bezelLeft, bezelRight, trimTop, trimBot, trimLeft, trimRight);
+
+    // Rear electronics housing hump + cooling vents + articulated dual-arm wall mount
+    const tvRearHump = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.62, 0.068), tvRearMat);
+    tvRearHump.position.set(0, -0.06, -0.036);
+    const tvMount = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.09), tvTrimMat);
+    tvMount.position.set(0, -0.04, -0.10);
+    for (const ax of [-0.14, 0.14]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 0.13), tvFrameMat);
+      arm.position.set(ax, -0.04, -0.09);
+      tvGroup.add(arm);
+    }
+    tvGroup.add(tvRearHump, tvMount);
+
+    // Ambient OLED rear bias glow halo behind TV
     const tvBiasGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.94, 1.18),
-      new THREE.MeshBasicMaterial({ color: '#d8ee57', transparent: true, opacity: 0.08 })
+      new THREE.PlaneGeometry(2.04, 1.26),
+      new THREE.MeshBasicMaterial({ color: '#d8ee57', transparent: true, opacity: 0.09 })
     );
-    tvBiasGlow.position.set(0, 0, -0.045);
-    const tvChin = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.025, 0.02),
-      new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6, roughness: 0.25 })
-    );
-    tvChin.position.set(0, -0.525, 0.025);
+    tvBiasGlow.position.set(0, 0, -0.075);
+
+    // Sleek center IR sensor chin + power LED
+    const tvChin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.026, 0.034), tvTrimMat);
+    tvChin.position.set(0, -0.548, 0.048);
     const tvLed = new THREE.Mesh(
-      new THREE.SphereGeometry(0.008, 8, 8),
+      new THREE.SphereGeometry(0.0085, 10, 10),
       new THREE.MeshBasicMaterial({ color: '#4ade80' })
     );
-    tvLed.position.set(0, -0.525, 0.038);
+    tvLed.position.set(0, -0.548, 0.068);
     tvGroup.add(tvBiasGlow, tvChin, tvLed);
 
-    const tvMount = new THREE.Mesh(
-      new THREE.BoxGeometry(0.45, 0.25, 0.14),
-      new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.5 })
-    );
-    tvMount.position.set(0, 0, -0.09);
-    tvGroup.add(tvMount);
+    // Integrated under-TV Dolby Atmos soundbar on twin metal brackets
+    const soundbarY = -0.64;
+    const soundbar = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.085, 0.12), tvFrameMat);
+    soundbar.position.set(0, soundbarY, 0.05);
+    const soundbarGrille = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.062, 0.008), tvRearMat);
+    soundbarGrille.position.set(0, soundbarY, 0.112);
+    const sbLed = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.01), new THREE.MeshBasicMaterial({ color: '#d8ee57' }));
+    sbLed.position.set(0, soundbarY + 0.024, 0.114);
+    for (const bx of [-0.42, 0.42]) {
+      const brk = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.11, 0.035), tvTrimMat);
+      brk.position.set(bx, -0.57, 0.01);
+      tvGroup.add(brk);
+    }
+    tvGroup.add(soundbar, soundbarGrille, sbLed);
 
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(1.62, 0.90),

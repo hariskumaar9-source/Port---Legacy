@@ -811,6 +811,9 @@ function Home() {
               const win = tvIframeRef.current?.contentWindow;
               if (!win) return;
               win.postMessage(JSON.stringify({ event: 'listening' }), '*');
+              if (!tvPaused) {
+                win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+              }
               if (!tvMuted) {
                 win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
               }
