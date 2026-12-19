@@ -377,29 +377,29 @@ function buildVcrTape() {
     }
   }
 
-  // Twin reel windows with dark magnetic tape rings & 6-spoke white gear hubs
+  // Twin reel windows with dark magnetic tape rings & white gear hubs (strict Z separation, zero Z-fighting)
   for (const sx of [-0.058, 0.058]) {
-    const win = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 24), windowMat);
+    const win = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.004, 24), windowMat);
     win.rotation.x = Math.PI / 2;
-    win.position.set(sx, -0.006, 0.017);
-    const tapeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.0065, 22), tapeRingMat);
+    win.position.set(sx, -0.006, 0.0195);
+    const tapeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 22), tapeRingMat);
     tapeRing.rotation.x = Math.PI / 2;
-    tapeRing.position.set(sx, -0.006, 0.0174);
-    const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.007, 16), spoolMat);
+    tapeRing.position.set(sx, -0.006, 0.0218);
+    const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.004, 16), spoolMat);
     spool.rotation.x = Math.PI / 2;
-    spool.position.set(sx, -0.006, 0.018);
+    spool.position.set(sx, -0.006, 0.024);
     root.add(win, tapeRing, spool);
   }
 
-  // Printed face & spine label with retro color bars
-  const faceLabel = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.078, 0.004), labelMat);
-  faceLabel.position.set(0, -0.008, 0.018);
-  const labelStripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.012, 0.005), accentMat);
-  labelStripe1.position.set(0, 0.023, 0.0185);
-  const labelStripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.007, 0.005), blueStripeMat);
-  labelStripe2.position.set(0, 0.012, 0.0185);
-  const spineLabel = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.004, 0.024), labelMat);
-  spineLabel.position.set(0, -0.066, 0);
+  // Printed face & spine label with retro color bars (narrowed to clear reel windows & offset cleanly along Z)
+  const faceLabel = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.076, 0.003), labelMat);
+  faceLabel.position.set(0, -0.008, 0.0205);
+  const labelStripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.012, 0.003), accentMat);
+  labelStripe1.position.set(0, 0.021, 0.023);
+  const labelStripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.007, 0.003), blueStripeMat);
+  labelStripe2.position.set(0, 0.010, 0.023);
+  const spineLabel = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.003, 0.024), labelMat);
+  spineLabel.position.set(0, -0.067, 0);
   root.add(faceLabel, labelStripe1, labelStripe2, spineLabel);
 
   saveGlb('vcr_tape.glb', root);
@@ -762,27 +762,30 @@ function buildIemEarphones() {
     root.add(earGrp);
   }
 
-  // Y-Splitter + coiled braided cable + gold 3.5mm TRS plug
+  // Y-Splitter + coiled braided cable + gold 3.5mm TRS plug (non-overlapping joints, zero Z-fighting)
   const splitter = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.018, 12), metalMat);
   splitter.rotation.x = Math.PI / 2;
-  splitter.position.set(0, 0.005, 0.038);
+  splitter.position.set(0, 0.008, 0.038);
   root.add(splitter);
 
   const mainCableCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.005, 0.046),
-    new THREE.Vector3(0.025, 0.004, 0.072),
-    new THREE.Vector3(-0.02, 0.004, 0.095),
-    new THREE.Vector3(0.018, 0.006, 0.115),
+    new THREE.Vector3(0, 0.008, 0.050),
+    new THREE.Vector3(0.024, 0.008, 0.076),
+    new THREE.Vector3(-0.018, 0.008, 0.100),
+    new THREE.Vector3(0.010, 0.008, 0.122),
   ]);
-  root.add(new THREE.Mesh(new THREE.TubeGeometry(mainCableCurve, 20, 0.0028, 8, false), copperCableMat));
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(mainCableCurve, 22, 0.0026, 8, false), copperCableMat));
 
-  const plugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.02, 12), metalMat);
+  const plugRelief = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0032, 0.008, 10), tipMat);
+  plugRelief.rotation.z = Math.PI / 2;
+  plugRelief.position.set(0.016, 0.008, 0.122);
+  const plugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.018, 14), metalMat);
   plugBody.rotation.z = Math.PI / 2;
-  plugBody.position.set(0.026, 0.006, 0.115);
-  const plugPin = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.014, 10), goldFaceMat);
+  plugBody.position.set(0.030, 0.008, 0.122);
+  const plugPin = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.013, 12), goldFaceMat);
   plugPin.rotation.z = Math.PI / 2;
-  plugPin.position.set(0.042, 0.006, 0.115);
-  root.add(plugBody, plugPin);
+  plugPin.position.set(0.0465, 0.008, 0.122);
+  root.add(plugRelief, plugBody, plugPin);
 
   saveGlb('iem_earphones.glb', root);
 }

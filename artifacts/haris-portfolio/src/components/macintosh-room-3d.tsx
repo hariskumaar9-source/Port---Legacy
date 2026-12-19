@@ -918,6 +918,15 @@ export function MacintoshRoom3D({
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
   const [focusedOnRack, setFocusedOnRack] = useState(false);
   const focusedOnRackRef = useRef(false);
+  const [rackTier, setRackTier] = useState(0);
+  const rackTierRef = useRef(0);
+  const rackTierLabels = [
+    'All Shelves',
+    'Vinyl LPs',
+    'Books · Row 1',
+    'Books · Row 2',
+    'Ferrari F40',
+  ];
   const [focusedOnDeck, setFocusedOnDeck] = useState(false);
   const focusedOnDeckRef = useRef(false);
   const [focusedOnTv, setFocusedOnTv] = useState(false);
@@ -931,7 +940,13 @@ export function MacintoshRoom3D({
   const focusedPosterRef = useRef<typeof focusedPoster>(null);
   useEffect(() => {
     focusedOnRackRef.current = focusedOnRack;
+    if (!focusedOnRack) {
+      setRackTier(0);
+    }
   }, [focusedOnRack]);
+  useEffect(() => {
+    rackTierRef.current = rackTier;
+  }, [rackTier]);
   useEffect(() => {
     focusedOnDeckRef.current = focusedOnDeck;
   }, [focusedOnDeck]);
@@ -1030,12 +1045,12 @@ export function MacintoshRoom3D({
     // Focused "System Inside System" pose: zooms in so the enlarged CRT fills the viewport cleanly while keeping the 3D bezel & hardware visible!
     const getFocusedMacPose = (aspect: number) => {
       if (aspect < 0.72) {
-        return { pos: new THREE.Vector3(-0.1, 1.35, 1.08), target: new THREE.Vector3(-0.1, 1.35, -0.14), fov: 50 };
+        return { pos: new THREE.Vector3(-0.11, 1.44, 1.24), target: new THREE.Vector3(-0.11, 1.44, -0.16), fov: 50 };
       }
       if (aspect < 1.15) {
-        return { pos: new THREE.Vector3(-0.1, 1.35, 0.78), target: new THREE.Vector3(-0.1, 1.35, -0.14), fov: 46 };
+        return { pos: new THREE.Vector3(-0.11, 1.44, 0.90), target: new THREE.Vector3(-0.11, 1.44, -0.16), fov: 46 };
       }
-      return { pos: new THREE.Vector3(-0.1, 1.35, 0.65), target: new THREE.Vector3(-0.1, 1.35, -0.14), fov: 45 };
+      return { pos: new THREE.Vector3(-0.11, 1.44, 0.78), target: new THREE.Vector3(-0.11, 1.44, -0.16), fov: 45 };
     };
 
     let roomPose = getRoomPose(container.clientWidth / Math.max(1, container.clientHeight));
@@ -2471,6 +2486,7 @@ export function MacintoshRoom3D({
     // =========================================================================
     const macStation = new THREE.Group();
     macStation.position.set(0, 0.815, -0.35);
+    macStation.scale.setScalar(1.16);
     scene.add(macStation);
 
     const beigeMat = new THREE.MeshStandardMaterial({ color: '#e2dbcc', roughness: 0.42, metalness: 0.04 });
@@ -3053,6 +3069,19 @@ export function MacintoshRoom3D({
     domEl.addEventListener('pointerdown', onPointerDown);
     domEl.addEventListener('dblclick', onDblClickRemote);
     domEl.addEventListener('contextmenu', onContextMenuZoomOut);
+    let lastRackWheelAt = 0;
+    const onRackWheel = (e: WheelEvent) => {
+      if (!focusedOnRackRef.current || propsRef.current.focusedOnMac) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastRackWheelAt < 260) return;
+      if (Math.abs(e.deltaY) < 8) return;
+      lastRackWheelAt = now;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      setRackTier((prev) => Math.max(0, Math.min(4, prev + dir)));
+      retroAudio.click();
+    };
+    domEl.addEventListener('wheel', onRackWheel, { passive: false });
     window.addEventListener('haris-focus-tv', onFocusTvEvent);
     window.addEventListener('haris-exit-tv', onExitTvEvent);
     window.addEventListener('pointermove', onPointerMove);
@@ -3344,11 +3373,19 @@ export function MacintoshRoom3D({
         kanyeStrongerPlayer.setListenerYaw(orbitYaw);
       }
 
-      const rackPose = {
-        pos: new THREE.Vector3(1.96, 0.96, -0.02),
-        target: new THREE.Vector3(2.55, 0.88, -1.95),
-        fov: 45,
-      };
+      const rackPoses = [
+        // 0: Full Rack Overview
+        { pos: new THREE.Vector3(1.96, 1.00, 0.04), target: new THREE.Vector3(2.55, 0.92, -1.95), fov: 46 },
+        // 1: Top Vinyl LPs (Bully, Octane, Iceman)
+        { pos: new THREE.Vector3(2.23, 1.76, -0.72), target: new THREE.Vector3(2.55, 1.71, -1.95), fov: 39 },
+        // 2: Books Row 1 (American Psycho, Fight Club, Batman)
+        { pos: new THREE.Vector3(2.23, 1.33, -0.72), target: new THREE.Vector3(2.55, 1.29, -1.95), fov: 39 },
+        // 3: Books Row 2 (Slam Dunk, Dreams, Godfather)
+        { pos: new THREE.Vector3(2.23, 0.89, -0.72), target: new THREE.Vector3(2.55, 0.85, -1.95), fov: 39 },
+        // 4: Bottom Ferrari F40 1:18 Scale Diecast
+        { pos: new THREE.Vector3(2.20, 0.48, -0.66), target: new THREE.Vector3(2.55, 0.36, -1.95), fov: 40 },
+      ];
+      const rackPose = rackPoses[Math.max(0, Math.min(rackPoses.length - 1, rackTierRef.current))];
       const deckPose = {
         pos: new THREE.Vector3(-2.14, 1.24, -0.25),
         target: new THREE.Vector3(-2.55, 1.02, -1.85),
@@ -3494,6 +3531,7 @@ export function MacintoshRoom3D({
       domEl.removeEventListener('pointerdown', onPointerDown);
       domEl.removeEventListener('dblclick', onDblClickRemote);
       domEl.removeEventListener('contextmenu', onContextMenuZoomOut);
+      domEl.removeEventListener('wheel', onRackWheel);
       window.removeEventListener('haris-focus-tv', onFocusTvEvent);
       window.removeEventListener('haris-exit-tv', onExitTvEvent);
       window.removeEventListener('pointermove', onPointerMove);
@@ -3537,28 +3575,59 @@ export function MacintoshRoom3D({
       <div ref={containerRef} className="h-full w-full touch-none" />
 
       {!focusedOnMac && focusedOnRack && (
-        <div className="absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.click();
-              setFocusedOnRack(false);
-            }}
-            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer whitespace-nowrap"
-          >
-            ← Back to 360° Room
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.windowOpen();
-              setFocusedOnRack(false);
-              onAction({ type: 'enter-os', windowId: 'work' });
-            }}
-            className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
-          >
-            Open Projects OS →
-          </button>
+        <div className="absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-col items-center gap-1.5">
+          <div className="flex items-center gap-1 rounded-full border-2 border-black bg-white/95 px-1.5 py-1 font-mono text-[10px] sm:text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000]">
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setRackTier((prev) => Math.max(0, prev - 1));
+              }}
+              disabled={rackTier === 0}
+              title="Scroll Up / Previous Rack Shelf"
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-black bg-[#f4f4f0] hover:bg-[#d8ee57] disabled:opacity-35 cursor-pointer"
+            >
+              ▲
+            </button>
+            <span className="px-2 whitespace-nowrap">
+              {rackTier}/{rackTierLabels.length - 1} · {rackTierLabels[rackTier]}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setRackTier((prev) => Math.min(rackTierLabels.length - 1, prev + 1));
+              }}
+              disabled={rackTier === rackTierLabels.length - 1}
+              title="Scroll Down / Next Rack Shelf"
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-black bg-[#f4f4f0] hover:bg-[#d8ee57] disabled:opacity-35 cursor-pointer"
+            >
+              ▼
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                setFocusedOnRack(false);
+              }}
+              className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer whitespace-nowrap"
+            >
+              ← Back to 360° Room
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowOpen();
+                setFocusedOnRack(false);
+                onAction({ type: 'enter-os', windowId: 'work' });
+              }}
+              className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
+            >
+              Open Projects OS →
+            </button>
+          </div>
         </div>
       )}
 
