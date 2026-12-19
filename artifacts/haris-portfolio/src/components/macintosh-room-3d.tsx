@@ -1884,6 +1884,8 @@ export function MacintoshRoom3D({
       tvGroup.add(brk);
     }
     tvGroup.add(soundbar, soundbarGrille, sbLed);
+    registerInteractive(soundbar, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
+    registerInteractive(soundbarGrille, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
 
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(1.62, 0.90),
@@ -1891,7 +1893,7 @@ export function MacintoshRoom3D({
     );
     tvScreen.position.set(0, 0, 0.055);
     tvGroup.add(tvScreen);
-    registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Pause / Play)');
+    registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Mute/Unmute · Double-Click to Zoom)');
 
     // Split Wall-Mounted Air Conditioner Parallel to the TV (Back Wall, y = 3.55)
     const acGroup = new THREE.Group();
@@ -2091,7 +2093,7 @@ export function MacintoshRoom3D({
     // 9 Ear-Level Channels: FL, FR, FC, FWL, FWR, SL, SR, RL, RR
     addSurroundSpeaker(-1.02, 0.976, -0.45, 0.25, 0.95, '9.1.6 Front-Left Monitor');
     addSurroundSpeaker(1.02, 0.976, -0.45, -0.25, 0.95, '9.1.6 Front-Right Monitor');
-    addSurroundSpeaker(0, 2.30, -2.35, 0, 0.85, '9.1.6 Center Channel');
+    // Center channel is integrated into the under-TV Dolby Atmos soundbar (avoids speaker/soundbar overlap)
     addSurroundSpeaker(-3.98, 1.85, -1.65, 1.05, 0.9, '9.1.6 Front-Wide Left');
     addSurroundSpeaker(3.98, 1.85, -1.65, -1.05, 0.9, '9.1.6 Front-Wide Right');
     addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '9.1.6 Side-Left Surround');
@@ -2945,7 +2947,7 @@ export function MacintoshRoom3D({
           propsRef.current.onAction({ type: 'toggle-bgm' });
         } else if (actionId === 'toggle-tv-play') {
           retroAudio.click();
-          propsRef.current.onAction({ type: 'toggle-tv-play' });
+          propsRef.current.onAction({ type: 'toggle-bgm' });
         } else if (actionId === 'focus-rack') {
           retroAudio.windowOpen();
           setFocusedPoster(null);

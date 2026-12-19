@@ -426,6 +426,12 @@ function Home() {
             showHardwareToast(`⏭ NEXT TRACK: ${ch.code}`);
             return next;
           });
+        } else if (parsed?.event === 'onStateChange' && parsed?.info === 2 && !tvPausedRef.current) {
+          // Keep live TV rolling cleanly if YouTube momentarily stalls/pauses on load or channel switch
+          tvIframeRef.current?.contentWindow?.postMessage(
+            JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+            '*'
+          );
         }
       } catch {}
     };
@@ -817,7 +823,11 @@ function Home() {
             tvClickTimerRef.current = window.setTimeout(() => {
               tvClickTimerRef.current = null;
               retroAudio.click();
-              handleToggleTvPlay();
+              setTvMuted((prev) => {
+                const nextMuted = !prev;
+                showHardwareToast(!nextMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
+                return nextMuted;
+              });
             }, 240);
           }}
           onDoubleClick={(e) => {
@@ -834,7 +844,7 @@ function Home() {
             retroAudio.click();
             window.dispatchEvent(new CustomEvent('haris-exit-tv'));
           }}
-          title="Click TV screen to Pause/Play · Double-click to Zoom"
+          title="Click TV screen to Mute/Unmute · Double-click to Zoom"
           style={{
             left: 0,
             top: 0,
@@ -870,9 +880,6 @@ function Home() {
             allow="autoplay; encrypted-media"
             className="pointer-events-none absolute inset-0 h-full w-full border-0"
           />
-          <div className="pointer-events-none absolute bottom-1 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#d8ee57]">
-            {TV_CHANNELS[tvChannel].code} {tvPaused ? '⏸' : tvMuted ? '🔇' : '🔊'}
-          </div>
         </div>
 
         {!isRoomLoaded && (
