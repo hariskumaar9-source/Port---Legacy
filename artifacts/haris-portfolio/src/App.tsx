@@ -804,7 +804,7 @@ function Home() {
           <iframe
             ref={tvIframeRef}
             key={TV_CHANNELS[tvChannel].videoId}
-            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1`}
+            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1${typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : ''}`}
             onLoad={() => {
               const win = tvIframeRef.current?.contentWindow;
               if (!win) return;
@@ -814,8 +814,9 @@ function Home() {
               }
             }}
             title={TV_CHANNELS[tvChannel].title}
+            referrerPolicy="strict-origin-when-cross-origin"
             allow="autoplay; encrypted-media"
-            className="pointer-events-none absolute -left-[19%] -top-[19%] h-[138%] w-[138%] border-0"
+            className="pointer-events-none absolute inset-0 h-full w-full border-0"
           />
           <div className="pointer-events-none absolute bottom-1 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#d8ee57]">
             {TV_CHANNELS[tvChannel].code} {tvPaused ? '⏸' : tvMuted ? '🔇' : '🔊'}
