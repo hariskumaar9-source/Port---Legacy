@@ -307,6 +307,21 @@ function Home() {
     }
   });
   const [crtBounds, setCrtBounds] = useState<CrtScreenBounds | null>(null);
+  const [isFullscreenOs, setIsFullscreenOs] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 || window.innerHeight < 580 : false
+  );
+  useEffect(() => {
+    const updateViewportMode = () => {
+      setIsFullscreenOs(window.innerWidth < 640 || window.innerHeight < 580);
+    };
+    updateViewportMode();
+    window.addEventListener('resize', updateViewportMode);
+    window.addEventListener('orientationchange', updateViewportMode);
+    return () => {
+      window.removeEventListener('resize', updateViewportMode);
+      window.removeEventListener('orientationchange', updateViewportMode);
+    };
+  }, []);
   const tvOverlayRef = useRef<HTMLDivElement | null>(null);
   const tvIframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -800,6 +815,7 @@ function Home() {
             height: '360px',
             transformOrigin: '0 0',
             opacity: 0,
+            visibility: 'hidden',
           }}
           className="pointer-events-none absolute z-[5] overflow-hidden bg-black will-change-transform cursor-pointer"
         >
@@ -1001,9 +1017,9 @@ function Home() {
           </button>
         </div>
 
-        {/* Bottom Hardware Controls & Mobile/Tablet/Desktop Quick Dock (Single-Row Responsive) */}
-        <div className="pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 z-30 flex w-fit max-w-[96vw] -translate-x-1/2 items-center justify-center">
-          <div className="pointer-events-auto flex flex-nowrap items-center gap-1 sm:gap-1.5 rounded-full border-2 border-black bg-white/95 px-2.5 sm:px-3.5 py-1.5 shadow-[4px_4px_0px_#000000] backdrop-blur-md overflow-x-auto max-w-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        {/* Bottom Hardware Controls & Mobile/Tablet/Desktop Quick Dock (Responsive Wrap on Narrow Portrait, Single-Row on Wide) */}
+        <div className="mac-room-dock pointer-events-none absolute bottom-2.5 sm:bottom-5 left-1/2 z-30 flex w-full max-w-[calc(100vw-16px)] sm:w-fit sm:max-w-[96vw] -translate-x-1/2 items-center justify-center">
+          <div className="pointer-events-auto flex flex-wrap lg:flex-nowrap items-center justify-center gap-1 sm:gap-1.5 rounded-2xl lg:rounded-full border-2 border-black bg-white/95 px-2 sm:px-3 py-1.5 shadow-[4px_4px_0px_#000000] backdrop-blur-md max-w-full overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -1151,8 +1167,9 @@ function Home() {
           ===================================================================== */}
       {viewMode === 'os' && (
         <>
-          {/* Desktop Floating Step-Back & Hardware Strip (sm+ only — mobile uses dedicated bottom dock inside OS frame so nothing overlaps) */}
-          <div className="hidden sm:flex fixed right-5 bottom-4 z-40 items-center gap-1.5">
+          {/* Desktop Floating Step-Back & Hardware Strip (only when CRT is inset inside the 3D Room; fullscreen/mobile/car-dashboard uses dedicated non-overlapping bottom dock) */}
+          {!isFullscreenOs && (
+          <div className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -1202,13 +1219,14 @@ function Home() {
               <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
             </button>
           </div>
+          )}
 
           <motion.div
             initial={{ opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             style={
-              crtBounds && typeof window !== 'undefined' && window.innerWidth >= 640
+              crtBounds && !isFullscreenOs
                 ? {
                     left: `${crtBounds.left}px`,
                     top: `${crtBounds.top}px`,
@@ -1218,15 +1236,15 @@ function Home() {
                 : undefined
             }
             className={
-              crtBounds && typeof window !== 'undefined' && window.innerWidth >= 640
-                ? 'fixed z-30 overflow-hidden rounded-[4px] bg-black'
+              crtBounds && !isFullscreenOs
+                ? 'fixed z-30 flex flex-col overflow-hidden rounded-[4px] bg-black'
                 : 'fixed inset-0 z-30 flex flex-col overflow-hidden bg-black'
             }
           >
             <motion.div
               animate={
                 powerOn
-                  ? { scaleY: 1, scaleX: 1, opacity: 1, filter: 'brightness(1)' }
+                  ? { scaleY: 1, scaleX: 1, opacity: 1, filter: 'none' }
                   : { scaleY: 0.008, scaleX: 0.12, opacity: 0, filter: 'brightness(2.5)' }
               }
               transition={{ duration: powerOn ? 0.35 : 0.24, ease: [0.22, 1, 0.36, 1] }}
@@ -1254,7 +1272,7 @@ function Home() {
               <CrtOverlay enabled={crtEnabled} />
 
               {/* Pop-up Conversation & Project Discussion Modal - INSIDE CRT SCREEN */}
-              <ProjectDiscussionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+              <ProjectDiscussionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} underMenuBar={true} />
 
               {/* Case Study Detailed View Modal */}
               <CaseStudyModal
@@ -1269,14 +1287,14 @@ function Home() {
 
               {/* Desktop Workspace Canvas (Clean Macintosh Dotted Background — No GIF inside Mac) */}
               <div className="relative h-full w-full overflow-hidden">
-                <main className="mac-desktop-bg relative h-full w-full overflow-hidden pt-12 sm:pt-14 pb-6 sm:pb-8 px-4 sm:px-6">
+                <main className={`mac-desktop-bg relative h-full w-full overflow-hidden pt-12 sm:pt-14 px-3 sm:px-6 ${isFullscreenOs ? 'pb-4' : 'pb-14 sm:pb-16'}`}>
                   <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
                     <div className="mac-dotted-overlay absolute inset-0 w-full h-full opacity-75" />
                     <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85 dark:from-black/80 dark:via-black/40 dark:to-black/95" />
                   </div>
 
-        {/* Desktop Icons Array (Medium icons, vertical columns with ample top/bottom/between gaps) */}
-        <div className="relative z-10 grid h-full grid-flow-col grid-rows-5 content-between gap-x-5 sm:gap-x-7 gap-y-3 items-center justify-items-center w-fit select-none">
+        {/* Desktop Icons Array (Responsive across Desktop, Tablet, Mobile, TV, Car Dashboard & AR/VR) */}
+        <div className="mac-desktop-icons relative z-10 h-full gap-x-4 sm:gap-x-7 gap-y-2 sm:gap-y-3 select-none mac-scrollbar">
           <DesktopIcon
             id="work"
             title="01_Work.fldr"
@@ -2203,8 +2221,9 @@ function Home() {
               </div>
             )}
 
-            {/* Mobile Dedicated Bottom Hardware Bar (Never overlaps window content or top bezel) */}
-            <div className="sm:hidden flex min-h-[48px] items-center justify-between gap-1.5 border-t-2 border-[#27272a] bg-[#0d0d10] px-2.5 py-2 shrink-0 z-40">
+            {/* Dedicated Bottom Hardware Bar for Mobile, Landscape Mobile & Car Dashboards (Never overlaps window content or top bar) */}
+            {isFullscreenOs && (
+            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t-2 border-[#27272a] bg-[#0d0d10] px-2.5 py-2 shrink-0 z-40">
               <button
                 type="button"
                 onClick={() => {
@@ -2255,6 +2274,7 @@ function Home() {
                 </button>
               </div>
             </div>
+            )}
           </motion.div>
         </>
       )}

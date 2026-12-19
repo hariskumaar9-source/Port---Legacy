@@ -622,7 +622,7 @@ export function CaseStudyModal({
 
   return (
     <div
-      className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 pt-9 pb-3 px-3 sm:pt-10 sm:pb-4 sm:px-5 backdrop-blur-sm select-none font-mono"
+      className="absolute inset-x-0 top-10 bottom-0 z-50 flex items-center justify-center bg-black/70 p-2.5 sm:p-4 backdrop-blur-sm select-none font-mono"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -648,12 +648,12 @@ export function CaseStudyModal({
           </button>
 
           {/* Macintosh Pinstripe Center Header */}
-          <div className="flex flex-1 items-center justify-center px-2 overflow-hidden pointer-events-none">
-            <div className="h-2 w-full mac-pinstripes opacity-50 mr-2" />
-            <span className="bg-[#e2e2e2] px-2 sm:px-3 text-[10px] sm:text-[12px] font-bold text-black border-x-2 border-black/40 truncate max-w-[260px] sm:max-w-none">
+          <div className="flex flex-1 min-w-0 items-center justify-center px-2 overflow-hidden pointer-events-none">
+            <div className="h-2 flex-1 min-w-[12px] mac-pinstripes opacity-50 mr-2" />
+            <span className="bg-[#e2e2e2] px-2 sm:px-3 text-[10px] sm:text-[12px] font-bold text-black border-x-2 border-black/40 truncate max-w-full">
               Case_Study_{study.id}.doc — HarisOS System 7.5
             </span>
-            <div className="h-2 w-full mac-pinstripes opacity-50 ml-2" />
+            <div className="h-2 flex-1 min-w-[12px] mac-pinstripes opacity-50 ml-2" />
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -705,7 +705,7 @@ export function CaseStudyModal({
         </div>
 
         {/* Main Content Body Scrollable Area */}
-        <div className="overflow-y-auto p-4 sm:p-7 mac-scrollbar bg-white space-y-6 select-text cursor-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-7 mac-scrollbar bg-white space-y-6 select-text cursor-auto">
           {/* Header Title Section */}
           <div className="border-b-2 border-black pb-4">
             <div className="flex flex-wrap items-center gap-2 mb-2">

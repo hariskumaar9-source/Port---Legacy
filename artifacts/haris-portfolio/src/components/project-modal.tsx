@@ -19,6 +19,7 @@ import { getSessionActivities, trackPortfolioActivity, type SessionActivity } fr
 type ProjectModalProps = {
   isOpen: boolean;
   onClose: () => void;
+  underMenuBar?: boolean;
 };
 
 const PROJECT_TYPES = [
@@ -36,7 +37,7 @@ const TIMELINE_OPTIONS = [
   'Long term / Flexible',
 ];
 
-export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
+export function ProjectDiscussionModal({ isOpen, onClose, underMenuBar = false }: ProjectModalProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [projectType, setProjectType] = useState(PROJECT_TYPES[0]);
@@ -160,7 +161,7 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
 
   return (
     <div
-      className="absolute inset-0 z-50 flex items-center justify-center bg-black/65 p-2 backdrop-blur-sm transition-opacity duration-200 sm:p-4 select-none font-mono"
+      className={`absolute inset-x-0 ${underMenuBar ? 'top-10' : 'top-0'} bottom-0 z-50 flex items-center justify-center bg-black/65 p-2.5 sm:p-4 backdrop-blur-sm transition-opacity duration-200 select-none font-mono`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -171,9 +172,9 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
         }
       }}
     >
-      <div className="relative flex max-h-[95%] w-full max-w-[680px] flex-col overflow-hidden rounded-sm border-2 border-black bg-[#f0f0f0] text-black shadow-[6px_6px_0px_#000000] mac-window-frame animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative flex max-h-full w-full max-w-[680px] flex-col overflow-hidden rounded-sm border-2 border-black bg-[#f0f0f0] text-black shadow-[6px_6px_0px_#000000] mac-window-frame animate-in fade-in zoom-in-95 duration-200">
         {/* Vintage Macintosh Titlebar with Pinstripes */}
-        <div className="flex h-8 items-center justify-between border-b-2 border-black bg-[#e5e5e5] px-2 sm:px-2.5">
+        <div className="flex h-8 shrink-0 items-center justify-between border-b-2 border-black bg-[#e5e5e5] px-2 sm:px-2.5">
           <button
             type="button"
             onClick={() => {
@@ -188,20 +189,20 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
           </button>
 
           {/* Title with Pinstripes on Left & Right */}
-          <div className="flex flex-1 items-center justify-center px-1 sm:px-3 overflow-hidden">
-            <div className="h-2 w-full mac-pinstripes opacity-40 mr-1 sm:mr-2" />
-            <div className="flex items-center gap-1.5 whitespace-nowrap px-1 sm:px-2 font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-black truncate max-w-[210px] sm:max-w-none">
+          <div className="flex flex-1 min-w-0 items-center justify-center px-1 sm:px-3 overflow-hidden">
+            <div className="h-2 flex-1 min-w-[10px] mac-pinstripes opacity-40 mr-1 sm:mr-2" />
+            <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-1 sm:px-2 font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-black max-w-full">
               <Sparkles size={11} className="shrink-0" />
               <span className="truncate">Brief.app — Project Scope</span>
             </div>
-            <div className="h-2 w-full mac-pinstripes opacity-40 ml-1 sm:ml-2" />
+            <div className="h-2 flex-1 min-w-[10px] mac-pinstripes opacity-40 ml-1 sm:ml-2" />
           </div>
 
           <div className="h-4 w-4 shrink-0" />
         </div>
 
         {/* Vintage Dialog Sub-Header Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-1 border-b-2 border-black bg-[#f8f8f8] px-3 sm:px-4 py-1.5 sm:py-2 text-xs">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b-2 border-black bg-[#f8f8f8] px-3 sm:px-4 py-1.5 sm:py-2 text-xs">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="rounded bg-black px-2 py-0.5 font-mono text-[10px] font-bold text-[#d8ee57]">
               SYSTEM DIALOG 7.5
@@ -214,7 +215,7 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
         </div>
 
         {/* Modal Body */}
-        <div className="overflow-y-auto p-4 sm:p-7 mac-scrollbar bg-white">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-7 mac-scrollbar bg-white">
           <div className="mb-5 border-b-2 border-black/20 pb-3">
             <h3 id="modal-title" className="font-mono text-xl font-bold uppercase tracking-tight text-black sm:text-2xl">
               Let's Discuss Your <span className="underline decoration-[#e97857] decoration-2">Next Vision.</span>

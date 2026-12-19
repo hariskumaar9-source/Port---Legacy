@@ -3361,6 +3361,7 @@ export function MacintoshRoom3D({
           if (lastTvVisible) {
             tvEl.style.opacity = '0';
             tvEl.style.pointerEvents = 'none';
+            tvEl.style.visibility = 'hidden';
             lastTvVisible = false;
           }
         } else {
@@ -3391,6 +3392,7 @@ export function MacintoshRoom3D({
           if (!isRackFocused && !posterFocus && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
             const nextTransform = computeMatrix3d(640, 360, p0, p1, p2, p3);
             if (!lastTvVisible) {
+              tvEl.style.visibility = 'visible';
               tvEl.style.opacity = '1';
               tvEl.style.pointerEvents = 'auto';
               lastTvVisible = true;
@@ -3402,6 +3404,7 @@ export function MacintoshRoom3D({
           } else if (lastTvVisible) {
             tvEl.style.opacity = '0';
             tvEl.style.pointerEvents = 'none';
+            tvEl.style.visibility = 'hidden';
             lastTvVisible = false;
           }
         }
@@ -3505,14 +3508,14 @@ export function MacintoshRoom3D({
       <div ref={containerRef} className="h-full w-full touch-none" />
 
       {!focusedOnMac && focusedOnRack && (
-        <div className="absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
+        <div className="absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
               setFocusedOnRack(false);
             }}
-            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer"
+            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -3523,7 +3526,7 @@ export function MacintoshRoom3D({
               setFocusedOnRack(false);
               onAction({ type: 'enter-os', windowId: 'work' });
             }}
-            className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
           >
             Open Projects OS →
           </button>
@@ -3531,14 +3534,14 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && focusedPoster && (
-        <div className="absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
+        <div className="absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
               setFocusedPoster(null);
             }}
-            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer"
+            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -3550,7 +3553,7 @@ export function MacintoshRoom3D({
               setFocusedPoster(null);
               onAction({ type: 'enter-os', windowId: wid });
             }}
-            className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
           >
             Open in HarisOS →
           </button>
@@ -3558,14 +3561,14 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && focusedOnTv && (
-        <div className="absolute top-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
+        <div className="absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
               setFocusedOnTv(false);
             }}
-            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer"
+            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room (Esc / Right-Click)
           </button>
@@ -3598,8 +3601,8 @@ export function MacintoshRoom3D({
         </div>
       )}
 
-      {!focusedOnMac && hoveredPart && (
-        <div className="pointer-events-none absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded border-2 border-black bg-black px-3 py-1 font-mono text-[11px] font-bold text-[#d8ee57] shadow-[3px_3px_0px_#000000] whitespace-nowrap">
+      {!focusedOnMac && !focusedOnRack && !focusedPoster && !focusedOnTv && hoveredPart && (
+        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded border-2 border-black bg-black px-3 py-1 font-mono text-[11px] font-bold text-[#d8ee57] shadow-[3px_3px_0px_#000000] whitespace-nowrap">
           {hoveredPart}
         </div>
       )}

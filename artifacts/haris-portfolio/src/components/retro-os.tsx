@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, type ReactNode } from 'react';
-import { motion, AnimatePresence, useDragControls } from 'framer-motion';
+import { motion, AnimatePresence, useDragControls, useMotionValue } from 'framer-motion';
 import {
   Folder,
   FileText,
@@ -160,6 +160,7 @@ class RetroAudio {
 }
 
 export const retroAudio = new RetroAudio();
+export const MAC_MENUBAR_HEIGHT = 40;
 
 // Retro Macintosh Top Menu Bar
 export function MacMenuBar({
@@ -270,10 +271,10 @@ export function MacMenuBar({
   ];
 
   return (
-    <div className="absolute top-0 left-0 right-0 z-40 flex h-10 items-center justify-between border-b-2 border-black bg-[#f0f0f0] px-2.5 sm:px-3.5 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
-      <div className="flex items-center gap-0.5 sm:gap-1.5">
+    <div className="mac-safe-px absolute top-0 left-0 right-0 z-40 flex h-10 items-center justify-between gap-1 border-b-2 border-black bg-[#f0f0f0] sm:px-3.5 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
+      <div className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
         {menus.map((menu) => (
-          <div key={menu.id} className="relative">
+          <div key={menu.id} className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -283,7 +284,7 @@ export function MacMenuBar({
               onMouseEnter={() => {
                 if (activeMenu) setActiveMenu(menu.id);
               }}
-              className={`px-1.5 sm:px-2 py-0.5 sm:py-1 font-bold transition-colors cursor-pointer text-[11px] sm:text-[12px] ${
+              className={`px-1.5 sm:px-2 py-1 font-bold transition-colors cursor-pointer text-[11px] sm:text-[12px] leading-none ${
                 activeMenu === menu.id
                   ? 'bg-black text-white dark:bg-[#d8ee57] dark:text-black'
                   : 'hover:bg-black hover:text-white dark:hover:bg-[#d8ee57] dark:hover:text-black'
@@ -293,7 +294,7 @@ export function MacMenuBar({
             </button>
             {activeMenu === menu.id && (
               <div
-                className="absolute left-0 top-7 z-50 min-w-[240px] border-2 border-black bg-[#f5f5f5] py-1 shadow-[4px_4px_0px_#000000] dark:border-[#3f3f46] dark:bg-[#09090b] dark:shadow-[4px_4px_0px_rgba(216,238,87,0.25)]"
+                className="absolute left-0 top-full mt-0.5 z-50 min-w-[220px] sm:min-w-[240px] max-w-[90vw] max-h-[65dvh] overflow-y-auto mac-scrollbar border-2 border-black bg-[#f5f5f5] py-1 shadow-[4px_4px_0px_#000000] dark:border-[#3f3f46] dark:bg-[#09090b] dark:shadow-[4px_4px_0px_rgba(216,238,87,0.25)]"
                 onMouseLeave={() => setActiveMenu(null)}
               >
                 {menu.items.map((item, idx) => (
@@ -333,7 +334,7 @@ export function MacMenuBar({
               onEnterRoom();
             }}
             title="Step Back into 3D Anti-Design Room"
-            className="hidden sm:inline-flex h-6 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#d8ee57] bg-[#d8ee57] px-2.5 text-[10px] font-bold leading-none text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            className="hidden sm:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#d8ee57] bg-[#d8ee57] px-2.5 text-[10px] font-bold leading-none text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
           >
             <span>↩</span>
             <span>3D Room</span>
@@ -349,7 +350,7 @@ export function MacMenuBar({
               onToggleLowLatency();
             }}
             title="Toggle Low-Latency Eco Mode (For Low-Spec Devices)"
-            className={`hidden lg:inline-flex h-6 sm:h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2.5 text-[10px] font-bold leading-none cursor-pointer ${
+            className={`hidden lg:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2.5 text-[10px] font-bold leading-none cursor-pointer ${
               lowLatency
                 ? 'border-[#d8ee57] bg-[#d8ee57] text-black'
                 : 'border-[#3f3f46] bg-[#09090b] text-[#f4f4f5] hover:border-[#d8ee57] hover:text-[#d8ee57]'
@@ -482,13 +483,13 @@ export function DesktopIcon({
       whileHover={{ scale: 1.06, y: -2 }}
       whileTap={{ scale: 0.94 }}
       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-      className="group flex h-[96px] w-[116px] flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
+      className="group flex h-[84px] w-[96px] sm:h-[96px] sm:w-[116px] max-w-full flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
     >
-      <div className="relative mb-1.5 flex h-14 w-14 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
+      <div className="relative mb-1 sm:mb-1.5 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
         {getIcon()}
       </div>
       <span
-        className={`px-2 py-0.5 font-mono text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black dark:border-[#3f3f46] ${
+        className={`max-w-full truncate px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black dark:border-[#3f3f46] ${
           isSelected
             ? 'bg-black text-[#d8ee57] shadow-[2px_2px_0px_#000000] dark:border-[#d8ee57] dark:shadow-[2px_2px_0px_rgba(216,238,87,0.3)]'
             : 'bg-white text-black shadow-[2px_2px_0px_rgba(0,0,0,0.85)] group-hover:bg-black group-hover:text-white dark:bg-black dark:text-[#f4f4f5] dark:group-hover:bg-[#d8ee57] dark:group-hover:text-black'
@@ -527,6 +528,8 @@ export function MacWindow({
   const [maximized, setMaximized] = useState(false);
   const dragControls = useDragControls();
   const winRef = useRef<HTMLDivElement | null>(null);
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
 
   const [viewport, setViewport] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 1024,
@@ -554,79 +557,98 @@ export function MacWindow({
     };
   }, [isOpen]);
 
+  // Reset residual drag transform cleanly whenever maximize state or viewport changes
+  useEffect(() => {
+    if (maximized || viewport.width < 640 || viewport.height < 520) {
+      dragX.set(0);
+      dragY.set(0);
+    }
+  }, [maximized, viewport.width, viewport.height, dragX, dragY]);
+
   if (!isOpen) return null;
 
+  const menuBarH = MAC_MENUBAR_HEIGHT;
   const isCompact = viewport.width < 640;
+  const isShort = viewport.height < 520;
   const numDefaultWidth = typeof defaultSize.width === 'number' ? defaultSize.width : 720;
   const numDefaultHeight = typeof defaultSize.height === 'number' ? defaultSize.height : 520;
 
+  const usableHeight = Math.max(160, viewport.height - menuBarH);
   const responsiveWidth = isCompact
     ? Math.max(240, viewport.width - 12)
-    : Math.min(numDefaultWidth, Math.max(300, viewport.width - 28));
-  const responsiveHeight = isCompact
-    ? Math.max(220, viewport.height - 46)
-    : Math.min(numDefaultHeight, Math.max(220, viewport.height - 52));
+    : Math.min(numDefaultWidth, Math.max(280, viewport.width - 24));
+  const responsiveHeight = isCompact || isShort
+    ? Math.max(180, usableHeight - 8)
+    : Math.min(numDefaultHeight, Math.max(220, usableHeight - 16));
 
   const initialX = isCompact
     ? 6
-    : Math.max(8, Math.min(defaultPos.x, viewport.width - responsiveWidth - 12));
-  const initialY = isCompact
-    ? 36
-    : Math.max(36, Math.min(defaultPos.y, viewport.height - responsiveHeight - 10));
+    : Math.max(8, Math.min(defaultPos.x, viewport.width - responsiveWidth - 8));
+  const initialY = isCompact || isShort
+    ? menuBarH + 4
+    : Math.max(menuBarH + 4, Math.min(defaultPos.y, viewport.height - responsiveHeight - 8));
+
+  const isMaxActive = maximized;
 
   return (
     <motion.div
       ref={winRef}
-      drag={!isCompact && !maximized}
+      drag={!isCompact && !isShort && !isMaxActive}
       dragControls={dragControls}
       dragListener={false}
       dragMomentum={false}
       dragElastic={0}
       dragConstraints={{
-        left: -initialX + 6,
-        right: Math.max(0, viewport.width - initialX - 100),
-        top: -initialY + 34,
-        bottom: Math.max(34, viewport.height - initialY - 50),
+        left: -initialX + 4,
+        right: Math.max(0, viewport.width - initialX - 120),
+        top: -initialY + menuBarH,
+        bottom: Math.max(menuBarH, viewport.height - initialY - 44),
       }}
       onMouseDown={onFocus}
       onTouchStart={onFocus}
-      initial={{ scale: 0.94, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1, x: maximized ? 0 : undefined, y: maximized ? 0 : undefined }}
-      exit={{ scale: 0.94, opacity: 0 }}
+      initial={{ scale: 0.96, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.96, opacity: 0 }}
       transition={{
         type: 'spring',
         stiffness: 420,
-        damping: 28,
+        damping: 30,
       }}
       style={{
         zIndex,
+        x: dragX,
+        y: dragY,
         position: 'absolute',
-        left: maximized ? 0 : initialX,
-        right: maximized ? 0 : undefined,
-        top: maximized ? 28 : initialY,
-        bottom: maximized ? 0 : undefined,
-        width: maximized ? '100%' : responsiveWidth,
-        height: maximized ? 'calc(100% - 28px)' : collapsed ? 'auto' : responsiveHeight,
-        maxWidth: maximized ? '100%' : isCompact ? 'calc(100% - 8px)' : 'calc(100% - 12px)',
-        maxHeight: maximized ? 'calc(100% - 28px)' : isCompact ? 'calc(100% - 46px)' : 'calc(100% - 44px)',
-        touchAction: isCompact ? 'pan-y' : 'auto',
+        left: isMaxActive ? 0 : initialX,
+        right: isMaxActive ? 0 : undefined,
+        top: isMaxActive ? menuBarH : initialY,
+        bottom: isMaxActive && !collapsed ? 0 : undefined,
+        width: isMaxActive ? '100%' : responsiveWidth,
+        height: collapsed ? 'auto' : isMaxActive ? `calc(100% - ${menuBarH}px)` : responsiveHeight,
+        maxWidth: isMaxActive ? '100%' : isCompact ? 'calc(100% - 8px)' : 'calc(100% - 12px)',
+        maxHeight: `calc(100% - ${menuBarH}px)`,
+        touchAction: isCompact || isShort ? 'pan-y' : 'auto',
       }}
-      className={`border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none dark:border-[#27272a] dark:bg-[#000000] dark:text-[#e4e4e7] ${
-        maximized ? 'border-0 shadow-none' : 'shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000] dark:shadow-[6px_6px_0px_#141418]'
+      className={`flex flex-col border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none dark:border-[#27272a] dark:bg-[#000000] dark:text-[#e4e4e7] ${
+        isMaxActive ? 'border-x-0 border-b-0 border-t-0 shadow-none' : 'shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000] dark:shadow-[6px_6px_0px_#141418]'
       }`}
     >
       {/* Macintosh Pinstripe Title Bar - ONLY dragging this handle moves the window */}
       <div
-        className={`flex h-8 items-center justify-between border-b-2 border-black bg-[#e2e2e2] px-2 select-none dark:border-[#27272a] dark:bg-[#0d0d10] ${
-          !isCompact && !maximized ? 'cursor-move' : ''
+        className={`flex h-8 shrink-0 items-center justify-between gap-1.5 border-b-2 border-black bg-[#e2e2e2] px-2 select-none dark:border-[#27272a] dark:bg-[#0d0d10] ${
+          !isCompact && !isShort && !isMaxActive ? 'cursor-move' : ''
         }`}
         onPointerDown={(e) => {
           onFocus();
-          if (!isCompact && !maximized) {
+          if (!isCompact && !isShort && !isMaxActive) {
             dragControls.start(e);
           }
         }}
-        onDoubleClick={() => setMaximized(!maximized)}
+        onDoubleClick={() => {
+          dragX.set(0);
+          dragY.set(0);
+          setMaximized((m) => !m);
+        }}
       >
         {/* Close Button (Classic Square) */}
         <button
@@ -637,15 +659,16 @@ export function MacWindow({
             onClose();
           }}
           title="Close Window"
+          aria-label={`Close ${title}`}
           className="flex h-4 w-4 shrink-0 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
         >
           <X size={10} strokeWidth={3} />
         </button>
 
         {/* Pinstripe with Title Box */}
-        <div className="relative mx-1.5 sm:mx-2 flex flex-1 items-center justify-center h-full overflow-hidden pointer-events-none">
+        <div className="relative flex flex-1 min-w-0 items-center justify-center h-full overflow-hidden pointer-events-none">
           <div className="absolute inset-x-0 h-3.5 mac-pinstripes" />
-          <span className="relative z-10 bg-[#e2e2e2] px-2 sm:px-3.5 font-mono text-[11px] sm:text-[12px] font-bold text-black border-x-2 border-black/50 truncate max-w-[180px] sm:max-w-none dark:bg-[#0d0d10] dark:text-[#f4f4f5] dark:border-[#27272a]">
+          <span className="relative z-10 max-w-full truncate bg-[#e2e2e2] px-2 sm:px-3 font-mono text-[11px] sm:text-[12px] font-bold leading-tight text-black border-x-2 border-black/50 dark:bg-[#0d0d10] dark:text-[#f4f4f5] dark:border-[#27272a]">
             {title}
           </span>
         </div>
@@ -657,9 +680,10 @@ export function MacWindow({
             onClick={(e) => {
               e.stopPropagation();
               retroAudio.click();
-              setCollapsed(!collapsed);
+              setCollapsed((c) => !c);
             }}
-            title="Collapse"
+            title={collapsed ? 'Expand Window' : 'Collapse Window'}
+            aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
             className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
           >
             <Minus size={10} strokeWidth={3} />
@@ -669,9 +693,12 @@ export function MacWindow({
             onClick={(e) => {
               e.stopPropagation();
               retroAudio.click();
-              setMaximized(!maximized);
+              dragX.set(0);
+              dragY.set(0);
+              setMaximized((m) => !m);
             }}
-            title="Zoom / Maximize"
+            title={isMaxActive ? 'Restore Window' : 'Zoom / Maximize'}
+            aria-label={isMaxActive ? `Restore ${title}` : `Maximize ${title}`}
             className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
           >
             <Maximize2 size={10} strokeWidth={2.5} />
@@ -681,7 +708,11 @@ export function MacWindow({
 
       {/* Window Body with Bouncy Spring Scroll - Pure Native Interaction, Never Drags Window */}
       {!collapsed && (
-        <div className="h-[calc(100%-32px)] overflow-y-auto mac-scrollbar bg-[#ffffff] p-4 sm:p-7 text-[#111111] overscroll-contain select-text cursor-auto dark:bg-[#000000] dark:text-[#d4d4d8]">
+        <div
+          className={`mac-window-body flex-1 min-h-0 overflow-y-auto overflow-x-hidden mac-scrollbar bg-[#ffffff] p-3.5 sm:p-6 ${
+            isMaxActive && !isCompact && !isShort ? 'pb-16 sm:pb-16' : 'pb-6 sm:pb-8'
+          } text-[#111111] overscroll-contain select-text cursor-auto dark:bg-[#000000] dark:text-[#d4d4d8]`}
+        >
           {children}
         </div>
       )}

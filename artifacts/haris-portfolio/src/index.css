@@ -1026,11 +1026,90 @@
 }
 
 /* 100% Viewport Lock - Zero Margins, Fully Responsive */
+:root {
+  --mac-menubar-h: 40px;
+}
+
 html, body, #root {
   width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Safe-area support for notched phones, car dashboards, TV overscan, and AR/VR headsets */
+.mac-safe-px {
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+}
+
+.mac-safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Responsive desktop icon grid across Desktop, Tablet, Mobile, TV, Car Dashboard & AR/VR */
+.mac-desktop-icons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, minmax(0, auto));
+  align-content: space-between;
+  align-items: center;
+  justify-items: center;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+}
+
+/* Very narrow mobile portrait (e.g. 320px–480px) */
+@media (max-width: 480px) {
+  .mac-desktop-icons {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto;
+    align-content: start;
+    width: 100%;
+    gap: 0.75rem 0.5rem;
+  }
+}
+
+/* Short-height landscape viewports: Mobile Landscape & Car Dashboards (<= 619px tall) */
+@media (max-height: 619px) {
+  .mac-desktop-icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 0.5rem 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Compact touch targets on short car dashboard screens (<= 520px tall) */
+@media (max-height: 520px) {
+  .mac-os-root .mac-window-frame .mac-window-body {
+    padding: 0.75rem 1rem !important;
+  }
+  .mac-room-dock {
+    bottom: max(0.5rem, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Large TV / 4K / Ultrawide displays (>= 2200px wide): crisp slightly larger UI rhythm */
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .mac-tv-scale {
+    font-size: 1.0625rem;
+  }
+}
+
+/* AR/VR nearly-square headset panels (comfortable gaze/pinch targets) */
+@media (min-width: 1000px) and (min-height: 900px) and (max-aspect-ratio: 4/3) {
+  .mac-desktop-icons {
+    gap: 1rem 1.75rem;
+  }
 }
 
