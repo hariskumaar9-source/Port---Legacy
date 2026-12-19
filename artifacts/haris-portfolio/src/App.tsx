@@ -826,21 +826,92 @@ function Home() {
         </div>
 
         {!isRoomLoaded && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0c101b] text-[#d8ee57] font-mono select-none">
-            <div className="w-[300px] sm:w-[360px] rounded border-2 border-[#d8ee57] bg-[#131826] p-5 shadow-[6px_6px_0px_#000000]">
-              <div className="flex items-center justify-between text-xs font-bold tracking-wider mb-2">
-                <span>HARIS.ROOM // 3D STUDIO</span>
-                <span>{loadProgress}%</span>
-              </div>
-              <div className="h-3 w-full overflow-hidden border-2 border-black bg-black">
-                <div
-                  className="h-full bg-[#d8ee57] transition-all duration-200"
-                  style={{ width: `${Math.max(8, loadProgress)}%` }}
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#000000] text-[#f4f4f5] font-mono select-none">
+            <div className="relative flex h-40 w-40 items-center justify-center">
+              {/* Soft ambient radial pulse */}
+              <motion.div
+                className="absolute h-28 w-28 rounded-full bg-[#d8ee57]/15 blur-2xl"
+                animate={{ scale: [0.85, 1.2, 0.85], opacity: [0.4, 0.85, 0.4] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              />
+
+              {/* Outer rotating Lottie-style segmented ring */}
+              <motion.svg
+                viewBox="0 0 120 120"
+                className="absolute h-36 w-36"
+                animate={{ rotate: 360 }}
+                transition={{ duration: 3.6, repeat: Infinity, ease: 'linear' }}
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="#27272a"
+                  strokeWidth="2"
+                  strokeDasharray="6 10"
                 />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="#d8ee57"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="48 280"
+                />
+              </motion.svg>
+
+              {/* Inner counter-rotating orbital dot ring */}
+              <motion.svg
+                viewBox="0 0 120 120"
+                className="absolute h-28 w-28"
+                animate={{ rotate: -360 }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="40"
+                  fill="none"
+                  stroke="rgba(216,238,87,0.22)"
+                  strokeWidth="1.5"
+                />
+                <circle cx="60" cy="20" r="4" fill="#d8ee57" />
+                <circle cx="100" cy="60" r="2.5" fill="#f4f4f5" />
+                <circle cx="20" cy="60" r="2.5" fill="#d8ee57" opacity="0.65" />
+              </motion.svg>
+
+              {/* Live progress percentage */}
+              <div className="relative z-10 flex flex-col items-center">
+                <span className="text-2xl font-bold tracking-tight text-[#d8ee57]">
+                  {loadProgress}%
+                </span>
               </div>
-              <div className="mt-2.5 text-[10px] text-white/75">
-                Loading Blender 3D models, posters &amp; HarisOS 7.5...
-              </div>
+            </div>
+
+            {/* Minimal label + bouncing wave dots */}
+            <div className="mt-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-300">
+              <span>Loading Studio</span>
+              <span className="inline-flex items-center gap-1">
+                {[0, 1, 2].map((i) => (
+                  <motion.span
+                    key={i}
+                    className="h-1.5 w-1.5 rounded-full bg-[#d8ee57]"
+                    animate={{ y: [0, -5, 0], opacity: [0.35, 1, 0.35] }}
+                    transition={{
+                      duration: 0.9,
+                      repeat: Infinity,
+                      delay: i * 0.16,
+                      ease: 'easeInOut',
+                    }}
+                  />
+                ))}
+              </span>
+            </div>
+            <div className="mt-2 text-[10px] tracking-wider text-zinc-500">
+              HARIS.ROOM // 3D ASSETS &amp; HARISOS 7.5
             </div>
           </div>
         )}
