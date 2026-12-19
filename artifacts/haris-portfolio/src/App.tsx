@@ -686,7 +686,7 @@ function Home() {
 
   const copyEmail = async () => {
     retroAudio.click();
-    await navigator.clipboard?.writeText('hariskum_ar@zohomail.in');
+    await navigator.clipboard?.writeText('hariskuma_ar@zohomail.in');
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2200);
   };
@@ -711,14 +711,16 @@ function Home() {
         from_email: formData.email,
         reply_to: formData.email,
         user_email: formData.email,
+        title: formData.subject || 'New Portfolio Inquiry (HarisOS)',
+        time: new Date().toLocaleString(),
         subject: formData.subject || 'New Portfolio Inquiry (HarisOS)',
         project_type: formData.subject || 'General Inquiry',
         message: formData.message,
         content: formData.message,
       };
 
-      await emailjs.send('service_u830gki', 'template_mc4invn', templateParams, {
-        publicKey: 'YL2lgxieH9RZa6qay',
+      await emailjs.send('service_c2c20mq', 'template_641zzl2', templateParams, {
+        publicKey: 'gl9mcutgAu3O3asZA',
       });
 
       const visitorName = formData.name.trim();
@@ -739,7 +741,7 @@ function Home() {
     } catch (err: unknown) {
       const errorMsg = err && typeof err === 'object' && 'text' in err ? String((err as { text: string }).text) : '';
       setFormStatus('error');
-      setFormFeedback(errorMsg || 'Failed to dispatch via EmailJS. Please write directly to hariskum_ar@zohomail.in.');
+      setFormFeedback(errorMsg || 'Failed to dispatch via EmailJS. Please write directly to hariskuma_ar@zohomail.in.');
     }
   };
 
@@ -1776,10 +1778,10 @@ function Home() {
                 <div className="flex flex-wrap items-baseline gap-2">
                   <span className="w-16 font-bold uppercase tracking-wider text-[10px] text-black/60">CHANNELS:</span>
                   <a
-                    href="mailto:hariskum_ar@zohomail.in"
+                    href="mailto:hariskuma_ar@zohomail.in"
                     className="font-bold underline text-black hover:text-[#e97857]"
                   >
-                    hariskum_ar@zohomail.in
+                    hariskuma_ar@zohomail.in
                   </a>
                   <span className="text-black/40">·</span>
                   <a
@@ -1951,7 +1953,7 @@ function Home() {
             {/* Vintage Macintosh Footer Status */}
             <div className="flex flex-wrap items-center justify-between border-t-2 border-black/20 pt-2.5 text-[10px] font-bold text-black/60">
               <span>Encoding: MacRoman / UTF-8</span>
-              <span>Encryption: TLS 1.3 · Verified Service ID service_u830gki</span>
+              <span>Encryption: TLS 1.3 · Verified Service ID service_c2c20mq</span>
               <span>Host: HarisOS System 7.5</span>
             </div>
           </div>

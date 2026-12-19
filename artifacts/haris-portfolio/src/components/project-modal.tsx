@@ -116,17 +116,19 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
         user_email: email,
         project_type: projectType,
         timeline,
+        title: `Project Inquiry: [${projectType}] from ${name}`,
+        time: new Date().toLocaleString(),
         subject: `Project Inquiry: [${projectType}] from ${name}`,
         message: enrichedMessage,
         content: enrichedMessage,
       };
 
       await emailjs.send(
-        'service_u830gki',
-        'template_mc4invn',
+        'service_c2c20mq',
+        'template_641zzl2',
         templateParams,
         {
-          publicKey: 'YL2lgxieH9RZa6qay',
+          publicKey: 'gl9mcutgAu3O3asZA',
         }
       );
 
@@ -151,7 +153,7 @@ export function ProjectDiscussionModal({ isOpen, onClose }: ProjectModalProps) {
     } catch (err: unknown) {
       const errMsg = err && typeof err === 'object' && 'text' in err ? String((err as { text: string }).text) : '';
       setStatus('error');
-      setFeedback(errMsg || 'Failed to dispatch email. Please write directly to hariskum_ar@zohomail.in.');
+      setFeedback(errMsg || 'Failed to dispatch email. Please write directly to hariskuma_ar@zohomail.in.');
       retroAudio.error();
     }
   };

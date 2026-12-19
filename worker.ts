@@ -30,9 +30,9 @@ interface DailyArchiveSnapshot {
   logs: VisitorLogEntry[];
 }
 
-const EMAILJS_SERVICE_ID = 'service_u830gki';
-const EMAILJS_TEMPLATE_ID = 'template_mc4invn';
-const EMAILJS_PUBLIC_KEY = 'YL2lgxieH9RZa6qay';
+const EMAILJS_SERVICE_ID = 'service_c2c20mq';
+const EMAILJS_TEMPLATE_ID = 'template_641zzl2';
+const EMAILJS_PUBLIC_KEY = 'gl9mcutgAu3O3asZA';
 const LIVE_PORTFOLIO_URL = 'https://port---legacy.hariskumaar-9.workers.dev';
 
 const MAX_API_BODY_BYTES = 8192;
@@ -474,10 +474,12 @@ async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number;
     name: 'HarisOS Daily Analytics Agent',
     from_name: 'HarisOS Daily Analytics Agent',
     user_name: 'HarisOS Daily Analytics Agent',
-    email: 'hariskum_ar@zohomail.in',
-    from_email: 'hariskum_ar@zohomail.in',
-    reply_to: 'hariskum_ar@zohomail.in',
-    user_email: 'hariskum_ar@zohomail.in',
+    email: 'hariskuma_ar@zohomail.in',
+    from_email: 'hariskuma_ar@zohomail.in',
+    reply_to: 'hariskuma_ar@zohomail.in',
+    user_email: 'hariskuma_ar@zohomail.in',
+    title: `Daily Portfolio Report (${reportDate}): ${stats.uniquePeriodVisitors} visitors / ${stats.periodVisits} views`,
+    time: nowIso,
     subject: `Daily Portfolio Excel Report (${reportDate}): ${stats.uniquePeriodVisitors} visitors / ${stats.periodVisits} views`,
     project_type: 'Daily Portfolio Analytics (Excel)',
     timeline: 'Daily at 09:00 AM IST (Automated)',
