@@ -298,6 +298,15 @@ function Home() {
   const [tvChannel, setTvChannel] = useState(0);
   const [tvMuted, setTvMuted] = useState(true);
   const [tvPaused, setTvPaused] = useState(false);
+  const tvPausedRef = useRef(false);
+  const tvMutedRef = useRef(true);
+  const tvClickTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    tvPausedRef.current = tvPaused;
+  }, [tvPaused]);
+  useEffect(() => {
+    tvMutedRef.current = tvMuted;
+  }, [tvMuted]);
   const [volume, setVolume] = useState<number>(() => {
     try {
       const saved = window.localStorage.getItem('haris-volume');
@@ -401,7 +410,15 @@ function Home() {
       if (typeof e.data !== 'string' || !e.origin.includes('youtube.com')) return;
       try {
         const parsed = JSON.parse(e.data);
-        if (parsed?.event === 'onStateChange' && parsed?.info === 0) {
+        if (parsed?.event === 'onReady') {
+          const win = tvIframeRef.current?.contentWindow;
+          if (win && !tvPausedRef.current) {
+            win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+          }
+          if (win && !tvMutedRef.current) {
+            win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+          }
+        } else if (parsed?.event === 'onStateChange' && parsed?.info === 0) {
           setTvPaused(false);
           setTvChannel((prev) => {
             const next = (prev + 1) % TV_CHANNELS.length;
@@ -794,11 +811,21 @@ function Home() {
         <div
           ref={tvOverlayRef}
           onClick={() => {
-            retroAudio.click();
-            handleToggleTvPlay();
+            if (tvClickTimerRef.current !== null) {
+              window.clearTimeout(tvClickTimerRef.current);
+            }
+            tvClickTimerRef.current = window.setTimeout(() => {
+              tvClickTimerRef.current = null;
+              retroAudio.click();
+              handleToggleTvPlay();
+            }, 240);
           }}
           onDoubleClick={(e) => {
             e.stopPropagation();
+            if (tvClickTimerRef.current !== null) {
+              window.clearTimeout(tvClickTimerRef.current);
+              tvClickTimerRef.current = null;
+            }
             retroAudio.windowOpen();
             window.dispatchEvent(new CustomEvent('haris-focus-tv'));
           }}
@@ -822,17 +849,21 @@ function Home() {
           <iframe
             ref={tvIframeRef}
             key={TV_CHANNELS[tvChannel].videoId}
-            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&iv_load_policy=3&cc_load_policy=1&rel=0&playsinline=1&enablejsapi=1${typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : ''}`}
+            src={`https://www.youtube.com/embed/${TV_CHANNELS[tvChannel].videoId}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&iv_load_policy=3&cc_load_policy=1&rel=0&playsinline=1&enablejsapi=1${typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : ''}`}
             onLoad={() => {
-              const win = tvIframeRef.current?.contentWindow;
-              if (!win) return;
-              win.postMessage(JSON.stringify({ event: 'listening' }), '*');
-              if (!tvPaused) {
-                win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
-              }
-              if (!tvMuted) {
-                win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
-              }
+              const sendPlay = () => {
+                const win = tvIframeRef.current?.contentWindow;
+                if (!win) return;
+                win.postMessage(JSON.stringify({ event: 'listening' }), '*');
+                if (!tvPausedRef.current) {
+                  win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+                }
+                if (!tvMutedRef.current) {
+                  win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+                }
+              };
+              sendPlay();
+              window.setTimeout(sendPlay, 700);
             }}
             title={TV_CHANNELS[tvChannel].title}
             referrerPolicy="strict-origin-when-cross-origin"
