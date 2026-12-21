@@ -1734,18 +1734,61 @@ export function MacintoshRoom3D({
     roomGroup.add(sofaGroup);
     tryLoadBlenderGlb('/models/cushion_sofa.glb', sofaGroup, 1);
 
-    // 3D Studio Bed below the Front Night Window next to Sakura Tree & Corner Lamp
+    // 3D Queen-Size Studio Bed below the Front Night Window with Live Animated Liquid Wavy Mattress
     const bedGroup = new THREE.Group();
-    bedGroup.position.set(1.45, 0, 4.45);
+    bedGroup.position.set(1.45, 0, 4.35);
     bedGroup.rotation.y = Math.PI;
+    const bedFrameGroup = new THREE.Group();
     const bedFallback = new THREE.Mesh(
-      new THREE.BoxGeometry(1.36, 0.48, 1.94),
+      new THREE.BoxGeometry(1.62, 0.42, 2.12),
       new THREE.MeshStandardMaterial({ color: '#2b3545', roughness: 0.8 })
     );
-    bedFallback.position.y = 0.24;
-    bedGroup.add(bedFallback);
+    bedFallback.position.y = 0.21;
+    bedFrameGroup.add(bedFallback);
+    bedGroup.add(bedFrameGroup);
     roomGroup.add(bedGroup);
-    tryLoadBlenderGlb('/models/studio_bed.glb', bedGroup, 1);
+    tryLoadBlenderGlb('/models/studio_bed.glb', bedFrameGroup, 1);
+
+    // Animated Queen Liquid / Waterbed Mattress (1.50m x 2.00m subdivided wavy surface pinned inside bed rails)
+    const liquidW = 1.50;
+    const liquidD = 2.00;
+    const liquidMattressGeo = new THREE.PlaneGeometry(liquidW, liquidD, 36, 48);
+    liquidMattressGeo.rotateX(-Math.PI / 2);
+    const liquidPosAttr = liquidMattressGeo.attributes.position as THREE.BufferAttribute;
+    const liquidBaseXZ = new Float32Array(liquidPosAttr.count * 2);
+    const liquidEdgeFade = new Float32Array(liquidPosAttr.count);
+    for (let i = 0; i < liquidPosAttr.count; i++) {
+      const vx = liquidPosAttr.getX(i);
+      const vz = liquidPosAttr.getZ(i);
+      liquidBaseXZ[i * 2] = vx;
+      liquidBaseXZ[i * 2 + 1] = vz;
+      const u = Math.max(0, Math.min(1, (vx + liquidW / 2) / liquidW));
+      const v = Math.max(0, Math.min(1, (vz + liquidD / 2) / liquidD));
+      liquidEdgeFade[i] = Math.sin(u * Math.PI) * Math.sin(v * Math.PI);
+    }
+    const liquidMattressMat = new THREE.MeshStandardMaterial({
+      color: '#06b6d4',
+      emissive: '#0c4a6e',
+      emissiveIntensity: 0.44,
+      roughness: 0.08,
+      metalness: 0.24,
+      transparent: true,
+      opacity: 0.90,
+      side: THREE.FrontSide,
+    });
+    const liquidMattress = new THREE.Mesh(liquidMattressGeo, liquidMattressMat);
+    liquidMattress.position.set(0, 0.435, 0.02);
+    liquidMattress.receiveShadow = true;
+    bedGroup.add(liquidMattress);
+
+    // Soft glossy aqua seam rim / sheen pad underneath the clear waterbed bladder
+    const liquidBaseGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.48, 1.98),
+      new THREE.MeshBasicMaterial({ color: '#083344' })
+    );
+    liquidBaseGlow.rotation.x = -Math.PI / 2;
+    liquidBaseGlow.position.set(0, 0.355, 0.02);
+    bedGroup.add(liquidBaseGlow);
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
@@ -3177,6 +3220,22 @@ export function MacintoshRoom3D({
         const dip = idx === anim.activeKeyIdx ? anim.keyPressPulse * 0.008 : 0;
         k.mesh.position.y = k.baseY - dip;
       });
+
+      // Live Animated Queen Liquid Mattress — Continuous Smooth Wavy Loop
+      for (let i = 0; i < liquidPosAttr.count; i++) {
+        const vx = liquidBaseXZ[i * 2];
+        const vz = liquidBaseXZ[i * 2 + 1];
+        const fade = liquidEdgeFade[i];
+        const wave =
+          Math.sin(vx * 4.2 + elapsed * 2.1) * 0.024 +
+          Math.cos(vz * 3.4 - elapsed * 1.65) * 0.020 +
+          Math.sin((vx + vz) * 2.8 + elapsed * 1.35) * 0.012;
+        liquidPosAttr.setY(i, wave * fade);
+      }
+      liquidPosAttr.needsUpdate = true;
+      liquidMattressGeo.computeVertexNormals();
+      // Subtle cyan depth shimmer following the swell
+      liquidMattressMat.emissiveIntensity = 0.40 + Math.sin(elapsed * 1.7) * 0.09;
 
       // TV Remote click & IR LED flash
       if (anim.remoteClickProgress > 0.01) {

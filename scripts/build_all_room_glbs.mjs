@@ -585,70 +585,77 @@ function makePillowGeometry(w, h, d) {
   return geo;
 }
 
+// 8. Queen-Size Studio Bed Frame with Recessed Waterbed Basin & Pinched Pillows (1.62m x 2.12m frame, 1.52m x 2.03m mattress)
 function buildStudioBed() {
   const root = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.58 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.56 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.38, metalness: 0.08 });
+  const linerMat = new THREE.MeshStandardMaterial({ color: 0x062033, roughness: 0.25, metalness: 0.15 });
   const headboardMat = new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.85 });
-  const sheetMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.78 });
-  const duvetMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.74 });
   const accentPillowMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.72 });
 
-  // 4 tapered wooden legs
+  // 6 sturdy tapered wooden legs (Queen waterbed support)
   for (const [lx, lz] of [
-    [-0.60, -0.88],
-    [0.60, -0.88],
-    [-0.60, 0.88],
-    [0.60, 0.88],
+    [-0.72, -0.96],
+    [0.72, -0.96],
+    [-0.72, 0],
+    [0.72, 0],
+    [-0.72, 0.96],
+    [0.72, 0.96],
   ]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.02, 0.16, 14), woodMat);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.022, 0.16, 14), woodMat);
     leg.position.set(lx, 0.08, lz);
     root.add(leg);
   }
 
-  // Platform wood frame
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 1.94), woodMat);
+  // Queen platform wood base (1.62m x 2.12m)
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 2.12), woodMat);
   frame.position.y = 0.22;
   root.add(frame);
 
-  // Upholstered tall headboard with vertical channel tufting
-  const hbFrame = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.86, 0.09), woodMat);
-  hbFrame.position.set(0, 0.58, -0.94);
+  // Recessed dark waterbed basin floor
+  const basinFloor = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.06, 2.02), linerMat);
+  basinFloor.position.set(0, 0.31, 0.02);
+  root.add(basinFloor);
+
+  // 4 padded vinyl perimeter waterbed rails containing the live animated liquid mattress
+  const sideRailGeo = new THREE.BoxGeometry(0.06, 0.15, 2.12);
+  const footRail = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.15, 0.06), railMat);
+  footRail.position.set(0, 0.365, 1.03);
+  const headRail = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.15, 0.06), railMat);
+  headRail.position.set(0, 0.365, -0.99);
+  const leftRail = new THREE.Mesh(sideRailGeo, railMat);
+  leftRail.position.set(-0.78, 0.365, 0.02);
+  const rightRail = new THREE.Mesh(sideRailGeo, railMat);
+  rightRail.position.set(0.78, 0.365, 0.02);
+  root.add(footRail, headRail, leftRail, rightRail);
+
+  // Wide Queen upholstered headboard with 9 vertical channel tufts
+  const hbFrame = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.90, 0.09), woodMat);
+  hbFrame.position.set(0, 0.60, -1.03);
   root.add(hbFrame);
-  for (let t = -3; t <= 3; t++) {
-    const tuft = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.62, 8, 14), headboardMat);
-    tuft.position.set(t * 0.175, 0.61, -0.88);
+  for (let t = -4; t <= 4; t++) {
+    const tuft = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.66, 8, 14), headboardMat);
+    tuft.position.set(t * 0.172, 0.63, -0.97);
     root.add(tuft);
   }
 
-  // Thick cream mattress
-  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.20, 1.82), sheetMat);
-  mattress.position.set(0, 0.36, 0.02);
-  root.add(mattress);
-
-  // Folded comforter / duvet covering lower 72% of bed + turned-down top fold (offset widths prevent Z-fighting)
-  const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.31, 0.14, 1.30), duvetMat);
-  duvet.position.set(0, 0.41, 0.29);
-  const topFold = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 1.318, 20), sheetMat);
-  topFold.rotation.z = Math.PI / 2;
-  topFold.position.set(0, 0.455, -0.34);
-  root.add(duvet, topFold);
-
-  // Two real pinched/puffed sleeping pillows angled against headboard
-  const pillowGeo = makePillowGeometry(0.52, 0.16, 0.34);
-  for (const px of [-0.31, 0.31]) {
+  // Two Queen pinched/puffed sleeping pillows resting cleanly against the headboard
+  const pillowGeo = makePillowGeometry(0.60, 0.16, 0.36);
+  for (const px of [-0.36, 0.36]) {
     const p = new THREE.Mesh(pillowGeo, pillowMat);
-    p.position.set(px, 0.51, -0.66);
-    p.rotation.x = 0.28;
+    p.position.set(px, 0.52, -0.74);
+    p.rotation.x = 0.30;
     p.rotation.y = px < 0 ? 0.06 : -0.06;
     root.add(p);
   }
 
   // Accent throw pillow in front
-  const throwGeo = makePillowGeometry(0.36, 0.13, 0.26);
+  const throwGeo = makePillowGeometry(0.40, 0.13, 0.27);
   const throwPillow = new THREE.Mesh(throwGeo, accentPillowMat);
-  throwPillow.position.set(0, 0.52, -0.49);
-  throwPillow.rotation.x = 0.45;
+  throwPillow.position.set(0, 0.53, -0.55);
+  throwPillow.rotation.x = 0.44;
   throwPillow.rotation.z = -0.04;
   root.add(throwPillow);
 
