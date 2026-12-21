@@ -44,6 +44,157 @@ const BLOCKED_PROBE_PATTERNS = [
   /\.(php|asp|aspx|jsp|cgi|exe|dll|bat|cmd|ps1|sh|msi|vbs|scr)$/i,
 ];
 
+// High-confidence commercial VPN, Tor, and anonymous proxy ASNs & org keywords
+// (Cloudflare country code "T1" specifically flags Tor exit nodes)
+const VPN_PROXY_ORG_PATTERN =
+  /\b(nordvpn|expressvpn|surfshark|proton\s?(ag|vpn)|mullvad|private\s?internet\s?access|cyberghost|windscribe|hide\.me|ipvanish|purevpn|torguard|hotspot\s?shield|tunnelbear|vyprvpn|zenmate|ivpn|airvpn|hide\s?my\s?ass|hidemyass|psiphon|tor\s?exit|m247|datacamp|choopa|vultr|digitalocean|hetzner|ovh\s?(sas|cloud|hosting)?|linode|contabo|frantech|buyvm|leaseweb|psychz|tzulo|hostinger|hostwinds|ionos|kamatera|scaleway|upcloud|colocrossing|quadranet|cogent\s?communications|zenlayer|packethub|worldstream|netcup|dedipath|stark\s?industries|privax|kape\s?technologies|oxio\s?vpn|cloudflare\s?warp)\b/i;
+
+const VPN_PROXY_ASNS = new Set<number>([
+  9009, // M247 Ltd (major VPN exit host)
+  20473, // Choopa / Vultr
+  14061, // DigitalOcean
+  24940, // Hetzner
+  16276, // OVH
+  63949, // Linode / Akamai Connected Cloud
+  51167, // Contabo
+  53667, // FranTech / BuyVM
+  60068, // Datacamp / CDN77 (Proton/Mullvad/VPN exits)
+  212238, // Datacamp Limited
+  62240, // Clouvider
+  396356, // Latitude.sh
+  46562, // Performive
+  36352, // ColoCrossing
+  8100, // QuadraNet
+  209854, // Cyberzone / Surfshark
+  136787, // Packethub / NordVPN
+  206092, // SECURED / Surfshark
+]);
+
+function detectVpnOrProxy(request: Request): { blocked: boolean; reason: string } {
+  const cf = (request as Request & {
+    cf?: { country?: string; asn?: number; asOrganization?: string };
+  }).cf;
+  if (!cf) return { blocked: false, reason: '' };
+
+  if ((cf.country || '').toUpperCase() === 'T1') {
+    return { blocked: true, reason: 'Tor Exit Network (T1)' };
+  }
+
+  const asn = typeof cf.asn === 'number' ? cf.asn : 0;
+  const org = (cf.asOrganization || '').trim();
+
+  if (asn && VPN_PROXY_ASNS.has(asn)) {
+    return { blocked: true, reason: org ? `${org} (AS${asn})` : `Proxy/VPN ASN AS${asn}` };
+  }
+
+  if (org && VPN_PROXY_ORG_PATTERN.test(org)) {
+    return { blocked: true, reason: org };
+  }
+
+  return { blocked: false, reason: '' };
+}
+
+function buildVpnBlockedHtml(reason: string): string {
+  const safeReason = escapeXml(reason || 'VPN / Anonymous Proxy');
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Access Blocked — VPN Detected</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #000000;
+      color: #f4f4f5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .card {
+      max-width: 520px;
+      width: 100%;
+      border: 2px solid #27272a;
+      background: #09090b;
+      box-shadow: 6px 6px 0 #18181b;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 2px solid #27272a;
+      background: #111115;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #d8ee57;
+    }
+    .body {
+      padding: 24px;
+      line-height: 1.6;
+      font-size: 13px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #ff5f56;
+      text-transform: uppercase;
+    }
+    p { margin: 0 0 12px; color: #d4d4d8; }
+    .tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border: 1px solid #3f3f46;
+      background: #000000;
+      color: #a1a1aa;
+      font-size: 11px;
+      margin-bottom: 16px;
+    }
+    a.btn {
+      display: inline-block;
+      padding: 8px 14px;
+      background: #d8ee57;
+      color: #000000;
+      font-weight: 700;
+      font-size: 12px;
+      text-decoration: none;
+      border: 2px solid #d8ee57;
+    }
+    a.btn:hover { background: #ffffff; border-color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="bar">
+      <span>HarisOS 7.5 — Security Gate</span>
+      <span>HTTP 403</span>
+    </div>
+    <div class="body">
+      <h1>VPN / Proxy Detected</h1>
+      <p>This portfolio cannot be viewed over a VPN, Tor exit node, or anonymous datacenter proxy connection.</p>
+      <div class="tag">Detected Network: ${safeReason}</div>
+      <p>Please disable your VPN or proxy and reload this page to enter the studio.</p>
+      <a class="btn" href="/">Reload Page</a>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+function formatIstTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const istMs = date.getTime() + 5.5 * 60 * 60 * 1000;
+  const ist = new Date(istMs);
+  return `${ist.toISOString().slice(0, 16).replace('T', ' ')} IST`;
+}
+
 const CSP_HEADER = [
   "default-src 'self'",
   "script-src 'self'",
@@ -434,41 +585,69 @@ async function sendDailyReport(env: Env): Promise<{ ok: boolean; status: number;
     .map(([code, count]) => `${code}: ${count}`)
     .join(', ');
 
-  const visitorLines =
-    stats.logs.length > 0
-      ? stats.logs
-          .slice(-40)
-          .reverse()
-          .map(
-            (v, idx) =>
-              `${idx + 1}. ${v.name} | ${v.device} | ${v.location} | Views: ${v.views} | ${summarizeVisitorIntent(v.activities)} | ${v.lastSeenAt}`
-          )
-          .join('\n')
+  const allLogsSorted = stats.logs.slice().reverse();
+  const visitorDetailsBlock =
+    allLogsSorted.length > 0
+      ? allLogsSorted
+          .map((v, idx) => {
+            const activities = v.activities || [];
+            const intent = summarizeVisitorIntent(activities);
+            const timeline = activities.join(' -> ') || 'Initial landing';
+            return [
+              `Row #${idx + 1}`,
+              `  Visitor Name : ${v.name}`,
+              `  Device Model : ${v.device}`,
+              `  Location     : ${v.location} (${v.country})`,
+              `  Total Views  : ${v.views}`,
+              `  First Seen   : ${formatIstTimestamp(v.firstSeenAt)}`,
+              `  Last Seen    : ${formatIstTimestamp(v.lastSeenAt)}`,
+              `  AI Summary   : ${intent}`,
+              `  Timeline     : ${timeline}`,
+            ].join('\n');
+          })
+          .join('\n----------------------------------------------------------------\n')
       : 'No visitor details recorded during the last 24 hours.';
 
-  const reportBody = [
-    `Daily Portfolio Traffic & Activity Report (HarisOS / Port-Legacy)`,
-    `----------------------------------------------------------------`,
-    `Report Date (UTC):             ${reportDate}`,
-    `Report Period End (UTC):       ${nowIso}`,
-    `Previous Report (UTC):         ${stats.lastReportAt || 'First daily report'}`,
+  // Built-in Excel-ready CSV sheet directly inside the email body (copy/paste into Excel or Google Sheets)
+  const inbuiltCsvRows = buildCsvReport(snapshot).replace(/^\uFEFF/, '');
+
+  const reportBodyRaw = [
+    `================================================================`,
+    `HARISOS DAILY PORTFOLIO REPORT — INBUILT EXCEL SUMMARY`,
+    `================================================================`,
+    `Report Date (IST):         ${formatIstTimestamp(nowIso)}`,
+    `Previous Report (UTC):     ${stats.lastReportAt || 'First daily report'}`,
+    `Unique Visitors (24h):     ${stats.uniquePeriodVisitors}`,
+    `Total Views (24h):         ${stats.periodVisits}`,
+    `Lifetime Portfolio Views:  ${stats.totalVisits}`,
+    `Top Visitor Countries:     ${topCountries || 'None'}`,
+    `VPN / Proxy Blocking:      ENABLED (known VPN, Tor & datacenter ASNs)`,
     ``,
-    `Download Excel Workbook (.xls): ${excelDownloadUrl}`,
-    `Download CSV Spreadsheet (.csv): ${csvDownloadUrl}`,
+    `================================================================`,
+    `SHEET 1 — VISITOR DETAILS (ALL ${allLogsSorted.length} RECORDED)`,
+    `================================================================`,
+    visitorDetailsBlock,
     ``,
-    `Unique Visitors (Last 24h):    ${stats.uniquePeriodVisitors}`,
-    `Total Views (Last 24h):        ${stats.periodVisits}`,
-    `Lifetime Portfolio Views:      ${stats.totalVisits}`,
-    `Top Visitor Countries:         ${topCountries || 'None'}`,
+    `================================================================`,
+    `SHEET 2 — INBUILT EXCEL / CSV DATA (SELECT & PASTE INTO EXCEL)`,
+    `================================================================`,
+    inbuiltCsvRows,
     ``,
-    `Note: Web browsers cannot read hardware IMEI numbers for privacy/OS security.`,
-    `Device Name/Model, Location, and Portfolio Activity are tracked below:`,
+    `================================================================`,
+    `OPTIONAL BACKUP DOWNLOAD LINKS`,
+    `================================================================`,
+    `Excel (.xls): ${excelDownloadUrl}`,
+    `CSV (.csv):   ${csvDownloadUrl}`,
+    `Live Site:    ${LIVE_PORTFOLIO_URL}`,
     ``,
-    `Visitor Details (Name | Device | Location | Views | AI Intent Summary | Time):`,
-    visitorLines,
-    ``,
-    `Live Portfolio: ${LIVE_PORTFOLIO_URL}`,
+    `Note: Browsers cannot read mobile IMEI numbers or device-owner names for OS privacy/security.`,
   ].join('\n');
+
+  // Guard against EmailJS's ~50 KB payload cap on very high-traffic days
+  const reportBody =
+    reportBodyRaw.length > 42000
+      ? `${reportBodyRaw.slice(0, 41200)}\n\n...[Truncated inside email to stay within EmailJS 50KB limit]\nFull Excel (.xls): ${excelDownloadUrl}\nFull CSV (.csv):   ${csvDownloadUrl}`
+      : reportBodyRaw;
 
   const templateParams = {
     name: 'HarisOS Daily Analytics Agent',
@@ -541,6 +720,36 @@ export default {
     // Restrict HTTP methods strictly
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) {
       return jsonResponse({ error: 'Method Not Allowed' }, 405);
+    }
+
+    // Block known VPN, Tor exit node, and datacenter proxy connections from viewing the site
+    // (Allow owner report endpoints and well-known legal/metadata routes so automation keeps working)
+    const isExemptFromVpnBlock =
+      url.pathname.startsWith('/api/report/') ||
+      url.pathname === '/api/visits' ||
+      url.pathname === '/api/disclaimer' ||
+      url.pathname.startsWith('/.well-known/') ||
+      url.pathname === '/favicon.svg' ||
+      url.pathname === '/robots.txt';
+    if (!isExemptFromVpnBlock) {
+      const vpnCheck = detectVpnOrProxy(request);
+      if (vpnCheck.blocked) {
+        if (url.pathname.startsWith('/api/')) {
+          return jsonResponse(
+            { error: 'Access blocked: please disable VPN or proxy to view this portfolio.' },
+            403
+          );
+        }
+        return withSecurityHeaders(
+          new Response(buildVpnBlockedHtml(vpnCheck.reason), {
+            status: 403,
+            headers: {
+              'content-type': 'text/html; charset=utf-8',
+              'cache-control': 'no-store',
+            },
+          })
+        );
+      }
     }
 
     // Machine-readable Backend & Site-Level Dark Comedy / Parody / Fair-Use Notice
