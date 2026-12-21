@@ -1721,15 +1721,15 @@ export function MacintoshRoom3D({
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
-    // 3D Cushion Sofa along Left Wall (between Left Studio Deck and Standing Lantern Lamp)
+    // 3D Spacious Cushion Sofa along Left Wall (between Left Studio Deck and Standing Lantern Lamp)
     const sofaGroup = new THREE.Group();
-    sofaGroup.position.set(-3.62, 0, 1.65);
+    sofaGroup.position.set(-3.52, 0, 1.65);
     sofaGroup.rotation.y = Math.PI / 2;
     const sofaFallback = new THREE.Mesh(
-      new THREE.BoxGeometry(1.82, 0.55, 0.84),
+      new THREE.BoxGeometry(2.38, 0.58, 1.06),
       new THREE.MeshStandardMaterial({ color: '#2b303a', roughness: 0.8 })
     );
-    sofaFallback.position.y = 0.275;
+    sofaFallback.position.y = 0.29;
     sofaGroup.add(sofaFallback);
     roomGroup.add(sofaGroup);
     tryLoadBlenderGlb('/models/cushion_sofa.glb', sofaGroup, 1);

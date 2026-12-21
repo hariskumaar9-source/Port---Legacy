@@ -662,7 +662,7 @@ function buildStudioBed() {
   saveGlb('studio_bed.glb', root);
 }
 
-// 9. Plush Modern Tufted Cushion Sofa with Pinched Cushions & Accent Pillows
+// 9. Spacious 3-Seater Tufted Cushion Sofa (2.38m L x 1.06m D) with Pinched Cushions, Pillows & Folded Blanket
 function buildCushionSofa() {
   const root = new THREE.Group();
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.55 });
@@ -670,62 +670,108 @@ function buildCushionSofa() {
   const cushionMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
   const limePillowMat = new THREE.MeshStandardMaterial({ color: 0xd8ee57, roughness: 0.72 });
   const creamPillowMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.76 });
+  const blanketMat = new THREE.MeshStandardMaterial({ color: 0xe7e1d6, roughness: 0.88 });
+  const blanketStripeMat = new THREE.MeshStandardMaterial({ color: 0xe97857, roughness: 0.84 });
 
-  // 4 tapered wooden legs
+  // 6 tapered wooden legs for extra-wide 3-seater stability
   for (const [lx, lz] of [
-    [-0.82, -0.34],
-    [0.82, -0.34],
-    [-0.82, 0.34],
-    [0.82, 0.34],
+    [-1.08, -0.45],
+    [0, -0.45],
+    [1.08, -0.45],
+    [-1.08, 0.45],
+    [0, 0.45],
+    [1.08, 0.45],
   ]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.14, 12), woodMat);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.02, 0.14, 12), woodMat);
     leg.position.set(lx, 0.07, lz);
     root.add(leg);
   }
 
-  // Wood base apron + upholstered deck
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.80), woodMat);
-  apron.position.y = 0.17;
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.12, 0.78), fabricMat);
-  deck.position.y = 0.25;
+  // Wide & deep wood base apron + upholstered deck (2.38m x 1.06m)
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.085, 1.06), woodMat);
+  apron.position.y = 0.175;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.125, 1.02), fabricMat);
+  deck.position.y = 0.255;
   root.add(apron, deck);
 
   // Rounded padded armrests (left & right — offset depth prevents Z-fighting)
   for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.82), fabricMat);
-    arm.position.set(side * 0.81, 0.40, 0);
-    const armTop = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.826, 18), fabricMat);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.44, 1.06), fabricMat);
+    arm.position.set(side * 1.09, 0.41, 0);
+    const armTop = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.102, 1.068, 18), fabricMat);
     armTop.rotation.x = Math.PI / 2;
-    armTop.position.set(side * 0.81, 0.61, 0);
+    armTop.position.set(side * 1.09, 0.63, 0);
     root.add(arm, armTop);
   }
 
-  // Back frame
-  const backFrame = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 0.16), fabricMat);
-  backFrame.position.set(0, 0.52, -0.33);
+  // Wide deep back frame
+  const backFrame = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.60, 0.18), fabricMat);
+  backFrame.position.set(0, 0.54, -0.44);
   root.add(backFrame);
 
-  // Two pinched/puffed seat cushions + two backrest cushions
-  const seatGeo = makePillowGeometry(0.70, 0.15, 0.66);
-  const backGeo = makePillowGeometry(0.68, 0.38, 0.18);
-  for (const cx of [-0.36, 0.36]) {
+  // Three deep pinched/puffed seat cushions + three backrest cushions
+  const seatGeo = makePillowGeometry(0.65, 0.16, 0.84);
+  const backGeo = makePillowGeometry(0.64, 0.40, 0.20);
+  for (const cx of [-0.66, 0, 0.66]) {
     const seat = new THREE.Mesh(seatGeo, cushionMat);
-    seat.position.set(cx, 0.37, 0.05);
+    seat.position.set(cx, 0.38, 0.06);
     const back = new THREE.Mesh(backGeo, cushionMat);
-    back.position.set(cx, 0.58, -0.18);
+    back.position.set(cx, 0.60, -0.25);
     back.rotation.x = -0.16;
     root.add(seat, back);
   }
 
   // Two cozy accent throw pillows
-  const throwGeo = makePillowGeometry(0.32, 0.28, 0.12);
+  const throwGeo = makePillowGeometry(0.36, 0.31, 0.13);
   const p1 = new THREE.Mesh(throwGeo, limePillowMat);
-  p1.position.set(-0.56, 0.54, -0.02);
-  p1.rotation.set(-0.25, 0.42, 0.12);
+  p1.position.set(-0.78, 0.56, -0.04);
+  p1.rotation.set(-0.26, 0.40, 0.12);
   const p2 = new THREE.Mesh(throwGeo, creamPillowMat);
-  p2.position.set(0.56, 0.54, -0.02);
-  p2.rotation.set(-0.25, -0.38, -0.10);
+  p2.position.set(0.78, 0.56, -0.04);
+  p2.rotation.set(-0.26, -0.36, -0.10);
   root.add(p1, p2);
+
+  // Cozy folded throw blanket draped gracefully over the left pillow & seat cushion
+  const blanketGrp = new THREE.Group();
+  blanketGrp.position.set(-0.62, 0.49, 0.08);
+  blanketGrp.rotation.y = 0.22;
+
+  // Top folded drape curving over the pillow crest
+  const topCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.23, -0.24),
+    new THREE.Vector3(0, 0.25, -0.09),
+    new THREE.Vector3(0, 0.11, 0.05),
+    new THREE.Vector3(0, -0.01, 0.20),
+    new THREE.Vector3(0, -0.02, 0.36),
+    new THREE.Vector3(0, -0.16, 0.42),
+  ]);
+  const blanketPts = topCurve.getPoints(20);
+  for (let i = 0; i < blanketPts.length - 1; i++) {
+    const a = blanketPts[i];
+    const b = blanketPts[i + 1];
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const dir = b.clone().sub(a);
+    const segLen = dir.length() + 0.018;
+    const isStripe = i === 13 || i === 14;
+    const seg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.026, segLen),
+      isStripe ? blanketStripeMat : blanketMat
+    );
+    seg.position.copy(mid);
+    seg.rotation.x = -Math.atan2(dir.y, dir.z);
+    blanketGrp.add(seg);
+  }
+  // Soft rolled fold stack resting on top of the pillow crease
+  const foldRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.43, 16), blanketMat);
+  foldRoll.rotation.z = Math.PI / 2;
+  foldRoll.position.set(0, 0.01, 0.24);
+  const foldLayer = new THREE.Mesh(new THREE.BoxGeometry(0.426, 0.028, 0.24), blanketMat);
+  foldLayer.position.set(0, 0.024, 0.23);
+  const foldTrim = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.012, 0.045), blanketStripeMat);
+  foldTrim.position.set(0, 0.032, 0.31);
+  blanketGrp.add(foldRoll, foldLayer, foldTrim);
+
+  root.add(blanketGrp);
 
   saveGlb('cushion_sofa.glb', root);
 }
