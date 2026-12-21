@@ -36,8 +36,15 @@ const EMAILJS_PUBLIC_KEY = 'gl9mcutgAu3O3asZA';
 const LIVE_PORTFOLIO_URL = 'https://port---legacy.hariskumaar-9.workers.dev';
 
 const MAX_API_BODY_BYTES = 8192;
-const API_RATE_LIMIT_PER_MIN = 60;
+const API_RATE_LIMIT_PER_MIN = 30;
+const PAGE_RATE_LIMIT_PER_MIN = 90;
 const EXCEL_FAIL_LIMIT_15M = 5;
+const GUEST_SESSION_TTL_SEC = 5 * 60; // 5 minutes
+const OWNER_SESSION_TTL_SEC = 60 * 60 * 24 * 30; // 30 days
+const SESSION_COOKIE_NAME = 'haris_session';
+
+const BLOCKED_SCANNER_UA_PATTERN =
+  /\b(sqlmap|nikto|nmap|masscan|zgrab|dirbuster|gobuster|wpscan|acunetix|nessus|hydra|nuclei|metasploit|scrapy|wfuzz|ffuf|feroxbuster|commix|havij|arachni|openvas)\b/i;
 
 const BLOCKED_PROBE_PATTERNS = [
   /^\/(\.env|\.git|\.svn|\.hg|\.htaccess|\.htpasswd|wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|actuator|server-status|vendor\/phpunit)/i,
@@ -225,6 +232,8 @@ function withSecurityHeaders(response: Response): Response {
   );
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  headers.set('X-Permitted-Cross-Domain-Policies', 'none');
+  headers.set('Origin-Agent-Cluster', '?1');
   headers.set(
     'X-Content-Classification',
     'Non-Commercial Dark Comedy, Parody & Fair-Use (17 U.S.C. 107 / Indian Copyright Act 52)'
@@ -271,6 +280,101 @@ async function sha256Hex(input: string): Promise<string> {
 async function getReportAccessKey(env: Env): Promise<string> {
   const seed = env.EMAILJS_PRIVATE_KEY || 'haris-os-daily-report';
   return (await sha256Hex(`${seed}:excel-export`)).slice(0, 24);
+}
+
+interface SessionPayload {
+  role: 'guest' | 'owner';
+  iat: number;
+  exp: number;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(input: string): Uint8Array | null {
+  try {
+    const padded = input.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((input.length + 3) % 4);
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function signSessionToken(payload: SessionPayload, env: Env): Promise<string> {
+  const secretSeed = `${env.EMAILJS_PRIVATE_KEY || 'haris-os-level10-fallback'}:session-hmac-v1`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secretSeed),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const bodyB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(bodyB64));
+  return `${bodyB64}.${toBase64Url(new Uint8Array(sig))}`;
+}
+
+async function verifySessionToken(token: string | null, env: Env): Promise<{ valid: boolean; expired: boolean; payload: SessionPayload | null }> {
+  if (!token) return { valid: false, expired: false, payload: null };
+  const parts = token.split('.');
+  if (parts.length !== 2) return { valid: false, expired: false, payload: null };
+  const [bodyB64, sigB64] = parts;
+  const secretSeed = `${env.EMAILJS_PRIVATE_KEY || 'haris-os-level10-fallback'}:session-hmac-v1`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secretSeed),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const expectedSigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(bodyB64));
+  const expectedSigB64 = toBase64Url(new Uint8Array(expectedSigBuf));
+  if (!timingSafeEqual(sigB64, expectedSigB64)) {
+    return { valid: false, expired: false, payload: null };
+  }
+  const decoded = fromBase64Url(bodyB64);
+  if (!decoded) return { valid: false, expired: false, payload: null };
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(decoded)) as SessionPayload;
+    if (payload.role !== 'guest' && payload.role !== 'owner') {
+      return { valid: false, expired: false, payload: null };
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp !== 'number' || nowSec >= payload.exp) {
+      return { valid: false, expired: true, payload };
+    }
+    return { valid: true, expired: false, payload };
+  } catch {
+    return { valid: false, expired: false, payload: null };
+  }
+}
+
+function readCookie(request: Request, name: string): string | null {
+  const cookieHeader = request.headers.get('cookie') || '';
+  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function buildSessionCookie(token: string, maxAgeSec: number): string {
+  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAgeSec}; HttpOnly; Secure; SameSite=Strict`;
+}
+
+function clearSessionCookie(): string {
+  return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+}
+
+async function createSessionCookieHeader(role: 'guest' | 'owner', env: Env): Promise<{ cookie: string; payload: SessionPayload }> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ttl = role === 'owner' ? OWNER_SESSION_TTL_SEC : GUEST_SESSION_TTL_SEC;
+  const payload: SessionPayload = { role, iat: nowSec, exp: nowSec + ttl };
+  const token = await signSessionToken(payload, env);
+  return { cookie: buildSessionCookie(token, ttl), payload };
 }
 
 async function checkRateLimit(
@@ -712,14 +816,28 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Block common malware, ransomware, and CMS exploit probe paths immediately
+    // Block known malware, ransomware, and CMS exploit probe paths immediately
     if (BLOCKED_PROBE_PATTERNS.some((pattern) => pattern.test(url.pathname))) {
+      return jsonResponse({ error: 'Forbidden' }, 403);
+    }
+
+    // Block automated vulnerability scanners / exploit tools by User-Agent
+    const reqUa = request.headers.get('user-agent') || '';
+    if (reqUa && BLOCKED_SCANNER_UA_PATTERN.test(reqUa)) {
       return jsonResponse({ error: 'Forbidden' }, 403);
     }
 
     // Restrict HTTP methods strictly
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) {
       return jsonResponse({ error: 'Method Not Allowed' }, 405);
+    }
+
+    // Strict CSRF origin validation on all POST /api/* endpoints
+    if (request.method === 'POST' && url.pathname.startsWith('/api/')) {
+      const origin = request.headers.get('origin');
+      if (origin && origin !== url.origin) {
+        return jsonResponse({ error: 'Cross-origin request blocked' }, 403);
+      }
     }
 
     // Block known VPN, Tor exit node, and datacenter proxy connections from viewing the site
@@ -773,19 +891,113 @@ export default {
       });
     }
 
-    // Per-IPv4/IPv6 rate limiting on all /api/* routes
+    // Per-IPv4/IPv6 rate limiting on all /api/* routes (Level 10: 30/min) and HTML pages (90/min)
+    const clientIp = request.headers.get('cf-connecting-ip') || 'unknown';
+    const clientIpHash = (await sha256Hex(`rl:${clientIp}`)).slice(0, 20);
     if (url.pathname.startsWith('/api/')) {
-      const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-      const ipHash = (await sha256Hex(`rl:${ip}`)).slice(0, 20);
       const allowed = await checkRateLimit(
         env.PORTFOLIO_ANALYTICS,
-        `rl_min:${ipHash}`,
+        `rl_min:${clientIpHash}`,
         API_RATE_LIMIT_PER_MIN,
         60
       );
       if (!allowed) {
         return jsonResponse({ error: 'Too Many Requests' }, 429, { 'Retry-After': '60' });
       }
+    } else if (url.pathname === '/' || (request.headers.get('accept') || '').includes('text/html')) {
+      const allowed = await checkRateLimit(
+        env.PORTFOLIO_ANALYTICS,
+        `rl_pg:${clientIpHash}`,
+        PAGE_RATE_LIMIT_PER_MIN,
+        60
+      );
+      if (!allowed) {
+        return jsonResponse({ error: 'Too Many Requests' }, 429, { 'Retry-After': '60' });
+      }
+    }
+
+    // Owner bypass cookie (sets 30-day HttpOnly signed cookie so Haris is never timed out)
+    if (url.pathname === '/api/owner/unlock' && request.method === 'GET') {
+      const providedKey = url.searchParams.get('key') || '';
+      const expectedKey = await getReportAccessKey(env);
+      if (!providedKey || !timingSafeEqual(providedKey, expectedKey)) {
+        return jsonResponse({ error: 'Unauthorized owner key' }, 401);
+      }
+      const { cookie } = await createSessionCookieHeader('owner', env);
+      return withSecurityHeaders(
+        new Response(null, {
+          status: 302,
+          headers: {
+            Location: '/',
+            'Set-Cookie': cookie,
+            'cache-control': 'no-store',
+          },
+        })
+      );
+    }
+
+    if (url.pathname === '/api/owner/lock' && request.method === 'GET') {
+      return withSecurityHeaders(
+        new Response(null, {
+          status: 302,
+          headers: {
+            Location: '/',
+            'Set-Cookie': clearSessionCookie(),
+            'cache-control': 'no-store',
+          },
+        })
+      );
+    }
+
+    // Signed session status endpoint (checks owner vs 5-minute guest timeout)
+    if (url.pathname === '/api/session' && request.method === 'GET') {
+      const existingToken = readCookie(request, SESSION_COOKIE_NAME);
+      const checked = await verifySessionToken(existingToken, env);
+      if (checked.valid && checked.payload) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        return jsonResponse({
+          role: checked.payload.role,
+          owner: checked.payload.role === 'owner',
+          expired: false,
+          expiresAt: checked.payload.role === 'owner' ? null : checked.payload.exp * 1000,
+          remainingSec: checked.payload.role === 'owner' ? null : Math.max(0, checked.payload.exp - nowSec),
+          securityLevel: 10,
+        });
+      }
+      // Fresh guest session (5 minutes) — also clears any old invalid token
+      const { cookie, payload } = await createSessionCookieHeader('guest', env);
+      return jsonResponse(
+        {
+          role: 'guest',
+          owner: false,
+          expired: false,
+          expiresAt: payload.exp * 1000,
+          remainingSec: GUEST_SESSION_TTL_SEC,
+          securityLevel: 10,
+        },
+        200,
+        { 'Set-Cookie': cookie }
+      );
+    }
+
+    // Smooth non-reload session refresh (issues a fresh 5-minute guest cookie or keeps owner session)
+    if (url.pathname === '/api/session/refresh' && request.method === 'POST') {
+      const existingToken = readCookie(request, SESSION_COOKIE_NAME);
+      const checked = await verifySessionToken(existingToken, env);
+      const nextRole = checked.valid && checked.payload?.role === 'owner' ? 'owner' : 'guest';
+      const { cookie, payload } = await createSessionCookieHeader(nextRole, env);
+      return jsonResponse(
+        {
+          role: nextRole,
+          owner: nextRole === 'owner',
+          expired: false,
+          expiresAt: nextRole === 'owner' ? null : payload.exp * 1000,
+          remainingSec: nextRole === 'owner' ? null : GUEST_SESSION_TTL_SEC,
+          securityLevel: 10,
+        },
+        200,
+        { 'Set-Cookie': cookie }
+      );
     }
 
     if (url.pathname === '/api/visit' && request.method === 'POST') {
@@ -889,6 +1101,10 @@ export default {
     }
 
     if (url.pathname === '/api/activity' && request.method === 'POST') {
+      const sessionCheck = await verifySessionToken(readCookie(request, SESSION_COOKIE_NAME), env);
+      if (sessionCheck.expired) {
+        return jsonResponse({ error: 'Session expired' }, 401);
+      }
       const contentLength = Number.parseInt(request.headers.get('content-length') || '0', 10);
       if (contentLength > MAX_API_BODY_BYTES) {
         return jsonResponse({ error: 'Payload Too Large' }, 413);

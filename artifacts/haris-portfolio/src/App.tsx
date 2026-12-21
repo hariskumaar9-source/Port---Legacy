@@ -319,6 +319,93 @@ function Home() {
   const [isFullscreenOs, setIsFullscreenOs] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 || window.innerHeight < 580 : false
   );
+  // Level 10 Security: 5-minute guest session timeout (bypassed automatically for Owner via signed cookie)
+  const [isOwnerSession, setIsOwnerSession] = useState(false);
+  const [sessionExpiresAt, setSessionExpiresAt] = useState<number | null>(() =>
+    typeof window !== 'undefined' ? Date.now() + 5 * 60 * 1000 : null
+  );
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionRemainingSec, setSessionRemainingSec] = useState<number>(300);
+  const [reenteringSession, setReenteringSession] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const initSession = async () => {
+      try {
+        const res = await fetch('/api/session', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.owner) {
+          setIsOwnerSession(true);
+          setSessionExpiresAt(null);
+          setSessionExpired(false);
+          setSessionRemainingSec(300);
+        } else if (typeof data?.expiresAt === 'number') {
+          setIsOwnerSession(false);
+          setSessionExpiresAt(data.expiresAt);
+          setSessionRemainingSec(Math.max(0, Math.ceil((data.expiresAt - Date.now()) / 1000)));
+        }
+      } catch {
+        // Local dev fallback: keep 5-minute guest timer running client-side
+      }
+    };
+    void initSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isOwnerSession || sessionExpired || sessionExpiresAt === null) return;
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((sessionExpiresAt - Date.now()) / 1000));
+      setSessionRemainingSec(rem);
+      if (rem <= 0) {
+        setSessionExpired(true);
+        setViewMode('room');
+        setIsModalOpen(false);
+        setIsStudyModalOpen(false);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [isOwnerSession, sessionExpired, sessionExpiresAt]);
+
+  const handleReenterSession = async () => {
+    setReenteringSession(true);
+    try {
+      const res = await fetch('/api/session/refresh', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.owner) {
+          setIsOwnerSession(true);
+          setSessionExpiresAt(null);
+        } else {
+          const nextExp = typeof data?.expiresAt === 'number' ? data.expiresAt : Date.now() + 5 * 60 * 1000;
+          setSessionExpiresAt(nextExp);
+          setSessionRemainingSec(Math.max(0, Math.ceil((nextExp - Date.now()) / 1000)));
+        }
+      } else {
+        const nextExp = Date.now() + 5 * 60 * 1000;
+        setSessionExpiresAt(nextExp);
+        setSessionRemainingSec(300);
+      }
+    } catch {
+      const nextExp = Date.now() + 5 * 60 * 1000;
+      setSessionExpiresAt(nextExp);
+      setSessionRemainingSec(300);
+    } finally {
+      setSessionExpired(false);
+      setViewMode('room');
+      setReenteringSession(false);
+    }
+  };
   useEffect(() => {
     const updateViewportMode = () => {
       setIsFullscreenOs(window.innerWidth < 640 || window.innerHeight < 580);
@@ -786,8 +873,44 @@ function Home() {
   const filteredTools =
     selectedCategory === 'all' ? toolRegistry : toolRegistry.filter((t) => t.category === selectedCategory);
 
+  if (sessionExpired) {
+    return (
+      <div className="fixed inset-0 z-[200] flex h-[100dvh] w-[100dvw] items-center justify-center bg-black p-4 font-mono text-[#f4f4f5] select-none">
+        <div className="w-full max-w-md border-2 border-[#27272a] bg-[#09090b] shadow-[6px_6px_0px_#18181b]">
+          <div className="flex items-center justify-between border-b-2 border-[#27272a] bg-[#111115] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#d8ee57]">
+            <span>HarisOS 7.5 — Security Gate</span>
+            <span>LVL 10</span>
+          </div>
+          <div className="space-y-4 p-6">
+            <h1 className="text-lg font-bold uppercase tracking-tight text-[#ff5f56]">
+              Session Expired (5:00 Limit)
+            </h1>
+            <p className="text-xs leading-relaxed text-zinc-300">
+              For security, guest sessions automatically expire after 5 minutes. Start a fresh session below to re-enter{' '}
+              <strong className="text-white">Haris.Room</strong> without reloading the page.
+            </p>
+            <button
+              type="button"
+              disabled={reenteringSession}
+              onClick={() => void handleReenterSession()}
+              className="w-full cursor-pointer border-2 border-[#d8ee57] bg-[#d8ee57] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:bg-white hover:border-white disabled:opacity-60"
+            >
+              {reenteringSession ? 'Starting Fresh Session...' : '↻ Re-Enter Haris.Room'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden select-none font-mono ${dark ? 'dark' : ''}`}>
+      {/* Subtle Final-30-Second Guest Session Warning */}
+      {!isOwnerSession && sessionRemainingSec <= 30 && sessionRemainingSec > 0 && (
+        <div className="pointer-events-none fixed right-3 top-14 sm:right-5 sm:top-16 z-[120] rounded border-2 border-black bg-[#ff5f56] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white shadow-[3px_3px_0px_#000000]">
+          Session ends in 0:{String(sessionRemainingSec).padStart(2, '0')}
+        </div>
+      )}
       {/* =====================================================================
           3D ANTI-DESIGN INTERIOR ROOM + APPLE MACINTOSH (Always visible — System Inside System!)
           ===================================================================== */}
