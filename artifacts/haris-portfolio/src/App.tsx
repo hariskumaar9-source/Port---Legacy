@@ -88,13 +88,19 @@ const projects: Project[] = [
   {
     id: 'aula-dates',
     index: '00',
-    eyebrow: 'Luxury E-Commerce & Shopify Liquid',
+    eyebrow: 'Luxury E-Commerce · Full-Stack & DevOps Security',
     title: 'Aula Dates & Dry Fruits — Flagship Storefront',
     description:
-      'An end-to-end luxury e-commerce platform and Shopify Liquid architecture featuring a 51-product catalog, responsive 4-tier weight matrix, Razorpay checkout, live WhatsApp CRM lead sync, and multi-engine SEO.',
-    tags: ['User Research', 'E-Commerce UI/UX', 'Shopify Liquid', 'Playwright E2E'],
+      'End-to-end luxury e-commerce design, Shopify Liquid development (51-SKU catalog, 77 MB → 12.69 MB), and hardened DevOps security: CSP/HSTS headers, Razorpay HMAC webhook verification, rate-limited OTP portal, WhatsApp CRM sync, multi-engine SEO, and Playwright E2E CI checks.',
+    tags: [
+      'Design Systems & UI/UX',
+      'Shopify Liquid',
+      'Razorpay & OTP',
+      'DevOps & Security',
+      'Playwright E2E',
+    ],
     tone: 'lime',
-    meta: '12.69 MB Bundle · 2025–26',
+    meta: 'Design · Dev · DevOps · 12.69 MB',
     liveUrl: 'https://aulacart.com',
   },
   {
