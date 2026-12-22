@@ -709,9 +709,10 @@ function buildCushionSofa() {
   backFrame.position.set(0, 0.54, -0.44);
   root.add(backFrame);
 
-  // Three deep pinched/puffed seat cushions + three backrest cushions
+  // Three deep pinched/puffed seat cushions + three properly-oriented upright backrest cushions
   const seatGeo = makePillowGeometry(0.65, 0.16, 0.84);
-  const backGeo = makePillowGeometry(0.64, 0.40, 0.20);
+  const backGeo = makePillowGeometry(0.64, 0.20, 0.40);
+  backGeo.rotateX(Math.PI / 2);
   for (const cx of [-0.66, 0, 0.66]) {
     const seat = new THREE.Mesh(seatGeo, cushionMat);
     seat.position.set(cx, 0.38, 0.06);
@@ -721,8 +722,9 @@ function buildCushionSofa() {
     root.add(seat, back);
   }
 
-  // Two cozy accent throw pillows
-  const throwGeo = makePillowGeometry(0.36, 0.31, 0.13);
+  // Two cozy plush accent throw pillows (properly oriented so seams pinch around the perimeter)
+  const throwGeo = makePillowGeometry(0.36, 0.13, 0.31);
+  throwGeo.rotateX(Math.PI / 2);
   const p1 = new THREE.Mesh(throwGeo, limePillowMat);
   p1.position.set(-0.78, 0.56, -0.04);
   p1.rotation.set(-0.26, 0.40, 0.12);
@@ -730,79 +732,6 @@ function buildCushionSofa() {
   p2.position.set(0.78, 0.56, -0.04);
   p2.rotation.set(-0.26, -0.36, -0.10);
   root.add(p1, p2);
-
-  // Cozy seamless folded throw blanket draped over the left pillow & completely clearing the front seat cushion
-  const blanketGrp = new THREE.Group();
-  blanketGrp.position.set(-0.68, 0, 0);
-
-  // Side-profile cloth ribbon (x = local Z, y = world Y) extruded cleanly with zero seam lines or Z-fighting
-  const outerPts = [
-    new THREE.Vector2(-0.22, 0.70), // tucked behind pillow crest
-    new THREE.Vector2(-0.08, 0.74), // smoothly over top of pillow
-    new THREE.Vector2(0.06, 0.65),  // descending pillow front face
-    new THREE.Vector2(0.18, 0.51),  // landing gently onto seat cushion
-    new THREE.Vector2(0.36, 0.495), // lying cleanly above cushion top (0.46)
-    new THREE.Vector2(0.49, 0.485), // clearing cushion front lip (0.48)
-    new THREE.Vector2(0.525, 0.43), // soft waterfall bend in front of cushion
-    new THREE.Vector2(0.525, 0.30), // hanging cleanly down in front
-  ];
-  const innerPts = [
-    new THREE.Vector2(0.495, 0.30),
-    new THREE.Vector2(0.495, 0.425),
-    new THREE.Vector2(0.47, 0.462),
-    new THREE.Vector2(0.355, 0.468),
-    new THREE.Vector2(0.17, 0.48),
-    new THREE.Vector2(0.04, 0.625),
-    new THREE.Vector2(-0.085, 0.712),
-    new THREE.Vector2(-0.21, 0.672),
-  ];
-
-  const blanketShape = new THREE.Shape();
-  blanketShape.moveTo(outerPts[0].x, outerPts[0].y);
-  for (let i = 1; i < outerPts.length; i++) blanketShape.lineTo(outerPts[i].x, outerPts[i].y);
-  for (let i = 0; i < innerPts.length; i++) blanketShape.lineTo(innerPts[i].x, innerPts[i].y);
-  blanketShape.closePath();
-
-  const blanketWidth = 0.40;
-  const blanketGeo = new THREE.ExtrudeGeometry(blanketShape, {
-    depth: blanketWidth,
-    bevelEnabled: true,
-    bevelThickness: 0.01,
-    bevelSize: 0.008,
-    bevelSegments: 3,
-    curveSegments: 16,
-  });
-  // Map Shape X (depth along sofa Z) -> +Z, and extrude depth -> sofa X centered at 0
-  blanketGeo.translate(0, 0, -blanketWidth / 2);
-  blanketGeo.rotateY(-Math.PI / 2);
-  const blanketMesh = new THREE.Mesh(blanketGeo, blanketMat);
-  blanketGrp.add(blanketMesh);
-
-  // Crisp coral woven accent stripe sitting cleanly outside the front hanging apron (no Z-fighting)
-  const frontStripe = new THREE.Mesh(
-    new THREE.BoxGeometry(blanketWidth + 0.018, 0.026, 0.010),
-    blanketStripeMat
-  );
-  frontStripe.position.set(0, 0.34, 0.533);
-  blanketGrp.add(frontStripe);
-
-  // Secondary woven coral stripe on top seat fold
-  const seatStripe = new THREE.Mesh(
-    new THREE.BoxGeometry(blanketWidth + 0.018, 0.010, 0.032),
-    blanketStripeMat
-  );
-  seatStripe.position.set(0, 0.506, 0.33);
-  blanketGrp.add(seatStripe);
-
-  // Soft folded double-layer cuff tucked neatly on the seat front
-  const foldCuff = new THREE.Mesh(new THREE.BoxGeometry(blanketWidth + 0.014, 0.026, 0.16), blanketMat);
-  foldCuff.position.set(0, 0.514, 0.25);
-  const foldRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, blanketWidth + 0.016, 16), blanketMat);
-  foldRoll.rotation.z = Math.PI / 2;
-  foldRoll.position.set(0, 0.514, 0.33);
-  blanketGrp.add(foldCuff, foldRoll);
-
-  root.add(blanketGrp);
 
   saveGlb('cushion_sofa.glb', root);
 }
