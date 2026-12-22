@@ -1329,39 +1329,6 @@ export function MacintoshRoom3D({
     cornerLampGroup.add(cLampBase, cLampPole, cLampShade, cLampCap, cLampLight);
     roomGroup.add(cornerLampGroup);
 
-    // Centered Ceiling Chandelier (Top Center of the Room)
-    const chandelierGroup = new THREE.Group();
-    chandelierGroup.position.set(0, 4.58, 1.2);
-    const chandBrass = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.8, roughness: 0.22 });
-    const chandGlobeMat = new THREE.MeshStandardMaterial({
-      color: '#fff8e6',
-      emissive: '#ffe099',
-      emissiveIntensity: 1.15,
-      roughness: 0.25,
-    });
-    const chandCanopy = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.06, 20), chandBrass);
-    chandCanopy.position.y = -0.03;
-    const chandRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 12), chandBrass);
-    chandRod.position.y = -0.31;
-    const chandHub = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), chandBrass);
-    chandHub.position.y = -0.60;
-    chandelierGroup.add(chandCanopy, chandRod, chandHub);
-
-    for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2;
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.48, 8), chandBrass);
-      arm.position.set(Math.cos(ang) * 0.24, -0.58, Math.sin(ang) * 0.24);
-      arm.rotation.z = Math.PI / 2 - 0.18;
-      arm.rotation.y = -ang;
-      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 16), chandGlobeMat);
-      globe.position.set(Math.cos(ang) * 0.46, -0.52, Math.sin(ang) * 0.46);
-      chandelierGroup.add(arm, globe);
-    }
-    const chandLight = new THREE.PointLight('#ffe5b0', 1.9, 10.5);
-    chandLight.position.set(0, -0.68, 0);
-    chandelierGroup.add(chandLight);
-    roomGroup.add(chandelierGroup);
-
     // Standing Lantern Lamp by the Door
     const lanternGroup = new THREE.Group();
     lanternGroup.position.set(-3.35, 0, 4.72);
@@ -1793,11 +1760,104 @@ export function MacintoshRoom3D({
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
-      new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9, side: THREE.DoubleSide })
     );
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.set(0, 4.6, 1.5);
     roomGroup.add(ceiling);
+
+    // Center Ceiling Chandelier (Brushed brass twin-tier rings, 12 glowing warm bulbs, 16 hanging crystal prisms)
+    const chandelierGroup = new THREE.Group();
+    chandelierGroup.position.set(0, 4.6, 1.5);
+    const brassMat = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.85, roughness: 0.25 });
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: '#f8fafc',
+      emissive: '#fef3c7',
+      emissiveIntensity: 0.35,
+      roughness: 0.08,
+      metalness: 0.45,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: '#fffbeb',
+      emissive: '#fde68a',
+      emissiveIntensity: 1.65,
+      roughness: 0.15,
+    });
+
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.06, 24), brassMat);
+    canopy.position.y = -0.03;
+    const downRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 12), brassMat);
+    downRod.position.y = -0.37;
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), brassMat);
+    hub.position.y = -0.71;
+    chandelierGroup.add(canopy, downRod, hub);
+
+    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.024, 14, 48), brassMat);
+    outerRing.rotation.x = Math.PI / 2;
+    outerRing.position.y = -0.82;
+    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.02, 12, 36), brassMat);
+    innerRing.rotation.x = Math.PI / 2;
+    innerRing.position.y = -0.62;
+    chandelierGroup.add(outerRing, innerRing);
+
+    // 8 spoke arms connecting hub to outer & inner tiers + 12 candle globes
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const ox = Math.cos(ang) * 0.72;
+      const oz = Math.sin(ang) * 0.72;
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.74, 8), brassMat);
+      spoke.position.set(ox * 0.5, -0.765, oz * 0.5);
+      spoke.rotation.z = Math.PI / 2;
+      spoke.rotation.y = -ang;
+      spoke.rotation.x = 0;
+      chandelierGroup.add(spoke);
+
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.022, 0.036, 12), brassMat);
+      cup.position.set(ox, -0.785, oz);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 14), bulbMat);
+      bulb.position.set(ox, -0.725, oz);
+      chandelierGroup.add(cup, bulb);
+
+      // Crystal teardrop beneath outer ring
+      const prism = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), crystalMat);
+      prism.scale.set(0.65, 1.85, 0.65);
+      prism.position.set(ox, -0.92, oz);
+      chandelierGroup.add(prism);
+
+      // Second crystal drop offset between bulbs
+      const midAng = ang + Math.PI / 8;
+      const mx = Math.cos(midAng) * 0.72;
+      const mz = Math.sin(midAng) * 0.72;
+      const midPrism = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), crystalMat);
+      midPrism.scale.set(0.65, 1.65, 0.65);
+      midPrism.position.set(mx, -0.90, mz);
+      chandelierGroup.add(midPrism);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const ix = Math.cos(ang) * 0.42;
+      const iz = Math.sin(ang) * 0.42;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.02, 0.032, 12), brassMat);
+      cup.position.set(ix, -0.585, iz);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), bulbMat);
+      bulb.position.set(ix, -0.535, iz);
+      chandelierGroup.add(cup, bulb);
+    }
+
+    const finialPrism = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 0), crystalMat);
+    finialPrism.scale.set(0.75, 1.55, 0.75);
+    finialPrism.position.y = -0.92;
+    chandelierGroup.add(finialPrism);
+
+    const chandelierLight = new THREE.PointLight('#ffe4b5', 1.6, 12, 1.6);
+    chandelierLight.position.set(0, -0.95, 0);
+    chandelierGroup.add(chandelierLight);
+    let chandelierOn = true;
+
+    roomGroup.add(chandelierGroup);
 
     // Fluorescent Tube Lights
     const tubeMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
@@ -1848,6 +1908,11 @@ export function MacintoshRoom3D({
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
         registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
+      }
+    });
+    chandelierGroup.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        registerInteractive(c, 'toggle-chandelier', 'Center Chandelier (Click to Toggle Lights)');
       }
     });
 
@@ -2938,7 +3003,7 @@ export function MacintoshRoom3D({
         lastX = e.clientX;
         lastY = e.clientY;
         targetYaw = targetYaw - dx * 0.0055;
-        targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.0035, -0.25, 0.35);
+        targetPitch = targetPitch + dy * 0.0045;
         return;
       }
 
@@ -3030,6 +3095,13 @@ export function MacintoshRoom3D({
           felixChaseTimer = 4.5;
           isBattingYarn = false;
           setHoveredPart('🧶 Felix: *Follows the yarn!*');
+        } else if (actionId === 'toggle-chandelier') {
+          retroAudio.click();
+          chandelierOn = !chandelierOn;
+          chandelierLight.intensity = chandelierOn ? 1.6 : 0;
+          bulbMat.emissiveIntensity = chandelierOn ? 1.65 : 0;
+          crystalMat.emissiveIntensity = chandelierOn ? 0.35 : 0;
+          setHoveredPart(chandelierOn ? '💡 Chandelier: ON' : '🌙 Chandelier: OFF');
         } else if (actionId === 'enter-os') {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os' });
@@ -3223,6 +3295,10 @@ export function MacintoshRoom3D({
         const dip = idx === anim.activeKeyIdx ? anim.keyPressPulse * 0.008 : 0;
         k.mesh.position.y = k.baseY - dip;
       });
+
+      // Subtle gentle chandelier sway in center ceiling
+      chandelierGroup.rotation.z = Math.sin(elapsed * 0.55) * 0.014;
+      chandelierGroup.rotation.x = Math.cos(elapsed * 0.42) * 0.010;
 
       // Live Animated Queen Liquid Mattress — Continuous Smooth Wavy Loop
       for (let i = 0; i < liquidPosAttr.count; i++) {
@@ -3464,20 +3540,33 @@ export function MacintoshRoom3D({
       };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
       const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : posterPose ? posterPose : roomPose;
+      const isFreeRoomOrbit = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
-      if (!isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !posterPose) {
-        offset.applyAxisAngle(new THREE.Vector3(1, 0, 0), orbitPitch);
-        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), orbitYaw);
+      const dynamicTarget = goalPose.target.clone();
+      const desiredUp = new THREE.Vector3(0, 1, 0);
+
+      if (isFreeRoomOrbit) {
+        // Full 360° X & Y sphere orbit — can look straight UP at ceiling/chandelier, DOWN at floor, and all around!
+        const orbitQuat = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(orbitPitch, orbitYaw, 0, 'YXZ')
+        );
+        offset.applyQuaternion(orbitQuat);
+        desiredUp.applyQuaternion(orbitQuat);
+        // Smoothly pull look target toward room center (chandelier & ceiling) when pitching upward
+        const pitchUpAmt = Math.max(0, -Math.sin(orbitPitch));
+        dynamicTarget.lerp(new THREE.Vector3(0, 2.35, 1.35), pitchUpAmt * 0.65);
       }
-      const desiredCamPos = goalPose.target.clone().add(offset);
-      if (!isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !posterPose) {
-        desiredCamPos.x = THREE.MathUtils.clamp(desiredCamPos.x, -3.65, 3.65);
-        desiredCamPos.y = THREE.MathUtils.clamp(desiredCamPos.y, 0.55, 4.05);
-        desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.05, 4.95);
+
+      const desiredCamPos = dynamicTarget.clone().add(offset);
+      if (isFreeRoomOrbit) {
+        desiredCamPos.x = THREE.MathUtils.clamp(desiredCamPos.x, -3.75, 3.75);
+        desiredCamPos.y = THREE.MathUtils.clamp(desiredCamPos.y, 0.45, 4.32);
+        desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.15, 5.05);
       }
 
       currentCamPos.lerp(desiredCamPos, dt * 6.5);
-      currentLookTarget.lerp(goalPose.target, dt * 6.5);
+      currentLookTarget.lerp(dynamicTarget, dt * 6.5);
+      camera.up.lerp(desiredUp, dt * 8).normalize();
       camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, dt * 6.5);
       camera.updateProjectionMatrix();
       camera.position.copy(currentCamPos);
