@@ -2384,6 +2384,7 @@ export function MacintoshRoom3D({
       new THREE.MeshBasicMaterial({ color: '#d8ee57', transparent: true, opacity: 0.09 })
     );
     tvBiasGlow.position.set(0, 0, -0.075);
+    tvBiasGlow.visible = false;
 
     // Sleek center IR sensor chin + power LED
     const tvChin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.026, 0.034), tvTrimMat);
@@ -4103,136 +4104,31 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // Virtual Felix (Windows XP MyFelix Tuxedo Cat): Roam, Play with Yarn, Stretch/Groom & Nap
+      // Keep cat parked peacefully beside the cat bed with no yarn ball
       const showFelix = propsRef.current.felixEnabled !== false;
       catGroup.visible = showFelix;
-      yarnGroup.visible = showFelix;
-
-      yarnGroup.position.x += yarnVel.x * dt;
-      yarnGroup.position.z += yarnVel.y * dt;
-      yarnGroup.rotation.z -= yarnVel.x * dt * 8;
-      yarnGroup.rotation.x += yarnVel.y * dt * 8;
-      yarnVel.multiplyScalar(Math.max(0, 1 - dt * 2.4));
-      if (yarnGroup.position.x < -1.2 || yarnGroup.position.x > 3.6) yarnVel.x *= -0.8;
-      if (yarnGroup.position.z < 0.8 || yarnGroup.position.z > 3.6) yarnVel.y *= -0.8;
-      yarnGroup.position.x = THREE.MathUtils.clamp(yarnGroup.position.x, -1.2, 3.6);
-      yarnGroup.position.z = THREE.MathUtils.clamp(yarnGroup.position.z, 0.8, 3.6);
+      yarnGroup.visible = false;
 
       if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
-      if (felixChaseTimer > 0) felixChaseTimer = Math.max(0, felixChaseTimer - dt);
       if (felixActionBubbleTimer > 0) felixActionBubbleTimer = Math.max(0, felixActionBubbleTimer - dt);
 
-      const catCycle = elapsed % 1200;
-      const playPhase = elapsed % 44;
-      const isChasingYarn = felixChaseTimer > 0;
       if (catMixer) {
-        catAnimSpeed = felixHappyTimer > 0 ? 1.65 : isChasingYarn ? 1.85 : catCycle < 600 && playPhase >= 24 && playPhase < 31 ? 0.35 : catCycle < 600 ? 1.15 : 0.12;
+        catAnimSpeed = felixHappyTimer > 0 ? 1.5 : 0.65;
         catMixer.update(dt * catAnimSpeed);
       }
-      if (felixHappyTimer > 0) {
-        // Petted / Happy reaction: grounded playful bounce + side wiggle + look up
-        const hop = Math.abs(Math.sin(elapsed * 12)) * 0.06;
-        catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, hop, dt * 10);
-        catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.07;
-        catGroup.scale.x = 1 - Math.sin(elapsed * 12) * 0.035;
-        catGroup.rotation.z = Math.sin(elapsed * 14) * 0.11;
-        catGroup.rotation.x = -0.09 + Math.sin(elapsed * 12) * 0.04;
-        riggedCatHead.rotation.x = -0.22;
-        riggedCatHead.rotation.z = Math.sin(elapsed * 9) * 0.14;
-        riggedCatTail.rotation.z = Math.sin(elapsed * 14) * 0.55;
-        riggedCatEarL.rotation.z = 0.26 + Math.sin(elapsed * 16) * 0.12;
-        riggedCatEarR.rotation.z = -0.26 - Math.sin(elapsed * 16) * 0.12;
-      } else if (isChasingYarn || (catCycle < 600 && playPhase >= 16 && playPhase < 24)) {
-        // Stay grounded (no floating/jumping) and walk with mechanical stride roll & pitch toward yarn ball
-        const distToYarn = Math.hypot(yarnGroup.position.x - catGroup.position.x, yarnGroup.position.z - catGroup.position.z);
-        if (distToYarn < 0.30) isBattingYarn = true;
-        else if (distToYarn > 0.44) isBattingYarn = false;
 
-        const dxY = yarnGroup.position.x - catGroup.position.x;
-        const dzY = yarnGroup.position.z - catGroup.position.z;
-        catGroup.rotation.y = Math.atan2(dxY, dzY);
-        catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 12);
-        if (!isBattingYarn) {
-          const chaseSpeed = isChasingYarn ? dt * 3.8 : dt * 2.5;
-          catGroup.position.x = THREE.MathUtils.lerp(catGroup.position.x, yarnGroup.position.x, chaseSpeed);
-          catGroup.position.z = THREE.MathUtils.lerp(catGroup.position.z, yarnGroup.position.z, chaseSpeed);
-          const stride = Math.sin(elapsed * 10.5) * 0.38;
-          catGroup.rotation.z = Math.sin(elapsed * 10.5) * 0.085;
-          catGroup.rotation.x = Math.cos(elapsed * 10.5) * 0.045;
-          catGroup.scale.y = 1 + Math.abs(Math.sin(elapsed * 10.5)) * 0.045;
-          catGroup.scale.x = 1 - Math.abs(Math.sin(elapsed * 10.5)) * 0.02;
-          riggedCatLegs[0].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[0].rotation.x, stride, dt * 10);
-          riggedCatLegs[3].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[3].rotation.x, stride, dt * 10);
-          riggedCatLegs[1].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[1].rotation.x, -stride, dt * 10);
-          riggedCatLegs[2].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[2].rotation.x, -stride, dt * 10);
-        } else {
-          // Grounded paw-batting lunge rock
-          const bat = Math.sin(elapsed * 7.5);
-          catGroup.rotation.z = bat * 0.07;
-          catGroup.rotation.x = 0.08 + bat * 0.06;
-          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.96, dt * 8);
-          catGroup.scale.x = THREE.MathUtils.lerp(catGroup.scale.x, 1.02, dt * 8);
-          riggedCatLegs[1].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[1].rotation.x, -0.55 + bat * 0.35, dt * 10);
-          riggedCatLegs[0].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[0].rotation.x, 0, dt * 8);
-          riggedCatLegs[2].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[2].rotation.x, 0, dt * 8);
-          riggedCatLegs[3].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[3].rotation.x, 0, dt * 8);
-          if (!isChasingYarn && bat > 0.94 && yarnVel.length() < 0.2) {
-            yarnVel.set((Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 1.1);
-          }
-        }
-        riggedCatHead.rotation.x = THREE.MathUtils.lerp(riggedCatHead.rotation.x, 0.18, dt * 6);
-        riggedCatTail.rotation.z = Math.sin(elapsed * 6) * 0.34;
-      } else if (catCycle < 600) {
-        if (playPhase >= 24 && playPhase < 31) {
-          // Sit, breathe, look around & groom/stretch grounded on floor
-          catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 10);
-          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.93 + Math.sin(elapsed * 2.4) * 0.025, dt * 4);
-          catGroup.scale.x = THREE.MathUtils.lerp(catGroup.scale.x, 1.03, dt * 4);
-          catGroup.rotation.z = THREE.MathUtils.lerp(catGroup.rotation.z, Math.sin(elapsed * 1.6) * 0.04, dt * 4);
-          catGroup.rotation.x = THREE.MathUtils.lerp(catGroup.rotation.x, Math.sin(elapsed * 3.0) * 0.035, dt * 4);
-          riggedCatHead.rotation.y = Math.sin(elapsed * 1.6) * 0.35;
-          riggedCatHead.rotation.x = Math.sin(elapsed * 3.2) * 0.12;
-          riggedCatLegs.forEach((leg) => {
-            leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0.15, dt * 4);
-          });
-          riggedCatTail.rotation.z = Math.sin(elapsed * 2.5) * 0.22;
-        } else {
-          // Roaming grounded on marble floor with rhythmic mechanical waddle stride
-          const catT = elapsed * 0.38;
-          const walkX = 0.55 + Math.sin(catT) * 1.85;
-          const walkZ = 1.85 + Math.cos(catT) * 1.15;
-          const dxCat = Math.cos(catT) * 1.85;
-          const dzCat = -Math.sin(catT) * 1.15;
-          catGroup.position.lerp(
-            new THREE.Vector3(walkX, 0, walkZ),
-            dt * 4
-          );
-          catGroup.scale.y = 1 + Math.abs(Math.sin(elapsed * 8.2)) * 0.04;
-          catGroup.scale.x = 1 - Math.abs(Math.sin(elapsed * 8.2)) * 0.02;
-          catGroup.rotation.y = Math.atan2(dxCat, dzCat);
-          catGroup.rotation.z = Math.sin(elapsed * 8.2) * 0.075;
-          catGroup.rotation.x = Math.cos(elapsed * 8.2) * 0.035;
-          riggedCatHead.rotation.x = Math.sin(elapsed * 2.1) * 0.08;
-          riggedCatHead.rotation.y = Math.sin(elapsed * 1.2) * 0.18;
-          riggedCatHead.rotation.z = 0;
-          const stride = Math.sin(elapsed * 7.8) * 0.4;
-          riggedCatLegs[0].rotation.x = stride;
-          riggedCatLegs[3].rotation.x = stride;
-          riggedCatLegs[1].rotation.x = -stride;
-          riggedCatLegs[2].rotation.x = -stride;
-          riggedCatTail.rotation.z = Math.sin(elapsed * 4.5) * 0.32;
-        }
+      const catRestPos = new THREE.Vector3(2.62, 0, 1.55);
+      catGroup.position.lerp(catRestPos, dt * 6);
+      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, -0.85, dt * 6);
+      if (felixHappyTimer > 0) {
+        catGroup.rotation.z = Math.sin(elapsed * 12) * 0.08;
+        catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.05;
+        catGroup.scale.x = 1 - Math.sin(elapsed * 12) * 0.025;
       } else {
-        catGroup.position.lerp(new THREE.Vector3(catBedPos.x, 0, catBedPos.z), dt * 2.2);
-        catGroup.scale.y = 0.84 + Math.sin(elapsed * 1.8) * 0.03;
-        catGroup.scale.x = 1.04 - Math.sin(elapsed * 1.8) * 0.015;
-        catGroup.rotation.z = THREE.MathUtils.lerp(catGroup.rotation.z, 0, dt * 4);
-        catGroup.rotation.x = THREE.MathUtils.lerp(catGroup.rotation.x, 0, dt * 4);
-        riggedCatHead.rotation.x = 0.15;
-        riggedCatLegs.forEach((leg) => {
-          leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, Math.PI / 2.4, dt * 4);
-        });
-        riggedCatTail.rotation.z = Math.sin(elapsed * 1.1) * 0.08;
+        catGroup.rotation.z = THREE.MathUtils.lerp(catGroup.rotation.z, 0, dt * 6);
+        catGroup.rotation.x = THREE.MathUtils.lerp(catGroup.rotation.x, 0, dt * 6);
+        catGroup.scale.y = 1 + Math.sin(elapsed * 2.1) * 0.02;
+        catGroup.scale.x = 1 - Math.sin(elapsed * 2.1) * 0.01;
       }
 
       // Smoothly interpolate between Room View, Rack Zoom View, Deck/Shelf Zoom View, TV Zoom View, Poster Zoom View, and Focused Mac View
