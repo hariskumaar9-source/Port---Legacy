@@ -2412,6 +2412,24 @@ export function MacintoshRoom3D({
     registerInteractive(soundbar, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
     registerInteractive(soundbarGrille, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
 
+    // High-end Q-Acoustics M3 soundbar mounted directly below the TV
+    const soundbarModelSlot = new THREE.Group();
+    soundbarModelSlot.position.set(0, soundbarY - 0.03, 0.06);
+    tvGroup.add(soundbarModelSlot);
+    loadNormalizedGlb('/models/soundbar.glb', soundbarModelSlot, {
+      fitAxis: 'x',
+      targetSize: 1.52,
+      centerY: true,
+      zOffset: 0.02,
+      actionId: 'toggle-bgm',
+      label: 'Q-Acoustics M3 Soundbar (Click for Audio)',
+      onLoaded: () => {
+        soundbar.visible = false;
+        soundbarGrille.visible = false;
+        sbLed.visible = false;
+      },
+    });
+
     const tvHousingSlot = new THREE.Group();
     tvGroup.add(tvHousingSlot);
 
@@ -2637,9 +2655,9 @@ export function MacintoshRoom3D({
       speakerModelSlots.push({ grp: spk, procedural: [box, ring, woofer, dustCap, tweeterRing, tweeter, led], scale, label });
     };
 
-    // Use microlab_speakers.glb ONLY for the 2 desk monitor speakers flanking the Mac; wall speakers stay vertical
+    // Use desk_speaker.glb (bookshelf speaker v2) ONLY for the 2 desk monitor speakers flanking the Mac
     gltfLoader.load(
-      '/models/microlab_speakers.glb',
+      '/models/desk_speaker.glb',
       (gltf) => {
         speakerModelSlots
           .filter((slot) => slot.label.includes('Front-Left Monitor') || slot.label.includes('Front-Right Monitor'))
@@ -2662,7 +2680,7 @@ export function MacintoshRoom3D({
                 const mesh = c as THREE.Mesh;
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
-                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for Microlab Solo 5C)`);
+                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for Bookshelf Speaker)`);
               }
             });
             procedural.forEach((p) => { p.visible = false; });
@@ -2673,9 +2691,9 @@ export function MacintoshRoom3D({
       () => {}
     );
 
-    // Use monitor_speaker.glb rotated upright (portrait rectangle) for wall-mounted 9.1.6 Dolby Atmos speakers
+    // Use wall_speaker.glb rotated upright (portrait rectangle) for wall-mounted 9.1.6 Dolby Atmos speakers
     gltfLoader.load(
-      '/models/monitor_speaker.glb',
+      '/models/wall_speaker.glb',
       (gltf) => {
         speakerModelSlots
           .filter(
@@ -3156,9 +3174,9 @@ export function MacintoshRoom3D({
       () => {}
     );
 
-    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast seated flush on bottom rack plank
+    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast centered symmetrically with equal space
     const f40Group = new THREE.Group();
-    f40Group.position.set(-0.08, 0.11, 0.20);
+    f40Group.position.set(0.0, 0.11, 0.20);
     const f40Fallback = new THREE.Mesh(
       new THREE.BoxGeometry(0.84, 0.18, 0.34),
       new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.25 })
@@ -3168,7 +3186,7 @@ export function MacintoshRoom3D({
     shelfGroup.add(f40Group);
     loadNormalizedGlb('/models/ferrari_f40.glb', f40Group, {
       fitAxis: 'max',
-      targetSize: 1.06,
+      targetSize: 1.24,
       rotY: Math.PI / 2,
       groundY: true,
       actionId: 'focus-rack',
@@ -3358,6 +3376,45 @@ export function MacintoshRoom3D({
     const macPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.52), beigeDarkMat);
     macPlinth.position.set(0, 0.03, -0.01);
     macPlinth.castShadow = true;
+
+    // Authentic 1984 Macintosh rear/side I/O panel (USB, Serial, Floppy DB-19, Audio Jack, IEC Power Socket + Power Cable)
+    const ioPortMat = new THREE.MeshStandardMaterial({ color: '#27292e', roughness: 0.45, metalness: 0.55 });
+    const ioMetalMat = new THREE.MeshStandardMaterial({ color: '#b4bac2', roughness: 0.28, metalness: 0.85 });
+    const rearIoPlate = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.018), darkPlasticMat);
+    rearIoPlate.position.set(0, 0.14, -0.268);
+    macBodyGroup.add(rearIoPlate);
+    // Serial / Floppy / USB ports
+    [-0.22, -0.11, 0.0, 0.10].forEach((px, pi) => {
+      const pShell = new THREE.Mesh(
+        new THREE.BoxGeometry(pi === 3 ? 0.042 : 0.068, 0.032, 0.022),
+        ioMetalMat
+      );
+      pShell.position.set(px, 0.14, -0.275);
+      const pRecess = new THREE.Mesh(
+        new THREE.BoxGeometry(pi === 3 ? 0.032 : 0.056, 0.02, 0.025),
+        ioPortMat
+      );
+      pRecess.position.set(px, 0.14, -0.276);
+      macBodyGroup.add(pShell, pRecess);
+    });
+    // 3.5mm Audio jack
+    const audioJack = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.024, 12), ioMetalMat);
+    audioJack.rotation.x = Math.PI / 2;
+    audioJack.position.set(0.18, 0.14, -0.275);
+    // IEC Power socket + braided power cord running down back of desk
+    const pwrSocket = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.044, 0.028), darkPlasticMat);
+    pwrSocket.position.set(0.255, 0.14, -0.275);
+    const pwrCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.255, 0.14, -0.29),
+      new THREE.Vector3(0.28, 0.08, -0.44),
+      new THREE.Vector3(0.32, -0.02, -0.58),
+      new THREE.Vector3(0.22, -0.22, -0.66),
+    ]);
+    const pwrCable = new THREE.Mesh(
+      new THREE.TubeGeometry(pwrCurve, 16, 0.011, 8, false),
+      new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.6 })
+    );
+    macBodyGroup.add(audioJack, pwrSocket, pwrCable);
     macBodyGroup.add(macPlinth);
 
     const cabShape = new THREE.Shape();
