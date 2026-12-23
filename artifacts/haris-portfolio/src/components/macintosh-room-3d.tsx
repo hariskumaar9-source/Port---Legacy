@@ -1213,7 +1213,9 @@ export function MacintoshRoom3D({
       new THREE.MeshStandardMaterial({ color: '#e6c15a', metalness: 0.75, roughness: 0.25 })
     );
     doorKnob.position.set(0.42, 1.05, -0.04);
-    doorGroup.add(doorPanel, doorFrameTop, doorFrameL, doorFrameR, doorKnob);
+    const doorFallbackGroup = new THREE.Group();
+    doorFallbackGroup.add(doorPanel, doorFrameTop, doorFrameL, doorFrameR, doorKnob);
+    doorGroup.add(doorFallbackGroup);
     roomGroup.add(doorGroup);
 
     // Real-Time Animated Night-Sky Windows (Twinkling Stars, Shooting Star & Moon on Right Window only)
@@ -1297,6 +1299,7 @@ export function MacintoshRoom3D({
     nightWinNoMoonTex.colorSpace = THREE.SRGBColorSpace;
     posterTextures.push(nightWinTex, nightWinNoMoonTex);
 
+    const windowFrameSlots: { group: THREE.Group; w: number; h: number }[] = [];
     const addNightWindow = (x: number, y: number, z: number, ry: number, w = 1.65, h = 1.45, hasMoon = true) => {
       const wg = new THREE.Group();
       wg.position.set(x, y, z);
@@ -1311,6 +1314,7 @@ export function MacintoshRoom3D({
         moonLight.position.set(0.35, 0.25, 0.45);
         wg.add(moonLight);
       }
+      const frameSlot = new THREE.Group();
       const winFrameMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.4 });
       const sillMat = new THREE.MeshStandardMaterial({ color: '#3b2b20', roughness: 0.55 });
       const curtainMat = new THREE.MeshStandardMaterial({ color: '#272a36', roughness: 0.85 });
@@ -1334,7 +1338,7 @@ export function MacintoshRoom3D({
         const slat = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.012, 0.035), winFrameMat);
         slat.position.set(0, h / 2 - 0.06 - b * 0.045, 0.035);
         slat.rotation.x = 0.35;
-        wg.add(slat);
+        frameSlot.add(slat);
       }
 
       // Curtain rod + finials + draped side curtains
@@ -1347,10 +1351,12 @@ export function MacintoshRoom3D({
         const curtain = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, h + 0.24, 12), curtainMat);
         curtain.scale.set(1.1, 1, 0.55);
         curtain.position.set(side * (w / 2 + 0.06), 0.02, 0.08);
-        wg.add(finial, curtain);
+        frameSlot.add(finial, curtain);
       }
 
-      wg.add(pane, topF, botF, leftF, rightF, mullionV, mullionH, rod);
+      frameSlot.add(topF, botF, leftF, rightF, mullionV, mullionH, rod);
+      wg.add(pane, frameSlot);
+      windowFrameSlots.push({ group: frameSlot, w, h });
       roomGroup.add(wg);
     };
     // Sakura-side front window: no moon; Owl-side right window: glowing moon
@@ -1746,6 +1752,122 @@ export function MacintoshRoom3D({
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
     tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
+    // Normalized high-end GLB loader (computes real post-transform Box3, scales cleanly, centers X/Z, grounds Y)
+    const loadNormalizedGlb = (
+      url: string,
+      targetGroup: THREE.Group,
+      opts: {
+        fitAxis: 'x' | 'y' | 'z' | 'max';
+        targetSize: number;
+        rotX?: number;
+        rotY?: number;
+        rotZ?: number;
+        groundY?: boolean;
+        centerY?: boolean;
+        zOffset?: number;
+        emissiveHex?: number;
+        emissiveIntensity?: number;
+        actionId?: string;
+        label?: string;
+      }
+    ) => {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          const model = gltf.scene;
+          const pivot = new THREE.Group();
+          if (opts.rotX) model.rotation.x = opts.rotX;
+          if (opts.rotY) model.rotation.y = opts.rotY;
+          if (opts.rotZ) model.rotation.z = opts.rotZ;
+          pivot.add(model);
+          pivot.updateMatrixWorld(true);
+
+          const rawBox = new THREE.Box3().setFromObject(pivot);
+          const rawSize = rawBox.getSize(new THREE.Vector3());
+          const axisLen =
+            opts.fitAxis === 'x'
+              ? rawSize.x
+              : opts.fitAxis === 'y'
+                ? rawSize.y
+                : opts.fitAxis === 'z'
+                  ? rawSize.z
+                  : Math.max(rawSize.x, rawSize.y, rawSize.z);
+          if (axisLen > 0.0001) {
+            const s = opts.targetSize / axisLen;
+            pivot.scale.setScalar(s);
+          }
+          pivot.updateMatrixWorld(true);
+
+          const fitBox = new THREE.Box3().setFromObject(pivot);
+          const fitCenter = fitBox.getCenter(new THREE.Vector3());
+          pivot.position.x -= fitCenter.x;
+          pivot.position.z -= fitCenter.z - (opts.zOffset || 0);
+          if (opts.groundY) {
+            pivot.position.y -= fitBox.min.y;
+          } else if (opts.centerY) {
+            pivot.position.y -= fitCenter.y;
+          }
+
+          pivot.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const mesh = c as THREE.Mesh;
+              mesh.castShadow = true;
+              mesh.receiveShadow = true;
+              if (opts.emissiveHex !== undefined) {
+                const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+                mats.forEach((m) => {
+                  if (m && 'emissive' in m) {
+                    const sm = m as THREE.MeshStandardMaterial;
+                    sm.emissive.setHex(opts.emissiveHex!);
+                    sm.emissiveIntensity = opts.emissiveIntensity ?? 0.55;
+                  }
+                });
+              }
+              if (opts.actionId && opts.label) {
+                registerInteractive(mesh, opts.actionId, opts.label);
+              }
+            }
+          });
+
+          targetGroup.clear();
+          targetGroup.add(pivot);
+        },
+        undefined,
+        () => {
+          // Keep procedural fallback cleanly if asset fails to load
+        }
+      );
+    };
+
+    // High-end Wooden Door (replaces procedural door panel/frame/knob)
+    loadNormalizedGlb('/models/wooden_door.glb', doorFallbackGroup, {
+      fitAxis: 'y',
+      targetSize: 2.34,
+      groundY: true,
+      zOffset: -0.02,
+    });
+
+    // High-end Night Windows with curtain rods (keeps animated twinkling night-sky canvas behind)
+    windowFrameSlots.forEach((slot) => {
+      loadNormalizedGlb('/models/window.glb', slot.group, {
+        fitAxis: 'max',
+        targetSize: Math.max(slot.w, slot.h) * 1.16,
+        rotY: Math.PI / 2,
+        centerY: true,
+        zOffset: 0.08,
+      });
+    });
+
+    // High-end Floor Plant Pot placed cleanly in open studio corner (right side between rack & bed)
+    const highEndPlantGroup = new THREE.Group();
+    highEndPlantGroup.position.set(3.55, 0, -0.35);
+    roomGroup.add(highEndPlantGroup);
+    loadNormalizedGlb('/models/plant_pot.glb', highEndPlantGroup, {
+      fitAxis: 'y',
+      targetSize: 0.82,
+      groundY: true,
+    });
+
     // 3D Spacious Cushion Sofa along Left Wall (between Left Studio Deck and Standing Lantern Lamp)
     const sofaGroup = new THREE.Group();
     sofaGroup.position.set(-3.52, 0, 1.65);
@@ -1916,7 +2038,7 @@ export function MacintoshRoom3D({
 
     roomGroup.add(chandelierGroup);
 
-    // Fluorescent Tube Lights
+    // Fluorescent Tube Lights (upgraded with high-end tube_light.glb)
     const tubeMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     const fixtureMat = new THREE.MeshStandardMaterial({ color: '#d8d8d0', roughness: 0.4 });
     const addFluorescent = (x: number, y: number, z: number, ry = 0) => {
@@ -1929,6 +2051,14 @@ export function MacintoshRoom3D({
       g.position.set(x, y, z);
       g.rotation.y = ry;
       roomGroup.add(g);
+      loadNormalizedGlb('/models/tube_light.glb', g, {
+        fitAxis: 'max',
+        targetSize: 1.52,
+        centerY: true,
+        zOffset: 0.06,
+        emissiveHex: 0xf8fafc,
+        emissiveIntensity: 0.75,
+      });
     };
     addFluorescent(0, 3.85, -2.45, 0);
     addFluorescent(-4.14, 3.65, -0.4, Math.PI / 2);
@@ -2501,7 +2631,7 @@ export function MacintoshRoom3D({
       registerInteractive(sleeve, 'focus-rack', vn.label);
     });
 
-    // Bottom Shelf Showpiece: 1:18 Scale Ferrari F40 Diecast in Side-View Profile
+    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast (42 meshes, KHR_materials_clearcoat, side-view profile)
     const f40Group = new THREE.Group();
     f40Group.position.set(0, 0.24, 0.20);
     const f40Fallback = new THREE.Mesh(
@@ -2511,13 +2641,14 @@ export function MacintoshRoom3D({
     f40Fallback.position.y = 0.09;
     f40Group.add(f40Fallback);
     shelfGroup.add(f40Group);
-    void tryLoadBlenderGlb(
-      '/models/ferrari_f40.glb',
-      f40Group,
-      1,
-      'focus-rack',
-      'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack'
-    );
+    loadNormalizedGlb('/models/ferrari_f40.glb', f40Group, {
+      fitAxis: 'max',
+      targetSize: 0.84,
+      rotY: Math.PI / 2,
+      groundY: true,
+      actionId: 'focus-rack',
+      label: 'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack',
+    });
     registerInteractive(f40Fallback, 'focus-rack', 'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack');
 
     shelfGroup.position.set(2.55, 0, -1.95);
