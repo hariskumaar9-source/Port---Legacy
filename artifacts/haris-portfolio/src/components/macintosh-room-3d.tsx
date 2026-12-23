@@ -1847,35 +1847,59 @@ export function MacintoshRoom3D({
       );
     };
 
-    // Replace floor texture with high-end marble tiled floor GLB material
-    gltfLoader.load(
-      '/models/marble_floor.glb',
-      (gltf) => {
-        let foundMap: THREE.Texture | null = null;
-        gltf.scene.traverse((child) => {
-          if (foundMap || !(child as THREE.Mesh).isMesh) return;
-          const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (m && m.map) {
-            foundMap = m.map.clone();
-          }
-        });
-        if (foundMap) {
-          const marbleTex = foundMap as THREE.Texture;
-          marbleTex.wrapS = THREE.RepeatWrapping;
-          marbleTex.wrapT = THREE.RepeatWrapping;
-          marbleTex.repeat.set(4, 3.6);
-          marbleTex.colorSpace = THREE.SRGBColorSpace;
-          marbleTex.needsUpdate = true;
-          posterTextures.push(marbleTex);
-          floorMat.map = marbleTex;
-          floorMat.roughness = 0.24;
-          floorMat.metalness = 0.08;
-          floorMat.needsUpdate = true;
-        }
+    // Replace floor texture with clean, bright seamless Carrara marble tile texture (no black checkerboard voids)
+    const marbleCanvas = document.createElement('canvas');
+    marbleCanvas.width = 512;
+    marbleCanvas.height = 512;
+    const mCtx = marbleCanvas.getContext('2d')!;
+    mCtx.fillStyle = '#f2f1ed';
+    mCtx.fillRect(0, 0, 512, 512);
+    // Soft marble veining across tile face
+    for (let v = 0; v < 22; v++) {
+      mCtx.beginPath();
+      const sy = (v * 29) % 512;
+      mCtx.moveTo(0, sy);
+      mCtx.bezierCurveTo(
+        170, sy + Math.sin(v * 1.7) * 48,
+        340, sy - Math.cos(v * 1.3) * 52,
+        512, sy + Math.sin(v * 2.1) * 32
+      );
+      mCtx.strokeStyle = v % 3 === 0 ? 'rgba(130, 134, 140, 0.22)' : 'rgba(175, 178, 182, 0.16)';
+      mCtx.lineWidth = v % 4 === 0 ? 3.2 : 1.4;
+      mCtx.stroke();
+    }
+    // Delicate thin warm-grey grout lines (2x2 tiles per repeat)
+    mCtx.strokeStyle = 'rgba(145, 145, 142, 0.42)';
+    mCtx.lineWidth = 3;
+    mCtx.strokeRect(0, 0, 256, 256);
+    mCtx.strokeRect(256, 0, 256, 256);
+    mCtx.strokeRect(0, 256, 256, 256);
+    mCtx.strokeRect(256, 256, 256, 256);
+    const cleanMarbleTex = new THREE.CanvasTexture(marbleCanvas);
+    cleanMarbleTex.wrapS = THREE.RepeatWrapping;
+    cleanMarbleTex.wrapT = THREE.RepeatWrapping;
+    cleanMarbleTex.repeat.set(5, 4.5);
+    cleanMarbleTex.colorSpace = THREE.SRGBColorSpace;
+    cleanMarbleTex.needsUpdate = true;
+    posterTextures.push(cleanMarbleTex);
+    floorMat.map = cleanMarbleTex;
+    floorMat.roughness = 0.24;
+    floorMat.metalness = 0.06;
+    floorMat.needsUpdate = true;
+
+    const cornerLampModelSlot = new THREE.Group();
+    cornerLampGroup.add(cornerLampModelSlot);
+    loadNormalizedGlb('/models/floor_lamp.glb', cornerLampModelSlot, {
+      fitAxis: 'y',
+      targetSize: 1.98,
+      groundY: true,
+      onLoaded: () => {
+        cLampBase.visible = false;
+        cLampPole.visible = false;
+        cLampShade.visible = false;
+        cLampCap.visible = false;
       },
-      undefined,
-      () => {}
-    );
+    });
 
     // High-end Wooden Door (replaces procedural door panel/frame/knob)
     loadNormalizedGlb('/models/wooden_door.glb', doorFallbackGroup, {
@@ -1948,7 +1972,11 @@ export function MacintoshRoom3D({
     sofaFallback.position.y = 0.29;
     sofaGroup.add(sofaFallback);
     roomGroup.add(sofaGroup);
-    tryLoadBlenderGlb('/models/cushion_sofa.glb', sofaGroup, 1);
+    loadNormalizedGlb('/models/cushion_sofa.glb', sofaGroup, {
+      fitAxis: 'max',
+      targetSize: 2.38,
+      groundY: true,
+    });
 
     // 3D Queen-Size Studio Bed below the Front Night Window with Live Animated Liquid Wavy Mattress
     const bedGroup = new THREE.Group();
@@ -2255,11 +2283,11 @@ export function MacintoshRoom3D({
     tvGroup.add(tvScreen);
     registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Mute/Unmute · Double-Click to Zoom)');
 
-    loadNormalizedGlb('/models/hanging_monitor.glb', tvHousingSlot, {
+    loadNormalizedGlb('/models/tv_display.glb', tvHousingSlot, {
       fitAxis: 'x',
-      targetSize: 1.90,
+      targetSize: 1.84,
       centerY: true,
-      zOffset: 0.04,
+      zOffset: 0.02,
       onLoaded: (fitBox) => {
         tvBody.visible = false;
         bezelTop.visible = false;
@@ -2635,8 +2663,15 @@ export function MacintoshRoom3D({
     roomGroup.add(chairGroup);
     registerInteractive(seatCushion, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
     registerInteractive(backrest, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
-    void tryLoadBlenderGlb('/models/rolling_chair.glb', chairSwivel, 1, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)', () => {
-      chairBase.visible = false;
+    loadNormalizedGlb('/models/rolling_chair.glb', chairSwivel, {
+      fitAxis: 'y',
+      targetSize: 1.12,
+      groundY: true,
+      actionId: 'spin-chair',
+      label: '3D Rolling Office Chair (Click to Spin!)',
+      onLoaded: () => {
+        chairBase.visible = false;
+      },
     });
 
     const signGroup = new THREE.Group();
@@ -2750,7 +2785,7 @@ export function MacintoshRoom3D({
 
           const glbCoverTex = textureLoader.load(bk.coverUrl);
           glbCoverTex.colorSpace = THREE.SRGBColorSpace;
-          glbCoverTex.flipY = false;
+          glbCoverTex.flipY = true;
           posterTextures.push(glbCoverTex);
 
           pivot.traverse((c) => {
@@ -2871,12 +2906,15 @@ export function MacintoshRoom3D({
           const rotSz = rotB.getSize(new THREE.Vector3());
           const diam = Math.max(rotSz.x, rotSz.y);
           if (diam > 0.0001) {
-            pivot.scale.setScalar(0.256 / diam);
+            const s = 0.252 / diam;
+            const zScale = 0.004 / Math.max(0.0001, rotSz.z);
+            pivot.scale.set(s, s, zScale);
           }
           pivot.updateMatrixWorld(true);
           const fitB = new THREE.Box3().setFromObject(pivot);
           const fitC = fitB.getCenter(new THREE.Vector3());
-          pivot.position.set(0.055 - fitC.x, -fitC.y, -0.002 - fitC.z);
+          // Place flattened vinyl disc cleanly behind the sleeve, peeking out to the right
+          pivot.position.set(0.075 - fitC.x, -fitC.y, -0.012 - fitC.z);
           dClone.material = new THREE.MeshStandardMaterial({
             color: '#0e0f12',
             roughness: 0.18,
@@ -2885,11 +2923,11 @@ export function MacintoshRoom3D({
           dClone.castShadow = true;
 
           const labelCap = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.044, 0.044, 0.008, 24),
+            new THREE.CylinderGeometry(0.044, 0.044, 0.006, 24),
             new THREE.MeshStandardMaterial({ color: vn.color, roughness: 0.35 })
           );
           labelCap.rotation.x = Math.PI / 2;
-          labelCap.position.set(0.055, 0, -0.001);
+          labelCap.position.set(0.075, 0, -0.012);
 
           proceduralDisc.forEach((p) => { p.visible = false; });
           grp.add(pivot, labelCap);
@@ -3059,7 +3097,7 @@ export function MacintoshRoom3D({
         return sticker;
       })()
     );
-    registerTechJump(memGrp, 0.02, 0.08, 'Sci-Fi Walkman Player', 'scifi_walkman.glb', 0.23);
+    registerTechJump(memGrp, 0.02, 0.08, 'Concept MP3 Player', 'mp3_player.glb', 0.24);
 
     const vcrGrp = new THREE.Group();
     vcrGrp.add(
