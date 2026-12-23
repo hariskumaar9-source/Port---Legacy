@@ -1360,7 +1360,7 @@ function Home() {
                   : { scaleY: 0.008, scaleX: 0.12, opacity: 0, filter: 'brightness(2.5)' }
               }
               transition={{ duration: powerOn ? 0.35 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="mac-os-root relative flex-1 min-h-0 w-full overflow-hidden origin-center"
+              className="mac-os-root @container relative flex-1 min-h-0 w-full overflow-hidden origin-center"
             >
               {/* Retro Macintosh Top Menu Bar - INSIDE CRT SCREEN */}
               <MacMenuBar
@@ -1580,7 +1580,7 @@ function Home() {
             </div>
 
             {/* Projects Grid with robust dimensions & spacious placement */}
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-4 @[680px]:grid-cols-2">
               {projects.map((project) => (
                 <motion.div
                   key={project.id}
@@ -1805,7 +1805,7 @@ function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 @[600px]:grid-cols-4">
                 {filteredTools.map((tool) => (
                   <div
                     key={tool.name}
@@ -1848,7 +1848,7 @@ function Home() {
             </div>
 
             {/* Current Position & Background */}
-            <div className="grid gap-4 rounded border-2 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] sm:grid-cols-2">
+            <div className="grid gap-4 rounded border-2 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] @[620px]:grid-cols-2">
               <div className="space-y-2.5 text-xs">
                 <div>
                   <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">NOW</span>
@@ -2019,7 +2019,7 @@ function Home() {
 
             {/* Interactive Transmission Form */}
             <form onSubmit={handleContactSubmit} className="space-y-3.5">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @[620px]:grid-cols-2">
                 <div>
                   <label htmlFor="contact-name" className="block font-mono text-[11px] font-bold uppercase text-black mb-1">
                     FROM: (Your Name / Entity) *

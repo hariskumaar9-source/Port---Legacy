@@ -272,7 +272,7 @@ export function MacMenuBar({
 
   return (
     <div className="mac-safe-px absolute top-0 left-0 right-0 z-40 flex h-10 items-center justify-between gap-1 border-b-2 border-black bg-[#f0f0f0] sm:px-3.5 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
-      <div className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
+      <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-1.5 overflow-hidden">
         {menus.map((menu) => (
           <div key={menu.id} className="relative shrink-0">
             <button
@@ -316,10 +316,10 @@ export function MacMenuBar({
           </div>
         ))}
 
-        <div className="hidden items-center gap-2 pl-3 text-[11px] font-semibold text-black/85 2xl:flex whitespace-nowrap dark:text-[#a1a1aa]">
+        <div className="hidden items-center gap-2 pl-3 text-[11px] font-semibold text-black/85 @[1120px]:flex whitespace-nowrap truncate dark:text-[#a1a1aa]">
           <span className="font-bold text-black dark:text-white">Haris Kumaar</span>
           <span>/</span>
-          <span>AI-Integrated UX &amp; Product Design</span>
+          <span className="truncate">AI-Integrated UX &amp; Product Design</span>
         </div>
       </div>
 
@@ -334,10 +334,10 @@ export function MacMenuBar({
               onEnterRoom();
             }}
             title="Step Back into 3D Anti-Design Room"
-            className="hidden sm:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#d8ee57] bg-[#d8ee57] px-2.5 text-[10px] font-bold leading-none text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+            className="hidden @[480px]:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#d8ee57] bg-[#d8ee57] px-2 text-[10px] font-bold leading-none text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
           >
             <span>↩</span>
-            <span>3D Room</span>
+            <span className="hidden @[620px]:inline">3D Room</span>
           </button>
         )}
 
@@ -350,7 +350,7 @@ export function MacMenuBar({
               onToggleLowLatency();
             }}
             title="Toggle Low-Latency Eco Mode (For Low-Spec Devices)"
-            className={`hidden lg:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2.5 text-[10px] font-bold leading-none cursor-pointer ${
+            className={`hidden @[760px]:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2 text-[10px] font-bold leading-none cursor-pointer ${
               lowLatency
                 ? 'border-[#d8ee57] bg-[#d8ee57] text-black'
                 : 'border-[#3f3f46] bg-[#09090b] text-[#f4f4f5] hover:border-[#d8ee57] hover:text-[#d8ee57]'
@@ -408,8 +408,8 @@ export function MacMenuBar({
           }`}
         >
           <Tv size={11} className="shrink-0" />
-          <span className="hidden sm:inline">CRT {crtEnabled ? 'ON' : 'OFF'}</span>
-          <span className="sm:hidden">CRT</span>
+          <span className="hidden @[680px]:inline">CRT {crtEnabled ? 'ON' : 'OFF'}</span>
+          <span className="@[680px]:hidden">CRT</span>
         </button>
 
         <button
@@ -422,12 +422,12 @@ export function MacMenuBar({
           className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#3f3f46] bg-[#09090b] px-2 text-[10px] font-bold leading-none text-[#f4f4f5] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
         >
           {soundEnabled ? <Volume2 size={11} className="shrink-0" /> : <VolumeX size={11} className="shrink-0" />}
-          <span className="hidden sm:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
+          <span className="hidden @[720px]:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
         </button>
 
-        <div className="inline-flex h-7 shrink-0 items-center justify-center font-bold text-[11px] sm:text-[12px] leading-none text-[#f4f4f5] pl-0.5 sm:pl-1">
-          <span className="sm:hidden">{(time || '12:00 PM').replace(/\s*(AM|PM)$/i, '')}</span>
-          <span className="hidden sm:inline">{time || '12:00 PM'}</span>
+        <div className="inline-flex h-7 shrink-0 items-center justify-center font-bold text-[10px] @[640px]:text-[11px] leading-none text-[#f4f4f5] pl-0.5">
+          <span className="@[640px]:hidden">{(time || '12:00 PM').replace(/\s*(AM|PM)$/i, '')}</span>
+          <span className="hidden @[640px]:inline">{time || '12:00 PM'}</span>
         </div>
       </div>
     </div>
