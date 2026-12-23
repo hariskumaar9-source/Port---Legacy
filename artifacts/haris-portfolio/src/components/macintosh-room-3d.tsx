@@ -751,6 +751,32 @@ function drawAnimeTvCanvas(ctx: CanvasRenderingContext2D, channel: number, time:
   }
 }
 
+// Classic iridescent soap-bubbles screensaver bouncing smoothly off all 4 screen edges
+const BUBBLE_SPECS: { x0: number; y0: number; vx: number; vy: number; r: number; hue: number }[] = [
+  { x0: 120, y0: 90, vx: 68, vy: 51, r: 58, hue: 195 },
+  { x0: 340, y0: 210, vx: -54, vy: 62, r: 46, hue: 285 },
+  { x0: 560, y0: 120, vx: 49, vy: -58, r: 66, hue: 155 },
+  { x0: 780, y0: 320, vx: -63, vy: -44, r: 52, hue: 330 },
+  { x0: 210, y0: 410, vx: 76, vy: -39, r: 40, hue: 210 },
+  { x0: 480, y0: 370, vx: -47, vy: -67, r: 54, hue: 55 },
+  { x0: 690, y0: 180, vx: -72, vy: 46, r: 38, hue: 175 },
+  { x0: 840, y0: 110, vx: -44, vy: 70, r: 44, hue: 260 },
+  { x0: 150, y0: 270, vx: 58, vy: -52, r: 34, hue: 35 },
+  { x0: 410, y0: 100, vx: 61, vy: 49, r: 42, hue: 310 },
+  { x0: 620, y0: 430, vx: -55, vy: -48, r: 62, hue: 200 },
+  { x0: 880, y0: 420, vx: -66, vy: -55, r: 36, hue: 130 },
+  { x0: 290, y0: 140, vx: -42, vy: 60, r: 30, hue: 240 },
+  { x0: 520, y0: 270, vx: 52, vy: 58, r: 48, hue: 10 },
+];
+
+function reflectCoord(val: number, min: number, max: number): number {
+  const span = max - min;
+  if (span <= 0) return min;
+  const period = span * 2;
+  const m = (((val - min) % period) + period) % period;
+  return m <= span ? min + m : max - (m - span);
+}
+
 function drawCrtScreenCanvas(
   ctx: CanvasRenderingContext2D,
   powerLevel: number,
@@ -764,20 +790,13 @@ function drawCrtScreenCanvas(
 
   // Solid deep slate backdrop when live Haris 12 HTML overlay is active (zero bleed or overlap!)
   if (focusedMode) {
-    ctx.fillStyle = '#090d16';
+    ctx.fillStyle = '#070b14';
     ctx.fillRect(0, 0, w, h);
     return;
   }
 
-  ctx.fillStyle = '#060912';
-  ctx.fillRect(0, 0, w, h);
-
   if (powerLevel <= 0.02) {
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, 'rgba(255,255,255,0.05)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-    grad.addColorStop(1, 'rgba(255,255,255,0.02)');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = '#05070d';
     ctx.fillRect(0, 0, w, h);
     return;
   }
@@ -789,179 +808,66 @@ function drawCrtScreenCanvas(
   ctx.scale(scaleX, scaleY);
   ctx.translate(-w / 2, -h / 2);
 
-  // Sleek modern Haris 12 midnight-indigo gradient wallpaper
-  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-  bgGrad.addColorStop(0, '#070b15');
-  bgGrad.addColorStop(0.5, '#0d1428');
-  bgGrad.addColorStop(1, '#080c16');
-  ctx.fillStyle = bgGrad;
+  // Glossy dark midnight backdrop matching Windows Vista/XP Bubbles screensaver feel
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#04060d');
+  bg.addColorStop(0.5, '#080e1c');
+  bg.addColorStop(1, '#050711');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Softly drifting cyan / indigo / lime aurora orbs
-  const orb1X = w * 0.38 + Math.sin(time * 0.65) * 90;
-  const orb1Y = h * 0.42 + Math.cos(time * 0.5) * 45;
-  const g1 = ctx.createRadialGradient(orb1X, orb1Y, 12, orb1X, orb1Y, 270);
-  g1.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
-  g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, w, h);
+  // Render iridescent glass soap bubbles bouncing smoothly off ALL 4 edges
+  for (let i = 0; i < BUBBLE_SPECS.length; i++) {
+    const b = BUBBLE_SPECS[i];
+    const cx = reflectCoord(b.x0 + b.vx * time, b.r + 4, w - b.r - 4);
+    const cy = reflectCoord(b.y0 + b.vy * time, b.r + 4, h - b.r - 4);
+    const hShift = (b.hue + time * 18) % 360;
+    const hOpp = (hShift + 125) % 360;
 
-  const orb2X = w * 0.68 + Math.cos(time * 0.55) * 75;
-  const orb2Y = h * 0.48 + Math.sin(time * 0.72) * 40;
-  const g2 = ctx.createRadialGradient(orb2X, orb2Y, 10, orb2X, orb2Y, 230);
-  g2.addColorStop(0, 'rgba(129, 140, 248, 0.28)');
-  g2.addColorStop(1, 'rgba(129, 140, 248, 0)');
-  ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, w, h);
-
-  const orb3X = w * 0.52 + Math.sin(time * 0.42) * 55;
-  const orb3Y = h * 0.62;
-  const g3 = ctx.createRadialGradient(orb3X, orb3Y, 8, orb3X, orb3Y, 190);
-  g3.addColorStop(0, 'rgba(216, 238, 87, 0.14)');
-  g3.addColorStop(1, 'rgba(216, 238, 87, 0)');
-  ctx.fillStyle = g3;
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle top-left glass badge
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
-  ctx.beginPath();
-  ctx.roundRect(28, 22, 196, 30, 15);
-  ctx.fill();
-  ctx.fillStyle = '#38bdf8';
-  ctx.beginPath();
-  ctx.arc(46, 37, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.font = '700 14px Satoshi, Inter, sans-serif';
-  ctx.fillText('Haris 12  ·  v19', 60, 42);
-
-  // Centered 4-pane Haris 12 spoof logo
-  const lx = w * 0.5 - 24;
-  const ly = 96;
-  const panes = [
-    [0, 0, '#38bdf8'],
-    [26, 0, '#818cf8'],
-    [0, 26, '#60a5fa'],
-    [26, 26, '#d8ee57'],
-  ] as const;
-  panes.forEach(([px, py, col]) => {
-    ctx.fillStyle = col;
+    // Outer iridescent thin-film fill
+    const fill = ctx.createRadialGradient(
+      cx - b.r * 0.28,
+      cy - b.r * 0.28,
+      b.r * 0.08,
+      cx,
+      cy,
+      b.r
+    );
+    fill.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+    fill.addColorStop(0.62, `hsla(${hShift}, 85%, 65%, 0.12)`);
+    fill.addColorStop(0.84, `hsla(${hOpp}, 92%, 70%, 0.42)`);
+    fill.addColorStop(0.96, `hsla(${hShift}, 95%, 78%, 0.78)`);
+    fill.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = fill;
     ctx.beginPath();
-    ctx.roundRect(lx + px, ly + py, 22, 22, 5);
+    ctx.arc(cx, cy, b.r, 0, Math.PI * 2);
     ctx.fill();
-  });
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 40px Satoshi, Inter, sans-serif';
-  ctx.fillText('Haris 12', w * 0.5, 196);
-  ctx.fillStyle = 'rgba(255,255,255,0.58)';
-  ctx.font = '500 16px Satoshi, Inter, sans-serif';
-  ctx.fillText('Definitely Not Windows 12™  ·  Click to Enter', w * 0.5, 224);
-
-  // Reprised 2x2 cycling showcase tiles matching live Haris 12 OS
-  const tiles = [
-    { title: 'Works', sub: 'Case Studies & Live Builds', col: '#f59e0b' },
-    { title: 'Experience', sub: 'UX · Full-Stack · DevOps', col: '#10b981' },
-    { title: 'Games', sub: 'Arcade Mini-Apps', col: '#f43f5e' },
-    { title: 'Connect Me', sub: 'Start a Conversation', col: '#38bdf8' },
-  ];
-  const activeIdx = Math.floor(time / 1.6) % tiles.length;
-  const cardW = 310;
-  const cardH = 88;
-  const gapX = 24;
-  const gapY = 20;
-  const startX = (w - (cardW * 2 + gapX)) * 0.5;
-  const startY = 268;
-
-  ctx.textAlign = 'left';
-  tiles.forEach((tile, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const cx = startX + col * (cardW + gapX);
-    const cy = startY + row * (cardH + gapY);
-    const isAct = idx === activeIdx;
-
-    ctx.fillStyle = isAct ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)';
-    ctx.strokeStyle = isAct ? tile.col : 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = isAct ? 2.5 : 1.5;
+    // Crisp soap-film rim ring
+    ctx.strokeStyle = `hsla(${hShift}, 90%, 78%, 0.65)`;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(cx, cy, cardW, cardH, 16);
-    ctx.fill();
+    ctx.arc(cx, cy, b.r * 0.94, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = tile.col;
+    // Upper-left glossy specular reflection highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
     ctx.beginPath();
-    ctx.roundRect(cx + 18, cy + 22, 42, 42, 11);
+    ctx.ellipse(cx - b.r * 0.34, cy - b.r * 0.36, b.r * 0.24, b.r * 0.13, -0.68, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 20px Satoshi, Inter, sans-serif';
-    ctx.fillText(tile.title, cx + 76, cy + 40);
-    ctx.fillStyle = 'rgba(255,255,255,0.58)';
-    ctx.font = '500 13px Satoshi, Inter, sans-serif';
-    ctx.fillText(tile.sub, cx + 76, cy + 62);
-  });
-
-  // Centered floating glassmorphic bottom taskbar (exact preview of live Haris 12 dock!)
-  const dockW = 460;
-  const dockH = 54;
-  const dockX = (w - dockW) * 0.5;
-  const dockY = h - 72;
-  ctx.fillStyle = 'rgba(12, 15, 22, 0.88)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(dockX, dockY, dockW, dockH, 18);
-  ctx.fill();
-  ctx.stroke();
-
-  panes.forEach(([px, py, col]) => {
-    ctx.fillStyle = col;
+    // Tiny crisp pinpoint glint
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.beginPath();
-    ctx.roundRect(dockX + 20 + px * 0.34, dockY + 18 + py * 0.34, 8, 8, 2);
+    ctx.arc(cx - b.r * 0.14, cy - b.r * 0.56, Math.max(1.8, b.r * 0.055), 0, Math.PI * 2);
     ctx.fill();
-  });
 
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(dockX + 54, dockY + 15, 1.5, 24);
-  tiles.forEach((tile, idx) => {
-    const ix = dockX + 74 + idx * 62;
-    const isAct = idx === activeIdx;
-    ctx.fillStyle = isAct ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    // Lower-right iridescent bounce caustic
+    ctx.fillStyle = `hsla(${hOpp}, 92%, 72%, 0.36)`;
     ctx.beginPath();
-    ctx.roundRect(ix, dockY + 11, 44, 32, 9);
+    ctx.ellipse(cx + b.r * 0.32, cy + b.r * 0.38, b.r * 0.26, b.r * 0.11, -0.68, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = tile.col;
-    ctx.beginPath();
-    ctx.arc(ix + 22, dockY + 27, 6.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(dockX + 332, dockY + 15, 1.5, 24);
-  ctx.fillStyle = '#d8ee57';
-  ctx.beginPath();
-  ctx.roundRect(dockX + 348, dockY + 15, 58, 24, 9);
-  ctx.fill();
-  ctx.fillStyle = '#000000';
-  ctx.textAlign = 'center';
-  ctx.font = '700 11px Satoshi, Inter, sans-serif';
-  ctx.fillText('ENTER', dockX + 377, dockY + 31);
-
-  // Smooth gliding cursor
-  const curX = w * 0.5 + Math.sin(time * 1.1) * 140;
-  const curY = h * 0.56 + Math.cos(time * 0.85) * 48;
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#090d16';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(curX, curY);
-  ctx.lineTo(curX, curY + 22);
-  ctx.lineTo(curX + 6, curY + 17);
-  ctx.lineTo(curX + 15, curY + 17);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  }
 
   ctx.restore();
 }
@@ -1087,7 +993,8 @@ export function MacintoshRoom3D({
       antialias: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const isMobileOrTablet = window.innerWidth <= 1024 || window.matchMedia?.('(pointer: coarse)').matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.5 : 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1136,8 +1043,9 @@ export function MacintoshRoom3D({
     const mainLight = new THREE.DirectionalLight('#fffaf0', 1.55);
     mainLight.position.set(1.6, 4.2, 3.0);
     mainLight.castShadow = true;
-    mainLight.shadow.mapSize.width = 1536;
-    mainLight.shadow.mapSize.height = 1536;
+    const shadowRes = isMobileOrTablet ? 1024 : 1536;
+    mainLight.shadow.mapSize.width = shadowRes;
+    mainLight.shadow.mapSize.height = shadowRes;
     mainLight.shadow.radius = 2.5;
     mainLight.shadow.camera.near = 0.5;
     mainLight.shadow.camera.far = 14;
@@ -3722,7 +3630,7 @@ export function MacintoshRoom3D({
 
     const crtCanvas = document.createElement('canvas');
     crtCanvas.width = 960;
-    crtCanvas.height = 600;
+    crtCanvas.height = 540;
     const crtCtx = crtCanvas.getContext('2d')!;
     const crtTex = new THREE.CanvasTexture(crtCanvas);
     crtTex.colorSpace = THREE.SRGBColorSpace;
@@ -4270,7 +4178,8 @@ export function MacintoshRoom3D({
       macPose = getFocusedMacPose(aspect);
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const isMobileOrTablet = window.innerWidth <= 1024 || window.matchMedia?.('(pointer: coarse)').matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.5 : 2));
       renderer.setSize(w, h);
     };
     const resizeObserver = new ResizeObserver(handleResize);
@@ -4319,7 +4228,7 @@ export function MacintoshRoom3D({
       );
       powerSwitch.rotation.x = anim.powerSwitchAngle;
       powerLedMat.color.setHex(propsRef.current.powerOn ? 0x39e658 : 0x263829);
-      crtGlowLight.intensity = anim.powerProgress * 0.35;
+      crtGlowLight.intensity = 0; // Remove harsh bottom-edge glare spot on laptop screen
       crtMat.emissiveIntensity = anim.powerProgress * 0.35;
 
       const targetFloppy = propsRef.current.floppyInserted ? 1 : 0;
@@ -4402,7 +4311,7 @@ export function MacintoshRoom3D({
       }
 
       frameCount++;
-      if (frameCount % 3 === 0) {
+      if (frameCount % (isMobileOrTablet ? 5 : 3) === 0) {
         drawCrtScreenCanvas(
           crtCtx,
           anim.powerProgress,
