@@ -1910,6 +1910,13 @@ export function MacintoshRoom3D({
       zOffset: -0.02,
     });
 
+    // Click-to-draw animated royal blue curtains state (zero 22MB blob overhead)
+    let curtainsOpen = false;
+    let curtainsLerp = 0;
+    const animCurtains: { left: THREE.Mesh[]; right: THREE.Mesh[]; leftBaseX: number[]; rightBaseX: number[]; leftBaseS: number[]; rightBaseS: number[] } = {
+      left: [], right: [], leftBaseX: [], rightBaseX: [], leftBaseS: [], rightBaseS: [],
+    };
+
     // High-end Night Windows with curtain rods (resize twinkling night-sky pane strictly inside frame)
     windowFrameSlots.forEach((slot) => {
       loadNormalizedGlb('/models/window.glb', slot.group, {
@@ -1928,21 +1935,63 @@ export function MacintoshRoom3D({
             1
           );
           slot.pane.position.set(0, 0.06, 0.02);
-          // Paint curtains Royal Blue and window frame/grills/mullions/rod Matte Black
+          // Paint curtains Royal Blue (click to draw in/out!) and window frame/grills/mullions/rod Matte Black
           const curtainBlueMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.78, metalness: 0.05 });
           const grillBlackMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.35, metalness: 0.28 });
           slot.group.traverse((c) => {
             if (!(c as THREE.Mesh).isMesh) return;
+            const mesh = c as THREE.Mesh;
             const n = (c.name || '').toLowerCase();
-            if (n.includes('curtain')) {
-              (c as THREE.Mesh).material = curtainBlueMat;
+            if (n.includes('curtain_1')) {
+              mesh.material = curtainBlueMat;
+              animCurtains.left.push(mesh);
+              animCurtains.leftBaseX.push(mesh.position.x);
+              animCurtains.leftBaseS.push(mesh.scale.x || 1);
+              registerInteractive(mesh, 'toggle-curtain', 'Royal Blue Curtains (Click to Open / Close)');
+            } else if (n.includes('curtain_2')) {
+              mesh.material = curtainBlueMat;
+              animCurtains.right.push(mesh);
+              animCurtains.rightBaseX.push(mesh.position.x);
+              animCurtains.rightBaseS.push(mesh.scale.x || 1);
+              registerInteractive(mesh, 'toggle-curtain', 'Royal Blue Curtains (Click to Open / Close)');
+            } else if (n.includes('curtain')) {
+              mesh.material = curtainBlueMat;
+              registerInteractive(mesh, 'toggle-curtain', 'Royal Blue Curtains (Click to Open / Close)');
             } else {
-              (c as THREE.Mesh).material = grillBlackMat;
+              mesh.material = grillBlackMat;
             }
           });
         },
       });
     });
+
+    // Apply dark_castle_wall.glb texture across room walls (optimized to 7.33 MB)
+    gltfLoader.load(
+      '/models/dark_castle_wall.glb',
+      (gltf) => {
+        let foundMap: THREE.Texture | null = null;
+        gltf.scene.traverse((c) => {
+          if (foundMap || !(c as THREE.Mesh).isMesh) return;
+          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (m && m.map) foundMap = m.map.clone();
+        });
+        if (foundMap) {
+          const wt = foundMap as THREE.Texture;
+          wt.wrapS = THREE.RepeatWrapping;
+          wt.wrapT = THREE.RepeatWrapping;
+          wt.repeat.set(3, 1.5);
+          wt.colorSpace = THREE.SRGBColorSpace;
+          wt.needsUpdate = true;
+          posterTextures.push(wt);
+          wallMat.map = wt;
+          wallMat.color.set('#d8d6cf');
+          wallMat.roughness = 0.88;
+          wallMat.needsUpdate = true;
+        }
+      },
+      undefined,
+      () => {}
+    );
 
     // High-end Sakura Cherry Blossom Tree seated directly inside the High-End Plant Pot
     sakuraPotSlot.position.set(0, 0, 0);
@@ -2229,7 +2278,7 @@ export function MacintoshRoom3D({
         const rawSz = rawB.getSize(new THREE.Vector3());
         const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
         if (maxDim > 0.0001) {
-          pivot.scale.setScalar(0.58 / maxDim);
+          pivot.scale.setScalar(0.92 / maxDim);
         }
         pivot.updateMatrixWorld(true);
         const fitB = new THREE.Box3().setFromObject(pivot);
@@ -2572,35 +2621,37 @@ export function MacintoshRoom3D({
       speakerModelSlots.push({ grp: spk, procedural: [box, ring, woofer, dustCap, tweeterRing, tweeter, led], scale, label });
     };
 
-    // Upgrade desk & wall-mounted speakers to high-end monitor_speaker.glb
+    // Use monitor_speaker.glb ONLY for the 2 desk monitor speakers next to the Mac; wall speakers stay vertical
     gltfLoader.load(
       '/models/monitor_speaker.glb',
       (gltf) => {
-        speakerModelSlots.forEach(({ grp, procedural, scale, label }) => {
-          const model = gltf.scene.clone(true);
-          const pivot = new THREE.Group();
-          pivot.add(model);
-          pivot.updateMatrixWorld(true);
-          const rawB = new THREE.Box3().setFromObject(pivot);
-          const rawSz = rawB.getSize(new THREE.Vector3());
-          if (rawSz.y > 0.0001) {
-            pivot.scale.setScalar((0.36 * scale) / rawSz.y);
-          }
-          pivot.updateMatrixWorld(true);
-          const fitB = new THREE.Box3().setFromObject(pivot);
-          const fitC = fitB.getCenter(new THREE.Vector3());
-          pivot.position.sub(fitC);
-          pivot.traverse((c) => {
-            if ((c as THREE.Mesh).isMesh) {
-              const mesh = c as THREE.Mesh;
-              mesh.castShadow = true;
-              mesh.receiveShadow = true;
-              registerInteractive(mesh, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+        speakerModelSlots
+          .filter((slot) => slot.label.includes('Front-Left Monitor') || slot.label.includes('Front-Right Monitor'))
+          .forEach(({ grp, procedural, scale, label }) => {
+            const model = gltf.scene.clone(true);
+            const pivot = new THREE.Group();
+            pivot.add(model);
+            pivot.updateMatrixWorld(true);
+            const rawB = new THREE.Box3().setFromObject(pivot);
+            const rawSz = rawB.getSize(new THREE.Vector3());
+            if (rawSz.y > 0.0001) {
+              pivot.scale.setScalar((0.36 * scale) / rawSz.y);
             }
+            pivot.updateMatrixWorld(true);
+            const fitB = new THREE.Box3().setFromObject(pivot);
+            const fitC = fitB.getCenter(new THREE.Vector3());
+            pivot.position.sub(fitC);
+            pivot.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const mesh = c as THREE.Mesh;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+              }
+            });
+            procedural.forEach((p) => { p.visible = false; });
+            grp.add(pivot);
           });
-          procedural.forEach((p) => { p.visible = false; });
-          grp.add(pivot);
-        });
       },
       undefined,
       () => {}
@@ -2622,12 +2673,12 @@ export function MacintoshRoom3D({
       registerInteractive(housing, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
     };
 
-    // 9 Ear-Level Channels: FL, FR, FC, FWL, FWR, SL, SR, RL, RR
-    addSurroundSpeaker(-1.02, 0.976, -0.45, 0.25, 0.95, '9.1.6 Front-Left Monitor');
-    addSurroundSpeaker(1.02, 0.976, -0.45, -0.25, 0.95, '9.1.6 Front-Right Monitor');
+    // 9 Ear-Level Channels: FL, FR, FC, FWL, FWR, SL, SR, RL, RR (widened desk spacing; wall speakers vertical & aligned)
+    addSurroundSpeaker(-1.14, 0.976, -0.45, 0.25, 0.95, '9.1.6 Front-Left Monitor');
+    addSurroundSpeaker(1.14, 0.976, -0.45, -0.25, 0.95, '9.1.6 Front-Right Monitor');
     // Center channel is integrated into the under-TV Dolby Atmos soundbar (avoids speaker/soundbar overlap)
-    addSurroundSpeaker(-3.98, 1.85, -1.65, 1.05, 0.9, '9.1.6 Front-Wide Left');
-    addSurroundSpeaker(3.98, 1.85, -1.65, -1.05, 0.9, '9.1.6 Front-Wide Right');
+    addSurroundSpeaker(-4.10, 2.45, -1.25, Math.PI / 2, 0.9, '9.1.6 Front-Wide Left');
+    addSurroundSpeaker(4.10, 2.45, -1.25, -Math.PI / 2, 0.9, '9.1.6 Front-Wide Right');
     addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '9.1.6 Side-Left Surround');
     addSurroundSpeaker(4.08, 2.25, 0.85, -Math.PI / 2, 1.0, '9.1.6 Side-Right Surround');
     addSurroundSpeaker(-3.45, 2.25, 5.28, Math.PI - 0.35, 0.95, '9.1.6 Rear-Left Surround');
@@ -3261,32 +3312,9 @@ export function MacintoshRoom3D({
     });
     cabGeo.center();
     const macCabinet = new THREE.Mesh(cabGeo, beigeMat);
-    // Apply vintage 1984 Macintosh 128K texture from mac_128k.glb while preserving exact existing CRT screen size & proportions
-    gltfLoader.load(
-      '/models/mac_128k.glb',
-      (gltf) => {
-        let macTex: THREE.Texture | null = null;
-        gltf.scene.traverse((c) => {
-          if (macTex || !(c as THREE.Mesh).isMesh) return;
-          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (m && (m.name || '').toLowerCase() === 'computer' && m.map) {
-            macTex = m.map.clone();
-          }
-        });
-        if (macTex) {
-          const t = macTex as THREE.Texture;
-          t.colorSpace = THREE.SRGBColorSpace;
-          t.needsUpdate = true;
-          posterTextures.push(t);
-          beigeMat.map = t;
-          beigeMat.color.set('#f1ede3');
-          beigeMat.roughness = 0.52;
-          beigeMat.needsUpdate = true;
-        }
-      },
-      undefined,
-      () => {}
-    );
+    // Keep clean matte putty-beige chassis (removed mac_128k UV texture wrap to avoid stretched rainbow logo artifacts)
+    beigeMat.color.set('#e4decf');
+    beigeMat.roughness = 0.56;
     macCabinet.position.set(0, 0.445, 0);
     macCabinet.castShadow = true;
     macCabinet.receiveShadow = true;
@@ -3447,7 +3475,7 @@ export function MacintoshRoom3D({
 
     // External 1.44MB Drive
     const extDriveGroup = new THREE.Group();
-    extDriveGroup.position.set(0.47, 0, -0.10);
+    extDriveGroup.position.set(0.56, 0, -0.10);
     macStation.add(extDriveGroup);
 
     const extDriveBody = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.115, 0.37), beigeMat);
@@ -3508,7 +3536,7 @@ export function MacintoshRoom3D({
     macStation.add(mousepad);
 
     const mouseGroup = new THREE.Group();
-    mouseGroup.position.set(0.46, 0.006, 0.28);
+    mouseGroup.position.set(0.54, 0.006, 0.28);
     macStation.add(mouseGroup);
 
     const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.038, 0.132), beigeMat);
@@ -3736,6 +3764,9 @@ export function MacintoshRoom3D({
         } else if (actionId === 'spin-chair') {
           retroAudio.click();
           chairSpinVel = 9.5;
+        } else if (actionId === 'toggle-curtain') {
+          retroAudio.click();
+          curtainsOpen = !curtainsOpen;
         } else if (actionId === 'pet-felix') {
           retroAudio.windowOpen();
           felixHappyTimer = 2.6;
@@ -3933,7 +3964,7 @@ export function MacintoshRoom3D({
       floppyLedMat.color.setHex(isFloppyMoving ? 0xffb830 : propsRef.current.floppyInserted ? 0x39e658 : 0x223322);
 
       // Mouse glide & click animation
-      mouseGroup.position.x = THREE.MathUtils.lerp(mouseGroup.position.x, 0.46 + anim.targetMouseX, dt * 12);
+      mouseGroup.position.x = THREE.MathUtils.lerp(mouseGroup.position.x, 0.54 + anim.targetMouseX, dt * 12);
       mouseGroup.position.z = THREE.MathUtils.lerp(mouseGroup.position.z, 0.28 + anim.targetMouseZ, dt * 12);
       if (anim.mouseClickProgress > 0.01) {
         anim.mouseClickProgress = THREE.MathUtils.lerp(anim.mouseClickProgress, 0, dt * 14);
@@ -3954,6 +3985,20 @@ export function MacintoshRoom3D({
       // Subtle gentle chandelier sway in center ceiling
       chandelierGroup.rotation.z = Math.sin(elapsed * 0.55) * 0.014;
       chandelierGroup.rotation.x = Math.cos(elapsed * 0.42) * 0.010;
+
+      // Smooth animated royal blue curtains draw in/out on click
+      const targetCurtain = curtainsOpen ? 1 : 0;
+      curtainsLerp = THREE.MathUtils.lerp(curtainsLerp, targetCurtain, dt * 4.5);
+      for (let ci = 0; ci < animCurtains.left.length; ci++) {
+        const lm = animCurtains.left[ci];
+        lm.scale.x = animCurtains.leftBaseS[ci] * (1 - curtainsLerp * 0.48);
+        lm.position.x = animCurtains.leftBaseX[ci] - curtainsLerp * 0.22;
+      }
+      for (let ci = 0; ci < animCurtains.right.length; ci++) {
+        const rm = animCurtains.right[ci];
+        rm.scale.x = animCurtains.rightBaseS[ci] * (1 - curtainsLerp * 0.48);
+        rm.position.x = animCurtains.rightBaseX[ci] + curtainsLerp * 0.22;
+      }
 
       // Live Animated Queen Liquid Mattress — Continuous Smooth Wavy Loop
       for (let i = 0; i < liquidPosAttr.count; i++) {

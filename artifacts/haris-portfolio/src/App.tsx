@@ -1012,66 +1012,55 @@ function Home() {
         </div>
 
         {!isRoomLoaded && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#000000] text-[#f4f4f5] font-mono select-none">
-            <div className="relative flex h-40 w-40 items-center justify-center">
-              {/* Soft ambient radial pulse */}
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#09090b] text-[#f4f4f5] font-mono select-none">
+            <div className="relative flex h-44 w-44 items-center justify-center" style={{ perspective: '600px' }}>
+              {/* Warm amber studio glass ambient glow */}
               <motion.div
-                className="absolute h-28 w-28 rounded-full bg-[#d8ee57]/15 blur-2xl"
-                animate={{ scale: [0.85, 1.2, 0.85], opacity: [0.4, 0.85, 0.4] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute h-36 w-36 rounded-full blur-3xl"
+                style={{ background: 'radial-gradient(circle, rgba(255,148,12,0.52) 0%, rgba(255,215,164,0.18) 45%, transparent 72%)' }}
+                animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.55, 0.95, 0.55] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
               />
 
-              {/* Outer rotating Lottie-style segmented ring */}
-              <motion.svg
-                viewBox="0 0 120 120"
-                className="absolute h-36 w-36"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 3.6, repeat: Infinity, ease: 'linear' }}
+              {/* Orizon-inspired Amber Glass Cushion 3D Ring */}
+              <motion.div
+                className="relative flex h-32 w-32 items-center justify-center rounded-full"
+                style={{
+                  background: 'conic-gradient(from 0deg, #ffd7a4 0deg, #ff940c 95deg, #4d464f 205deg, #2a242b 270deg, #ff940c 320deg, #ffd7a4 360deg)',
+                  padding: '14px',
+                  boxShadow: '0 0 38px rgba(255,148,12,0.45), inset 0 2px 14px rgba(255,215,164,0.75), inset 0 -6px 16px rgba(77,70,79,0.85)',
+                }}
+                animate={{ rotate: 360, rotateX: [18, 28, 18], rotateY: [-14, 14, -14] }}
+                transition={{
+                  rotate: { duration: 2.8, repeat: Infinity, ease: 'linear' },
+                  rotateX: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
+                  rotateY: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
+                }}
               >
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="52"
-                  fill="none"
-                  stroke="#27272a"
-                  strokeWidth="2"
-                  strokeDasharray="6 10"
+                <div
+                  className="h-full w-full rounded-full"
+                  style={{
+                    background: 'radial-gradient(circle at 35% 30%, #1c191f 0%, #09090b 78%)',
+                    boxShadow: 'inset 0 4px 18px rgba(0,0,0,0.9), 0 0 12px rgba(255,215,164,0.22)',
+                  }}
                 />
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="52"
-                  fill="none"
-                  stroke="#d8ee57"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray="48 280"
-                />
-              </motion.svg>
+              </motion.div>
 
-              {/* Inner counter-rotating orbital dot ring */}
-              <motion.svg
-                viewBox="0 0 120 120"
-                className="absolute h-28 w-28"
+              {/* Specular amber rim highlight */}
+              <motion.div
+                className="pointer-events-none absolute h-32 w-32 rounded-full"
+                style={{
+                  border: '1.5px solid transparent',
+                  borderTopColor: 'rgba(255,215,164,0.9)',
+                  borderRightColor: 'rgba(255,148,12,0.45)',
+                }}
                 animate={{ rotate: -360 }}
-                transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
-              >
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="40"
-                  fill="none"
-                  stroke="rgba(216,238,87,0.22)"
-                  strokeWidth="1.5"
-                />
-                <circle cx="60" cy="20" r="4" fill="#d8ee57" />
-                <circle cx="100" cy="60" r="2.5" fill="#f4f4f5" />
-                <circle cx="20" cy="60" r="2.5" fill="#d8ee57" opacity="0.65" />
-              </motion.svg>
+                transition={{ duration: 1.9, repeat: Infinity, ease: 'linear' }}
+              />
 
               {/* Live progress percentage */}
-              <div className="relative z-10 flex flex-col items-center">
-                <span className="text-2xl font-bold tracking-tight text-[#d8ee57]">
+              <div className="absolute z-10 flex flex-col items-center">
+                <span className="text-2xl font-bold tracking-tight" style={{ color: '#ffd7a4', textShadow: '0 0 14px rgba(255,148,12,0.6)' }}>
                   {loadProgress}%
                 </span>
               </div>
