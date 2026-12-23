@@ -3305,14 +3305,15 @@ export function MacintoshRoom3D({
     let deckFocusY = 1.02;
 
     loadNormalizedGlb('/models/cupboard_desk.glb', fridgeGroup, {
-      fitAxis: 'x',
-      targetSize: 1.38,
-      rotY: Math.PI / 2,
+      fitAxis: 'y',
+      targetSize: 0.96,
+      rotY: -Math.PI / 2,
       groundY: true,
       actionId: 'focus-deck',
       label: 'Retro Tech Cupboard Desk (Click to Zoom)',
       onLoaded: (box) => {
-        // Seat all retro tech objects flush on top of the cupboard desk
+        fridge.visible = false;
+        // Seat all retro tech objects flush on top of the waist-high cupboard desk
         deckGroup.position.y = Math.max(0.28, box.max.y);
         deckFocusY = deckGroup.position.y + 0.12;
       },
@@ -3535,6 +3536,7 @@ export function MacintoshRoom3D({
         // Native keyboard/screen face +X; rotate -90° around Y so laptop faces straight toward viewer (+Z)
         model.rotation.y = -Math.PI / 2;
         let screenMesh: THREE.Mesh | null = null;
+        let baseMesh: THREE.Mesh | null = null;
         model.traverse((c) => {
           if (!(c as THREE.Mesh).isMesh) return;
           const mesh = c as THREE.Mesh;
@@ -3544,10 +3546,12 @@ export function MacintoshRoom3D({
           if (nm.includes('object_7') || matName.includes('material.004')) {
             screenMesh = mesh;
             mesh.visible = false;
+          } else if (nm.includes('object_14') || matName.includes('material.009')) {
+            baseMesh = mesh;
           }
           mesh.castShadow = true;
           mesh.receiveShadow = true;
-          registerInteractive(mesh, 'enter-os', 'Gaming Laptop — Click to Open HarisOS');
+          registerInteractive(mesh, 'enter-os', 'Gaming Laptop — Click to Open Haris 12');
         });
 
         const pivot = new THREE.Group();
@@ -3563,7 +3567,9 @@ export function MacintoshRoom3D({
 
         const fitB = new THREE.Box3().setFromObject(pivot);
         const fitC = fitB.getCenter(new THREE.Vector3());
-        pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z);
+        // Ground using ONLY the unrotated horizontal base chassis (Object_14) so rotated lid AABB never leaves laptop floating!
+        const groundB = new THREE.Box3().setFromObject(baseMesh || pivot);
+        pivot.position.set(-fitC.x, -groundB.min.y, -fitC.z);
         pivot.updateMatrixWorld(true);
 
         // Hide ALL old Macintosh 128K parts, floppy, power switch, external drive, keyboard, mouse & cables
@@ -3959,23 +3965,7 @@ export function MacintoshRoom3D({
     registerInteractive(remoteChBtn, 'next-channel', 'TV Remote CH+');
     registerInteractive(remotePowerBtn, 'next-channel', 'TV Remote');
 
-    // Connecting Cables
-    const cableMat = new THREE.MeshStandardMaterial({ color: '#9c9689', roughness: 0.6 });
-    const addCable = (pts: THREE.Vector3[]) => {
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.008, 8, false), cableMat);
-      macStation.add(mesh);
-    };
-    addCable([
-      new THREE.Vector3(-0.22, 0.03, 0.17),
-      new THREE.Vector3(-0.26, 0.015, 0.06),
-      new THREE.Vector3(-0.22, 0.05, -0.08),
-    ]);
-    addCable([
-      new THREE.Vector3(0.46, 0.02, 0.20),
-      new THREE.Vector3(0.42, 0.012, 0.08),
-      new THREE.Vector3(0.24, 0.05, -0.02),
-    ]);
+    // Legacy Macintosh connecting cables removed so nothing floats under the gaming laptop
 
     // =========================================================================
     // 6. CAMERA ORBIT, KEYBOARD ANIMATION & INTERACTION HANDLERS
@@ -4452,10 +4442,10 @@ export function MacintoshRoom3D({
         catMixer.update(dt * catAnimSpeed);
       }
 
-      // Place cat comfortably on top of the bed mattress facing straight toward the user/room!
-      const catRestPos = new THREE.Vector3(1.45, 0.635, 4.02);
+      // Place cat right inside the cozy cat bed cushion facing straight toward the user/camera!
+      const catRestPos = new THREE.Vector3(3.35, 0.08, 1.35);
       catGroup.position.lerp(catRestPos, dt * 6);
-      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, Math.PI - 0.25, dt * 6);
+      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, -0.83, dt * 6);
       if (felixHappyTimer > 0) {
         catGroup.rotation.z = Math.sin(elapsed * 12) * 0.08;
         catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.05;
