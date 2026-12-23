@@ -797,19 +797,76 @@ function drawCrtScreenCanvas(
   ctx.fillRect(0, 33, w, 2);
   ctx.fillStyle = '#f4f4f5';
   ctx.font = 'bold 17px monospace';
-  ctx.fillText('   File   View   Special       HarisOS 7.5  [OLED]', 16, 23);
+  ctx.fillText('⌘   File   View   Special          HarisOS 7.5', 16, 23);
 
   const icons = ['01_Work', '02_Exp', '03_Skills', '04_About', '05_Mail'];
   icons.forEach((lbl, idx) => {
-    const iy = 56 + idx * 74;
-    ctx.fillStyle = idx === 0 ? '#d8ee57' : '#18181b';
-    ctx.fillRect(22, iy, 42, 34);
-    ctx.strokeStyle = idx === 0 ? '#d8ee57' : '#52525b';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(22, iy, 42, 34);
+    const ix = 22;
+    const iy = 54 + idx * 74;
+    ctx.lineWidth = 2.2;
+    if (idx === 0) {
+      // Filled Retro Yellow Folder with tab
+      ctx.fillStyle = '#f5cb42';
+      ctx.strokeStyle = '#111111';
+      ctx.fillRect(ix, iy + 2, 18, 8);
+      ctx.strokeRect(ix, iy + 2, 18, 8);
+      ctx.fillStyle = '#ffea88';
+      ctx.fillRect(ix, iy + 8, 42, 26);
+      ctx.strokeRect(ix, iy + 8, 42, 26);
+      ctx.fillStyle = '#fff5bd';
+      ctx.fillRect(ix + 2, iy + 10, 38, 4);
+    } else if (idx === 1) {
+      // Filled Retro Terminal Icon (>_)
+      ctx.fillStyle = '#18181b';
+      ctx.strokeStyle = '#78ff88';
+      ctx.fillRect(ix, iy + 4, 42, 30);
+      ctx.strokeRect(ix, iy + 4, 42, 30);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(ix + 2, iy + 6, 38, 6);
+      ctx.fillStyle = '#78ff88';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText('>_', ix + 8, iy + 27);
+    } else if (idx === 2 || idx === 3) {
+      // Filled White Document Sheet with dog-ear fold & text lines
+      ctx.fillStyle = '#f4f4f5';
+      ctx.strokeStyle = '#111111';
+      ctx.beginPath();
+      ctx.moveTo(ix + 4, iy + 2);
+      ctx.lineTo(ix + 30, iy + 2);
+      ctx.lineTo(ix + 38, iy + 10);
+      ctx.lineTo(ix + 38, iy + 36);
+      ctx.lineTo(ix + 4, iy + 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d4d4d8';
+      ctx.beginPath();
+      ctx.moveTo(ix + 30, iy + 2);
+      ctx.lineTo(ix + 30, iy + 10);
+      ctx.lineTo(ix + 38, iy + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = idx === 3 ? '#84cc16' : '#27272a';
+      ctx.fillRect(ix + 10, iy + 14, 18, 4);
+      ctx.fillStyle = '#52525b';
+      ctx.fillRect(ix + 10, iy + 22, 22, 3);
+      ctx.fillRect(ix + 10, iy + 28, 16, 3);
+    } else {
+      // Filled Blue/White Mail Envelope with V-flap
+      ctx.fillStyle = '#d4e4ff';
+      ctx.strokeStyle = '#111111';
+      ctx.fillRect(ix, iy + 6, 42, 26);
+      ctx.strokeRect(ix, iy + 6, 42, 26);
+      ctx.beginPath();
+      ctx.moveTo(ix + 1, iy + 7);
+      ctx.lineTo(ix + 21, iy + 21);
+      ctx.lineTo(ix + 41, iy + 7);
+      ctx.stroke();
+    }
     ctx.fillStyle = '#f4f4f5';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText(lbl, 16, iy + 52);
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(lbl, 14, iy + 52);
   });
 
   const wx = 118;
@@ -3576,9 +3633,21 @@ export function MacintoshRoom3D({
 
       // Project CRT Screen bounds when focused so HarisOS sits INSIDE the 3D Macintosh bezel!
       // Synchronously update TV overlay transform in the exact same RAF frame as WebGL render (0-frame lag!)
+      // Check whether the 3D Macintosh chassis physically blocks the line of sight from camera to the wall TV
+      const tvCenterWorld = new THREE.Vector3();
+      const tvWorldRay = new THREE.Raycaster();
+      tvScreen.updateWorldMatrix(true, false);
+      tvScreen.getWorldPosition(tvCenterWorld);
+      const tvDist = currentCamPos.distanceTo(tvCenterWorld);
+      const tvDir = tvCenterWorld.clone().sub(currentCamPos).normalize();
+      tvWorldRay.set(currentCamPos, tvDir);
+      const macBlockHits = tvWorldRay.intersectObject(macCabinet, false);
+      const tvOccludedByMac =
+        macBlockHits.length > 0 && macBlockHits[0].distance < tvDist - 0.15;
+
       const tvEl = propsRef.current.tvOverlayRef?.current;
       if (container && tvEl) {
-        if (isFocused) {
+        if (isFocused || tvOccludedByMac) {
           if (lastTvVisible) {
             tvEl.style.opacity = '0';
             tvEl.style.pointerEvents = 'none';
@@ -3588,7 +3657,6 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          tvScreen.updateWorldMatrix(true, false);
           // Exact 16:9 viewport (1.58 x 0.88875) centered cleanly inside 1.62 x 0.90 screen bezel
           tvTopLeft.set(-1.58 / 2, 0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
           tvTopRight.set(1.58 / 2, 0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
@@ -3610,7 +3678,12 @@ export function MacintoshRoom3D({
             tvTopRight.z > -1 && tvTopRight.z < 1 &&
             tvBotLeft.z > -1 && tvBotLeft.z < 1 &&
             tvBotRight.z > -1 && tvBotRight.z < 1;
-          if (!isRackFocused && !isDeckFocused && !posterFocus && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
+          // Also hide if projected TV corners collide heavily with the 3D Mac screen when zoomed close to desk
+          const macCenterWorld = new THREE.Vector3();
+          macCabinet.getWorldPosition(macCenterWorld);
+          const nearMacCloseUp =
+            currentCamPos.distanceTo(macCenterWorld) < 2.25 && !isTvFocused;
+          if (!isRackFocused && !isDeckFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
             const nextTransform = computeMatrix3d(640, 360, p0, p1, p2, p3);
             if (!lastTvVisible) {
               tvEl.style.visibility = 'visible';
@@ -3658,12 +3731,21 @@ export function MacintoshRoom3D({
           const camDir = new THREE.Vector3();
           camera.getWorldDirection(camDir);
           const behindDesk = currentCamPos.z < -0.35;
-          const nextHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
+          const rawHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
             const toAnchor = h.pos.clone().sub(currentCamPos).normalize();
             const inFront = toAnchor.dot(camDir) > 0.15;
-            const occludedByMac = behindDesk && (h.id === 'floppy' || h.id === 'power' || h.id === 'remote' || h.id === 'mac-os');
+            const occludedByMac =
+              (behindDesk && (h.id === 'floppy' || h.id === 'power' || h.id === 'remote' || h.id === 'mac-os')) ||
+              (tvOccludedByMac && h.id === 'room-tv');
             projVec.copy(h.pos).project(camera);
-            const visible = inFront && !occludedByMac && projVec.z < 1 && projVec.x > -0.92 && projVec.x < 0.92 && projVec.y > -0.88 && projVec.y < 0.88;
+            const visible =
+              inFront &&
+              !occludedByMac &&
+              projVec.z < 1 &&
+              projVec.x > -0.92 &&
+              projVec.x < 0.92 &&
+              projVec.y > -0.88 &&
+              projVec.y < 0.88;
             return {
               id: h.id,
               label: h.label,
@@ -3673,7 +3755,45 @@ export function MacintoshRoom3D({
               accent: h.accent,
             };
           });
-          setHotspots(nextHotspots);
+
+          // Screen-space pill de-overlap pass (priority pills keep exact anchor; colliding pills nudge cleanly vertically)
+          const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+          const ordered = rawHotspots.slice().sort((a, b) => (a.accent ? -1 : b.accent ? 1 : 0));
+          for (const h of ordered) {
+            if (!h.visible) continue;
+            const halfW = (h.label.length * 6.8 + 30) / 2;
+            const halfH = 15;
+            const overlapsAny = (py: number) =>
+              placed.some(
+                (r) =>
+                  !(h.x + halfW < r.x1 || h.x - halfW > r.x2 || py + halfH < r.y1 || py - halfH > r.y2)
+              );
+            let finalY = h.y;
+            if (overlapsAny(finalY)) {
+              const offsets = [-34, 34, -68, 68];
+              let placedClean = false;
+              for (const dy of offsets) {
+                const candidate = finalY + dy;
+                if (candidate > 54 && candidate < ch - 76 && !overlapsAny(candidate)) {
+                  finalY = candidate;
+                  placedClean = true;
+                  break;
+                }
+              }
+              if (!placedClean) {
+                h.visible = false;
+                continue;
+              }
+            }
+            h.y = finalY;
+            placed.push({
+              x1: h.x - halfW - 4,
+              y1: finalY - halfH - 3,
+              x2: h.x + halfW + 4,
+              y2: finalY + halfH + 3,
+            });
+          }
+          setHotspots(rawHotspots);
         }
       }
     };
