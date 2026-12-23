@@ -4263,6 +4263,7 @@ export function MacintoshRoom3D({
     const tvCamDir = new THREE.Vector3();
     let lastTvTransform = '';
     let lastTvVisible = false;
+    let lastFocusKey = 'room';
 
     const hotspotAnchors = [
       { id: 'mac-os', label: 'Haris 12 (Gaming Laptop)', pos: new THREE.Vector3(0, 1.56, -0.58), accent: true },
@@ -4477,7 +4478,7 @@ export function MacintoshRoom3D({
         catGroup.scale.x = 1 - Math.sin(elapsed * 2.1) * 0.01;
       }
 
-      // Smoothly interpolate between Room View, Rack Zoom View, Deck/Shelf Zoom View, TV Zoom View, Poster Zoom View, and Focused Mac View
+      // Track focus transitions so every zoomed object opens straight-on, THEN unlocks full 360° X & Y orbit around it!
       const isFocused = propsRef.current.focusedOnMac;
       const isRackFocused = focusedOnRackRef.current && !isFocused;
       const isDeckFocused = focusedOnDeckRef.current && !isFocused && !isRackFocused;
@@ -4486,7 +4487,29 @@ export function MacintoshRoom3D({
       const isBedFocused = focusedOnBedRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused;
       const isSofaFocused = focusedOnSofaRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused;
       const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused ? focusedPosterRef.current : null;
-      if (isFocused || isRackFocused || isDeckFocused || isTvFocused || isCatFocused || isBedFocused || isSofaFocused || posterFocus) {
+      const currentFocusKey = isFocused
+        ? 'mac'
+        : isRackFocused
+        ? 'rack'
+        : isDeckFocused
+        ? 'deck'
+        : isTvFocused
+        ? 'tv'
+        : isCatFocused
+        ? 'cat'
+        : isBedFocused
+        ? 'bed'
+        : isSofaFocused
+        ? 'sofa'
+        : posterFocus
+        ? posterFocus.label
+        : 'room';
+      if (currentFocusKey !== lastFocusKey) {
+        lastFocusKey = currentFocusKey;
+        targetYaw = 0;
+        targetPitch = 0;
+      }
+      if (isFocused) {
         targetYaw = 0;
         targetPitch = 0;
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, dt * 10);
@@ -4538,20 +4561,23 @@ export function MacintoshRoom3D({
       };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
       const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : posterPose ? posterPose : roomPose;
-      const isFreeRoomOrbit = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterPose;
+      const isFreeRoomOrbit = !isFocused;
+      const isRoomOverview = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
       const dynamicTarget = goalPose.target.clone();
       const desiredUp = new THREE.Vector3(0, 1, 0);
 
       if (isFreeRoomOrbit) {
-        // Full 360° X & Y sphere orbit — can look UP at ceiling/chandelier, DOWN at floor, and all around!
+        // Full 360° X & Y sphere orbit around the active room OR any zoomed object!
         const orbitQuat = new THREE.Quaternion().setFromEuler(
           new THREE.Euler(orbitPitch, orbitYaw, 0, 'YXZ')
         );
         offset.applyQuaternion(orbitQuat);
         desiredUp.applyQuaternion(orbitQuat);
-        const pitchUpAmt = Math.max(0, -Math.sin(orbitPitch));
-        dynamicTarget.lerp(new THREE.Vector3(0, 2.35, 1.35), pitchUpAmt * 0.65);
+        if (isRoomOverview) {
+          const pitchUpAmt = Math.max(0, -Math.sin(orbitPitch));
+          dynamicTarget.lerp(new THREE.Vector3(0, 2.35, 1.35), pitchUpAmt * 0.65);
+        }
       }
 
       const desiredCamPos = dynamicTarget.clone().add(offset);
