@@ -2066,9 +2066,9 @@ export function MacintoshRoom3D({
       groundY: true,
     });
 
-    // 3D Bed pulled cleanly inside front stone wall (z = 4.05 prevents headboard from clipping through z = 5.5 wall)
+    // 3D Bed (bed_(1).glb true vertices already span Y: 0.000..1.055 — keep groundY: false so rotated AABB never lifts it!)
     const bedGroup = new THREE.Group();
-    bedGroup.position.set(1.45, 0, 4.05);
+    bedGroup.position.set(1.45, 0, 4.30);
     bedGroup.rotation.y = Math.PI;
     const bedFrameGroup = new THREE.Group();
     const bedFallback = new THREE.Mesh(
@@ -2079,16 +2079,27 @@ export function MacintoshRoom3D({
     bedFrameGroup.add(bedFallback);
     bedGroup.add(bedFrameGroup);
     roomGroup.add(bedGroup);
-    // Load new high-end bed (bed_(1).glb, 9.03 MB) and hide old procedural liquid mattress
-    loadNormalizedGlb('/models/studio_bed.glb', bedFrameGroup, {
-      fitAxis: 'max',
-      targetSize: 2.35,
-      groundY: true,
-      onLoaded: () => {
+    gltfLoader.load(
+      '/models/studio_bed.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+          }
+        });
+        // True vertex bounds: X -0.885..0.881, Y 0.000..1.055, Z -1.163..1.044 -> seat directly on y = 0!
+        model.scale.setScalar(1.0);
+        model.position.set(0, 0, 0);
+        bedFrameGroup.clear();
+        bedFrameGroup.add(model);
         liquidMattress.visible = false;
         liquidBaseGlow.visible = false;
       },
-    });
+      undefined,
+      () => {}
+    );
 
     // Animated Queen Liquid / Waterbed Mattress (1.50m x 2.00m subdivided wavy surface pinned inside bed rails)
     const liquidW = 1.50;
@@ -3465,43 +3476,86 @@ export function MacintoshRoom3D({
     macCabinet.receiveShadow = true;
     macBodyGroup.add(macCabinet);
 
-    // Real 3D Macintosh 128K (1984) casing dressed behind the live interactive HarisOS CRT screen
+    // Real 3D Macintosh 128K (1984) casing — replaces ALL old procedural Mac parts & aligns 4:3 CRT screen cleanly!
     const mac128kSlot = new THREE.Group();
     macBodyGroup.add(mac128kSlot);
+    let activeCrtW = 0.775;
+    let activeCrtH = 0.465;
     gltfLoader.load(
       '/models/mac_128k.glb',
       (gltf) => {
         const model = gltf.scene;
-        // Keep ONLY the main Computer chassis, brightness knob, rear ports, and cables — hide static screen & keyboard duplicate
+        let bodyMesh: THREE.Mesh | null = null;
+        let screenMesh: THREE.Mesh | null = null;
         model.traverse((c) => {
           if (!(c as THREE.Mesh).isMesh) return;
           const nm = (c.name || '').toLowerCase();
-          if (nm.includes('screen') || nm.includes('key') || nm.includes('mouse')) {
+          if (nm.includes('screen')) {
+            screenMesh = c as THREE.Mesh;
             c.visible = false;
+          } else if (nm.includes('key') || nm.includes('mouse')) {
+            c.visible = false;
+          } else if (nm.includes('computer_computer')) {
+            bodyMesh = c as THREE.Mesh;
           }
+          c.castShadow = true;
+          c.receiveShadow = true;
         });
+
         const pivot = new THREE.Group();
         pivot.add(model);
         pivot.updateMatrixWorld(true);
-        const rawB = new THREE.Box3().setFromObject(pivot);
+
+        // Measure ONLY the main chassis mesh so hidden keyboard/cables never skew center or scale
+        const measureTarget = bodyMesh || model;
+        const rawB = new THREE.Box3().setFromObject(measureTarget);
         const rawSz = rawB.getSize(new THREE.Vector3());
         if (rawSz.y > 0.0001) {
-          // Match cabinet height (0.92m) and slightly widen X to house the existing wide CRT cleanly
-          const sy = 0.92 / rawSz.y;
-          pivot.scale.set(sy * 1.48, sy, sy);
+          pivot.scale.setScalar(0.96 / rawSz.y);
         }
         pivot.updateMatrixWorld(true);
-        const fitB = new THREE.Box3().setFromObject(pivot);
-        const fitC = fitB.getCenter(new THREE.Vector3());
-        pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z - 0.04);
-        pivot.traverse((c) => {
-          if ((c as THREE.Mesh).isMesh && c.visible) {
-            c.castShadow = true;
-            c.receiveShadow = true;
+
+        const bodyB = new THREE.Box3().setFromObject(measureTarget);
+        const bodyC = bodyB.getCenter(new THREE.Vector3());
+        pivot.position.set(-bodyC.x, -bodyB.min.y, -bodyC.z);
+        pivot.updateMatrixWorld(true);
+
+        // Hide ALL old procedural Mac cabinet/vent/port/bezel/logo parts cleanly (keep live CRT, floppy, power!)
+        macBodyGroup.children.forEach((child) => {
+          if (
+            child !== mac128kSlot &&
+            child !== crtScreenMesh &&
+            child !== floppyGroup &&
+            child !== powerSwitch &&
+            child !== powerLed
+          ) {
+            child.visible = false;
           }
         });
-        macCabinet.visible = false;
+
         mac128kSlot.add(pivot);
+        macBodyGroup.updateMatrixWorld(true);
+
+        // Snap live interactive 4:3 CRT screen (HarisOS) EXACTLY into mac_128k.glb's real screen opening
+        if (screenMesh) {
+          const sB = new THREE.Box3().setFromObject(screenMesh);
+          const sC = sB.getCenter(new THREE.Vector3());
+          const sSz = sB.getSize(new THREE.Vector3());
+          const invStation = 1 / macStation.scale.x;
+          activeCrtW = Math.max(0.25, sSz.x * invStation * 0.96);
+          activeCrtH = Math.max(0.20, sSz.y * invStation * 0.96);
+          crtScreenMesh.geometry.dispose();
+          crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
+          // Convert screen world bounds cleanly into macBodyGroup-local coords
+          const localCenter = macBodyGroup.worldToLocal(sC.clone());
+          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.012);
+          crtScreenMesh.visible = true;
+
+          // Reposition floppy disk & power switch cleanly onto mac_128k front lower bezel
+          floppyGroup.position.set(localCenter.x + activeCrtW * 0.22, 0.24, localCenter.z + 0.08);
+          powerSwitch.position.set(localCenter.x + activeCrtW * 0.44, 0.14, localCenter.z + 0.03);
+          powerLed.position.set(localCenter.x + activeCrtW * 0.44, 0.19, localCenter.z + 0.03);
+        }
       },
       undefined,
       () => {}
@@ -4483,8 +4537,8 @@ export function MacintoshRoom3D({
         if (isFocused && propsRef.current.onCrtBoundsChange) {
           crtScreenMesh.updateWorldMatrix(true, false);
           // Project slightly wider (0.795 x 0.48) to sit 100% flush inside bezelInner with zero gap
-          crtTopLeftWorld.set(-0.795 / 2, 0.48 / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
-          crtBotRightWorld.set(0.795 / 2, -0.48 / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+          crtTopLeftWorld.set(-activeCrtW / 2, activeCrtH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+          crtBotRightWorld.set(activeCrtW / 2, -activeCrtH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
 
           const x1 = (crtTopLeftWorld.x * 0.5 + 0.5) * cw;
           const y1 = (-crtTopLeftWorld.y * 0.5 + 0.5) * ch;
