@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { retroAudio } from './retro-os';
 import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
 
@@ -1098,15 +1099,15 @@ export function MacintoshRoom3D({
       return { pos: new THREE.Vector3(0.12, 1.72, 3.55), target: new THREE.Vector3(0, 1.1, -0.35), fov: 44 };
     };
 
-    // Focused "System Inside System" pose: zooms in so the enlarged CRT fills the viewport cleanly while keeping the 3D bezel & hardware visible!
+    // Focused "System Inside System" pose: zooms squarely onto the Gaming Laptop widescreen display (dynamically updated on load!)
     const getFocusedMacPose = (aspect: number) => {
       if (aspect < 0.72) {
-        return { pos: new THREE.Vector3(-0.11, 1.44, 1.24), target: new THREE.Vector3(-0.11, 1.44, -0.16), fov: 50 };
+        return { pos: new THREE.Vector3(0, 1.32, 1.35), target: new THREE.Vector3(0, 1.24, -0.58), fov: 50 };
       }
       if (aspect < 1.15) {
-        return { pos: new THREE.Vector3(-0.11, 1.44, 0.90), target: new THREE.Vector3(-0.11, 1.44, -0.16), fov: 46 };
+        return { pos: new THREE.Vector3(0, 1.32, 0.96), target: new THREE.Vector3(0, 1.24, -0.58), fov: 46 };
       }
-      return { pos: new THREE.Vector3(-0.11, 1.44, 0.78), target: new THREE.Vector3(-0.11, 1.44, -0.16), fov: 45 };
+      return { pos: new THREE.Vector3(0, 1.32, 0.82), target: new THREE.Vector3(0, 1.24, -0.58), fov: 45 };
     };
 
     let roomPose = getRoomPose(container.clientWidth / Math.max(1, container.clientHeight));
@@ -1749,6 +1750,7 @@ export function MacintoshRoom3D({
     ];
     let felixMoodIdx = 0;
     const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
     const tryLoadBlenderGlb = (
       url: string,
       targetGroup: THREE.Group,
@@ -2384,7 +2386,7 @@ export function MacintoshRoom3D({
     });
 
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(0, 3.18, -2.36);
+    tvGroup.position.set(0, 2.86, -2.36);
     roomGroup.add(tvGroup);
 
     const tvFrameMat = new THREE.MeshStandardMaterial({ color: '#14171d', roughness: 0.25, metalness: 0.62 });
@@ -3421,7 +3423,7 @@ export function MacintoshRoom3D({
     const darkPlasticMat = new THREE.MeshStandardMaterial({ color: '#1e2022', roughness: 0.45 });
 
     const macBodyGroup = new THREE.Group();
-    macBodyGroup.position.set(-0.04, 0, -0.26);
+    macBodyGroup.position.set(0, 0, -0.02);
     macStation.add(macBodyGroup);
 
     const macPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.52), beigeDarkMat);
@@ -3494,62 +3496,62 @@ export function MacintoshRoom3D({
     macCabinet.receiveShadow = true;
     macBodyGroup.add(macCabinet);
 
-    // Real 3D Macintosh 128K (1984) full setup — replaces ALL old procedural Mac body, keyboard, mouse, and drive!
+    // Real 3D Gaming Laptop (2.06 MB optimized meshopt + WebP) — replaces old Macintosh 128K, keyboard, mouse, floppy & cables!
     const mac128kSlot = new THREE.Group();
     macBodyGroup.add(mac128kSlot);
-    let activeCrtW = 0.775;
-    let activeCrtH = 0.465;
+    let activeCrtW = 1.20;
+    let activeCrtH = 0.66;
     let floppyEjectZ = 0.36;
     let floppyInsertZ = 0.19;
     const mac128kMouseParts: { mesh: THREE.Object3D; baseX: number }[] = [];
+    const laptopRgbLight = new THREE.PointLight('#38bdf8', 0.55, 2.2);
+    laptopRgbLight.position.set(0, 0.24, 0.18);
+    macBodyGroup.add(laptopRgbLight);
+
     gltfLoader.load(
-      '/models/mac_128k.glb',
+      '/models/gaming_laptop.glb',
       (gltf) => {
         const model = gltf.scene;
-        let bodyMesh: THREE.Mesh | null = null;
+        // Native keyboard/screen face +X; rotate -90° around Y so laptop faces straight toward viewer (+Z)
+        model.rotation.y = -Math.PI / 2;
         let screenMesh: THREE.Mesh | null = null;
         model.traverse((c) => {
           if (!(c as THREE.Mesh).isMesh) return;
-          const nm = (c.name || '').toLowerCase();
-          if (nm.includes('screen')) {
-            screenMesh = c as THREE.Mesh;
-            c.visible = false;
-          } else if (nm.includes('computer_computer')) {
-            bodyMesh = c as THREE.Mesh;
-          } else if (nm.includes('mouse_') && !nm.includes('chord') && !nm.includes('plug')) {
-            mac128kMouseParts.push({ mesh: c, baseX: c.position.x });
+          const mesh = c as THREE.Mesh;
+          const nm = (mesh.name || '').toLowerCase();
+          const mat = mesh.material as THREE.MeshStandardMaterial;
+          const matName = (mat?.name || '').toLowerCase();
+          if (nm.includes('object_7') || matName.includes('material.004')) {
+            screenMesh = mesh;
+            mesh.visible = false;
           }
-          // Keep authentic keyboard, mouse, cords, vents, ports, and chassis visible!
-          c.castShadow = true;
-          c.receiveShadow = true;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          registerInteractive(mesh, 'enter-os', 'Gaming Laptop — Click to Open HarisOS');
         });
 
         const pivot = new THREE.Group();
         pivot.add(model);
         pivot.updateMatrixWorld(true);
 
-        // Measure ONLY the main chassis mesh so keyboard/cables never skew center or height
-        const measureTarget = bodyMesh || model;
-        const rawB = new THREE.Box3().setFromObject(measureTarget);
+        const rawB = new THREE.Box3().setFromObject(pivot);
         const rawSz = rawB.getSize(new THREE.Vector3());
-        if (rawSz.y > 0.0001) {
-          pivot.scale.setScalar(0.82 / rawSz.y);
+        if (rawSz.x > 0.0001) {
+          pivot.scale.setScalar(1.32 / rawSz.x);
         }
         pivot.updateMatrixWorld(true);
 
-        const bodyB = new THREE.Box3().setFromObject(measureTarget);
-        const bodyC = bodyB.getCenter(new THREE.Vector3());
-        pivot.position.set(-bodyC.x, -bodyB.min.y, -bodyC.z);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z);
         pivot.updateMatrixWorld(true);
 
-        // Hide ALL old procedural Mac cabinet, keyboard, mouse, pad, and external drive parts cleanly
+        // Hide ALL old Macintosh 128K parts, floppy, power switch, external drive, keyboard, mouse & cables
         macBodyGroup.children.forEach((child) => {
           if (
             child !== mac128kSlot &&
             child !== crtScreenMesh &&
-            child !== floppyGroup &&
-            child !== powerSwitch &&
-            child !== powerLed
+            child !== laptopRgbLight
           ) {
             child.visible = false;
           }
@@ -3558,32 +3560,45 @@ export function MacintoshRoom3D({
         kbGroup.visible = false;
         mousepad.visible = false;
         mouseGroup.visible = false;
+        floppyGroup.visible = false;
+        powerSwitch.visible = false;
+        powerLed.visible = false;
 
         mac128kSlot.add(pivot);
         macBodyGroup.updateMatrixWorld(true);
 
-        // Snap live interactive 4:3 CRT screen (HarisOS) flush edge-to-edge inside mac_128k.glb's real screen opening (no vents peeking!)
+        // Snap live widescreen HarisOS display directly inside the gaming laptop's tilted screen opening (10.92° backward tilt!)
         if (screenMesh) {
           const sB = new THREE.Box3().setFromObject(screenMesh);
           const sC = sB.getCenter(new THREE.Vector3());
           const sSz = sB.getSize(new THREE.Vector3());
-          const invStation = 1 / macStation.scale.x;
-          activeCrtW = Math.max(0.25, sSz.x * invStation * 1.01);
-          activeCrtH = Math.max(0.20, sSz.y * invStation * 1.01);
+          const tiltRad = 0.1906; // exact 10.92° backward lid angle from Object_7 quaternion
+          activeCrtW = Math.max(0.5, sSz.x * 0.99);
+          activeCrtH = Math.max(0.3, (sSz.y / Math.cos(tiltRad)) * 0.99);
           crtScreenMesh.geometry.dispose();
           crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
           const localCenter = macBodyGroup.worldToLocal(sC.clone());
-          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.015);
+          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.006);
+          crtScreenMesh.rotation.set(-tiltRad, 0, 0);
           crtScreenMesh.visible = true;
 
-          // Align floppy disk flat, level, and dead-center inside mac_128k's horizontal floppy slot
-          // Measured slot opening in macBodyGroup space: X [0.008..0.159] (center 0.084), Y [0.237..0.256] (center 0.249), front Z 0.324
-          floppyEjectZ = 0.326;
-          floppyInsertZ = 0.262;
-          floppyGroup.rotation.set(0, 0, 0);
-          floppyGroup.position.set(localCenter.x + 0.082, 0.249, floppyEjectZ);
-          powerSwitch.visible = false;
-          powerLed.visible = false;
+          // Aim focused laptop pose squarely at the real widescreen display center
+          const screenWorld = new THREE.Vector3();
+          crtScreenMesh.getWorldPosition(screenWorld);
+          const dist = Math.max(activeCrtW * 1.12, activeCrtH * 1.65);
+          const nx = 0;
+          const ny = Math.sin(tiltRad) * dist;
+          const nz = Math.cos(tiltRad) * dist;
+          macPose = {
+            pos: new THREE.Vector3(screenWorld.x + nx, screenWorld.y + ny, screenWorld.z + nz),
+            target: screenWorld.clone(),
+            fov: 42,
+          };
+          // Update hotspot label directly above the laptop screen
+          const osAnchor = hotspotAnchors.find((h) => h.id === 'mac-os');
+          if (osAnchor) {
+            osAnchor.pos.set(screenWorld.x, screenWorld.y + activeCrtH * 0.62, screenWorld.z);
+          }
         }
       },
       undefined,
@@ -3852,7 +3867,7 @@ export function MacintoshRoom3D({
 
     // TV Remote Control Next to the Mac (Left of Macintosh on the Desk!)
     const remoteGroup = new THREE.Group();
-    remoteGroup.position.set(-0.62, 0.016, 0.16);
+    remoteGroup.position.set(-0.88, 0.016, 0.14);
     remoteGroup.rotation.y = 0.2;
     macStation.add(remoteGroup);
 
@@ -3973,7 +3988,7 @@ export function MacintoshRoom3D({
         lastX = e.clientX;
         lastY = e.clientY;
         targetYaw = targetYaw - dx * 0.0055;
-        targetPitch = 0; // Lock Y-axis tilt — 360° horizontal X-axis orbit only!
+        targetPitch = targetPitch + dy * 0.0045; // Unlocked full 360° X & Y dragging!
         return;
       }
 
@@ -4215,12 +4230,10 @@ export function MacintoshRoom3D({
     let lastTvVisible = false;
 
     const hotspotAnchors = [
-      { id: 'mac-os', label: 'HarisTosh OS (Parody)', pos: new THREE.Vector3(-0.1, 1.72, -0.22), accent: true },
-      { id: 'floppy', label: 'Floppy 1.44MB', pos: new THREE.Vector3(0.08, 1.03, 0.14) },
-      { id: 'power', label: 'Power', pos: new THREE.Vector3(0.32, 0.92, -0.18) },
-      { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.62, 0.94, -0.14) },
-      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.55, -2.28) },
-      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.55, 2.18, -1.75) },
+      { id: 'mac-os', label: 'HarisOS (Gaming Laptop)', pos: new THREE.Vector3(0, 1.56, -0.58), accent: true },
+      { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
+      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.23, -2.28) },
+      { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
     ];
 
     let frameCount = 0;
@@ -4345,10 +4358,13 @@ export function MacintoshRoom3D({
         cone.scale.set(bassBeat, bassBeat, 1);
       });
 
-      // Keep shelf books & vinyls uniformly planted on their planks (zero floating gap)
-      shelfBooks.forEach((sb) => {
-        sb.mesh.position.y = sb.baseY;
+      // Gentle upward-only floating wave animation for shelf books & vinyls (starts flush on yellow planks, never dips inside wood!)
+      shelfBooks.forEach((sb, idx) => {
+        sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 2.5 + idx * 0.85)) * 0.052;
       });
+      // Subtle animated RGB keyboard accent underglow on the gaming laptop
+      laptopRgbLight.color.setHSL((elapsed * 0.08) % 1, 0.85, 0.58);
+      laptopRgbLight.intensity = propsRef.current.powerOn ? 0.65 + Math.sin(elapsed * 2.4) * 0.15 : 0.05;
 
       // Jumping Retro Tech Loop on Left Studio Deck (Walkman, CD, Game Boy, Cassette, Memory Card, VCR)
       jumpingTech.forEach((jt, idx) => {
@@ -4442,8 +4458,8 @@ export function MacintoshRoom3D({
         fov: 42,
       };
       const tvPose = {
-        pos: new THREE.Vector3(0, 2.90, -0.10),
-        target: new THREE.Vector3(0, 2.86, -2.31),
+        pos: new THREE.Vector3(0, 2.58, -0.10),
+        target: new THREE.Vector3(0, 2.54, -2.31),
         fov: 42,
       };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
@@ -4454,12 +4470,14 @@ export function MacintoshRoom3D({
       const desiredUp = new THREE.Vector3(0, 1, 0);
 
       if (isFreeRoomOrbit) {
-        // Full 360° horizontal X-axis orbit only — Y-axis vertical tilt locked level!
+        // Full 360° X & Y sphere orbit — can look UP at ceiling/chandelier, DOWN at floor, and all around!
         const orbitQuat = new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(0, orbitYaw, 0, 'YXZ')
+          new THREE.Euler(orbitPitch, orbitYaw, 0, 'YXZ')
         );
         offset.applyQuaternion(orbitQuat);
-        desiredUp.set(0, 1, 0);
+        desiredUp.applyQuaternion(orbitQuat);
+        const pitchUpAmt = Math.max(0, -Math.sin(orbitPitch));
+        dynamicTarget.lerp(new THREE.Vector3(0, 2.35, 1.35), pitchUpAmt * 0.65);
       }
 
       const desiredCamPos = dynamicTarget.clone().add(offset);

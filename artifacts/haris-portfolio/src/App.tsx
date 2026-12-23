@@ -1116,7 +1116,7 @@ function Home() {
               setRoomMenuOpen(false);
               handleRoomAction({ type: 'enter-os' });
             }}
-            title="Enter Macintosh CRT Screen"
+            title="Enter Gaming Laptop OS"
             className="flex h-9 w-10 sm:h-10 sm:w-11 items-center justify-center border-2 border-black bg-[#e03a3e] text-white shadow-[4px_4px_0px_#000000] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
           >
             <Tv size={17} strokeWidth={2.5} />
@@ -1135,8 +1135,8 @@ function Home() {
               className="flex shrink-0 items-center gap-1 rounded-full border border-black bg-[#d8ee57] px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-bold text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
             >
               <Tv size={12} />
-              <span className="sm:hidden">Mac OS</span>
-              <span className="hidden sm:inline">Enter Macintosh</span>
+              <span className="sm:hidden">Laptop OS</span>
+              <span className="hidden sm:inline">Enter Laptop</span>
             </button>
 
             <button
