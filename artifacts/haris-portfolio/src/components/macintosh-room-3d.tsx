@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { retroAudio } from './retro-os';
 import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
 
@@ -794,11 +793,22 @@ function drawCrtScreenCanvas(
 
   ctx.fillStyle = '#050507';
   ctx.fillRect(0, 0, w, 34);
-  ctx.fillStyle = '#27272a';
-  ctx.fillRect(0, 33, w, 2);
-  ctx.fillStyle = '#f4f4f5';
-  ctx.font = '700 17px Satoshi, Inter, sans-serif';
-  ctx.fillText('H.   File   View   Special          HarisOS', 16, 23);
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#182644';
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.42, 230, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '700 26px Satoshi, Inter, sans-serif';
+  ctx.fillText('HARIS 12', 24, 42);
+  // Centered floating Windows-12-style bottom taskbar preview
+  ctx.fillStyle = 'rgba(12, 15, 22, 0.92)';
+  ctx.fillRect(w * 0.22, h - 48, w * 0.56, 36);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(w * 0.26, h - 38, 16, 16);
+  ctx.fillStyle = '#d8ee57';
+  ctx.fillRect(w * 0.28, h - 29, 7, 7);
 
   const icons = ['01_Work', '02_Exp', '03_Skills', '04_About', '05_Mail'];
   icons.forEach((lbl, idx) => {
@@ -1094,9 +1104,9 @@ export function MacintoshRoom3D({
         return { pos: new THREE.Vector3(0, 2.08, 5.15), target: new THREE.Vector3(0, 1.15, -0.35), fov: 56 };
       }
       if (aspect < 1.15) {
-        return { pos: new THREE.Vector3(0, 1.88, 4.15), target: new THREE.Vector3(0, 1.12, -0.35), fov: 50 };
+        return { pos: new THREE.Vector3(0, 2.02, 4.75), target: new THREE.Vector3(0, 1.62, -0.85), fov: 56 };
       }
-      return { pos: new THREE.Vector3(0.12, 1.72, 3.55), target: new THREE.Vector3(0, 1.1, -0.35), fov: 44 };
+      return { pos: new THREE.Vector3(0.08, 1.88, 4.35), target: new THREE.Vector3(0, 1.62, -0.85), fov: 52 };
     };
 
     // Focused "System Inside System" pose: zooms squarely onto the Gaming Laptop widescreen display (dynamically updated on load!)
@@ -1750,7 +1760,6 @@ export function MacintoshRoom3D({
     ];
     let felixMoodIdx = 0;
     const gltfLoader = new GLTFLoader();
-    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
     const tryLoadBlenderGlb = (
       url: string,
       targetGroup: THREE.Group,
@@ -2100,7 +2109,9 @@ export function MacintoshRoom3D({
         liquidBaseGlow.visible = false;
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     // Animated Queen Liquid / Waterbed Mattress (1.50m x 2.00m subdivided wavy surface pinned inside bed rails)
@@ -2295,7 +2306,9 @@ export function MacintoshRoom3D({
         ceilingLightSlot.add(pivot);
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     // Wall-mounted glowing tube light above the TV on back wall
@@ -2372,7 +2385,9 @@ export function MacintoshRoom3D({
         }
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
@@ -2736,7 +2751,9 @@ export function MacintoshRoom3D({
           });
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     // Use wall_speaker.glb rotated upright (portrait rectangle) for wall-mounted 9.1.6 Dolby Atmos speakers
@@ -2786,7 +2803,9 @@ export function MacintoshRoom3D({
           });
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     const addCeilingAtmosSpeaker = (x: number, z: number, label: string) => {
@@ -3125,7 +3144,9 @@ export function MacintoshRoom3D({
         });
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     // Top Shelf Vinyl Collection: Bully (Kanye West / Ye), Octane (Don Toliver), Iceman (Drake)
@@ -3235,7 +3256,9 @@ export function MacintoshRoom3D({
         });
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast centered symmetrically on bottom plank (top Y = 0.068m)
@@ -3508,6 +3531,9 @@ export function MacintoshRoom3D({
     laptopRgbLight.position.set(0, 0.24, 0.18);
     macBodyGroup.add(laptopRgbLight);
 
+    // Legacy procedural Mac parts are hidden synchronously below once all groups are created
+    macCabinet.visible = false;
+
     gltfLoader.load(
       '/models/gaming_laptop.glb',
       (gltf) => {
@@ -3602,7 +3628,9 @@ export function MacintoshRoom3D({
         }
       },
       undefined,
-      () => {}
+      (err) => {
+        console.warn('GLB load failed:', err);
+      }
     );
 
     const lowerChin = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.03), beigeBevelMat);
@@ -3741,22 +3769,9 @@ export function MacintoshRoom3D({
     macBodyGroup.add(floppyGroup);
     registerInteractive(floppyShell, 'toggle-floppy', 'Floppy Disk (Click to Insert/Eject)');
 
-    // Upgrade procedural floppy disk to real 3.5" High-Density Floppy Disk GLB (rotated flat to slide into horizontal slot)
+    // Floppy disk GLB removed (replaced by modern gaming laptop)
     const floppyModelSlot = new THREE.Group();
     floppyGroup.add(floppyModelSlot);
-    loadNormalizedGlb('/models/floppy_disk.glb', floppyModelSlot, {
-      fitAxis: 'max',
-      targetSize: 0.118,
-      rotX: -Math.PI / 2,
-      centerY: true,
-      actionId: 'toggle-floppy',
-      label: '3.5" Floppy Disk (Click to Insert/Eject)',
-      onLoaded: () => {
-        floppyShell.visible = false;
-        floppyShutter.visible = false;
-        floppyLabel.visible = false;
-      },
-    });
 
     const powerHousing = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.025), beigeDarkMat);
     powerHousing.position.set(0.37, 0.105, 0.258);
@@ -3864,6 +3879,20 @@ export function MacintoshRoom3D({
       macRearCableMat
     );
     macStation.add(mouseCable);
+    // Synchronously hide ALL legacy procedural Macintosh meshes BEFORE first rendered frame so beige Mac never flashes!
+    macBodyGroup.children.forEach((child) => {
+      if (child !== mac128kSlot && child !== crtScreenMesh && child !== laptopRgbLight) {
+        child.visible = false;
+      }
+    });
+    extDriveGroup.visible = false;
+    kbGroup.visible = false;
+    mousepad.visible = false;
+    mouseGroup.visible = false;
+    mouseCable.visible = false;
+    floppyGroup.visible = false;
+    powerSwitch.visible = false;
+    powerLed.visible = false;
 
     // TV Remote Control Next to the Mac (Left of Macintosh on the Desk!)
     const remoteGroup = new THREE.Group();
@@ -3908,6 +3937,22 @@ export function MacintoshRoom3D({
     remoteIrLed.position.set(0, 0.006, -0.128);
     remoteGroup.add(remoteIrLed);
 
+    const remoteModelSlot = new THREE.Group();
+    remoteGroup.add(remoteModelSlot);
+    loadNormalizedGlb('/models/tv_remote.glb', remoteModelSlot, {
+      fitAxis: 'max',
+      targetSize: 0.28,
+      rotX: Math.PI / 2,
+      groundY: true,
+      actionId: 'next-channel',
+      label: 'TV Remote (Click to Switch Channel)',
+      onLoaded: () => {
+        remoteBody.visible = false;
+        remotePowerBtn.visible = false;
+        remoteChBtn.visible = false;
+        remoteIrLed.visible = false;
+      },
+    });
     // Generous invisible hit-box so clicking anywhere on or around the 3D remote always works
     const remoteHitBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.22, 0.12, 0.36),
@@ -4230,7 +4275,7 @@ export function MacintoshRoom3D({
     let lastTvVisible = false;
 
     const hotspotAnchors = [
-      { id: 'mac-os', label: 'HarisOS (Gaming Laptop)', pos: new THREE.Vector3(0, 1.56, -0.58), accent: true },
+      { id: 'mac-os', label: 'Haris 12 (Gaming Laptop)', pos: new THREE.Vector3(0, 1.56, -0.58), accent: true },
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.23, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
@@ -4408,9 +4453,10 @@ export function MacintoshRoom3D({
         catMixer.update(dt * catAnimSpeed);
       }
 
-      const catRestPos = new THREE.Vector3(2.62, 0, 1.55);
+      // Place cat comfortably on top of the bed mattress facing straight toward the user/room!
+      const catRestPos = new THREE.Vector3(1.45, 0.635, 4.02);
       catGroup.position.lerp(catRestPos, dt * 6);
-      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, -0.85, dt * 6);
+      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, Math.PI - 0.25, dt * 6);
       if (felixHappyTimer > 0) {
         catGroup.rotation.z = Math.sin(elapsed * 12) * 0.08;
         catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.05;

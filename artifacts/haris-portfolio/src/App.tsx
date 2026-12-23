@@ -878,7 +878,7 @@ function Home() {
       <div className="fixed inset-0 z-[200] flex h-[100dvh] w-[100dvw] items-center justify-center bg-black p-4 font-mono text-[#f4f4f5] select-none">
         <div className="w-full max-w-md border-2 border-[#27272a] bg-[#09090b] shadow-[6px_6px_0px_#18181b]">
           <div className="flex items-center justify-between border-b-2 border-[#27272a] bg-[#111115] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#d8ee57]">
-            <span>HarisOS — Security Gate</span>
+            <span>Haris 12 — Security Gate</span>
             <span>LVL 10</span>
           </div>
           <div className="space-y-4 p-6">
@@ -932,7 +932,7 @@ function Home() {
               ? '01_Selected_Work.fldr'
               : windows.about
               ? '04_About_Haris.txt'
-              : 'HarisOS — Portfolio'
+              : 'Haris 12 — Definitely Not Windows 12'
           }
         />
 
@@ -1013,13 +1013,13 @@ function Home() {
               <span>3D Studio Experience</span>
             </div>
 
-            {/* Centerpiece oversized kinetic percentage counter */}
-            <div className="flex flex-col items-start gap-5 sm:gap-6">
-              <div className="flex items-baseline gap-2 leading-none">
-                <span className="text-[76px] font-bold tracking-tighter text-[#f5f3ef] sm:text-[136px] tabular-nums">
+            {/* Centerpiece oversized kinetic percentage counter with generous spacing */}
+            <div className="flex flex-col items-start gap-7 sm:gap-9 py-4">
+              <div className="flex items-baseline gap-3 sm:gap-4 leading-none">
+                <span className="text-[76px] font-bold tracking-tight text-[#f5f3ef] sm:text-[136px] tabular-nums">
                   {String(loadProgress).padStart(2, '0')}
                 </span>
-                <span className="text-2xl font-medium text-[#ff940c] sm:text-4xl">%</span>
+                <span className="text-2xl font-medium text-[#ff940c] sm:text-4xl tracking-normal">%</span>
               </div>
 
               {/* Crisp full-width sweeping hairline progress rail */}
@@ -1393,7 +1393,7 @@ function Home() {
 
               {/* Desktop Workspace Canvas (Clean Macintosh Dotted Background — No GIF inside Mac) */}
               <div className="relative h-full w-full overflow-hidden">
-                <main className={`mac-desktop-bg relative h-full w-full overflow-hidden pt-12 sm:pt-13 px-3 sm:px-5 ${isFullscreenOs ? 'pb-3' : 'pb-4 sm:pb-6'}`}>
+                <main className={`mac-desktop-bg relative h-full w-full overflow-hidden pt-10 sm:pt-11 px-3 sm:px-5 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-18'}`}>
                   <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
                     <div className="mac-dotted-overlay absolute inset-0 w-full h-full opacity-75" />
                     <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85 dark:from-black/80 dark:via-black/40 dark:to-black/95" />
@@ -1471,7 +1471,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="sysinfo"
-          title="HarisOS — System Info"
+          title="Haris 12 — System Info"
           isOpen={windows.sysinfo}
           onClose={() => closeWindow('sysinfo')}
           zIndex={zIndices.sysinfo}

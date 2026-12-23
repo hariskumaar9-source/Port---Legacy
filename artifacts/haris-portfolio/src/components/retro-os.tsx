@@ -219,220 +219,222 @@ export function MacMenuBar({
     return () => clearInterval(interval);
   }, []);
 
-  const menus = [
-    {
-      id: 'apple',
-      label: 'H.',
-      items: [
-        { label: 'About HarisOS', action: () => onOpenWindow('about') },
-        { label: 'Selected Work', action: () => onOpenWindow('work') },
-        { label: 'Work Experience', action: () => onOpenWindow('experience') },
-        { label: 'Toolkit & Skills', action: () => onOpenWindow('skills') },
-        { label: 'Contact Desk', action: () => onOpenWindow('contact') },
-        { label: 'Discuss Project Brief', action: () => onOpenWindow('project-modal') },
-        { label: 'HarisOS Arcade (Dino & Snakes)', action: () => onOpenWindow('games') },
-        { label: 'Parody & Fair-Use Disclaimer', action: () => onOpenWindow('disclaimer') },
-      ],
-    },
-    {
-      id: 'file',
-      label: 'File',
-      items: [
-        { label: 'Open Work Showcase', action: () => onOpenWindow('work') },
-        { label: 'Open Experience Log', action: () => onOpenWindow('experience') },
-        { label: 'Open Contact Desk', action: () => onOpenWindow('contact') },
-        { label: 'View Resume Info', action: () => onOpenWindow('about') },
-      ],
-    },
-    {
-      id: 'view',
-      label: 'View',
-      items: [
-        { label: bgmPlaying ? '✓ 🎵 Kanye - Stronger (8-Bit BGM: ON)' : '🎵 Kanye - Stronger (8-Bit BGM: OFF)', action: () => onToggleBgm && onToggleBgm() },
-        { label: bezelEnabled ? '✓ Vintage Mac Monitor Bezel (ON)' : '🖥 Vintage Mac Monitor Bezel (OFF)', action: () => onToggleBezel && onToggleBezel() },
-        { label: eightBit ? '✓ 8-Bit Retro Anime Shader (ON)' : '👾 8-Bit Retro Anime Shader (OFF)', action: () => onToggleEightBit && onToggleEightBit() },
-        { label: lowLatency ? '✓ Zero-Latency Eco Mode (ACTIVE)' : '⚡ Zero-Latency Eco Mode (Fast)', action: () => onToggleLowLatency && onToggleLowLatency() },
-        { label: animeEnabled ? '✓ 80s Slam Dunk Anime Loop (ON)' : '80s Slam Dunk Anime Loop (OFF)', action: () => onToggleAnime && onToggleAnime() },
-        { label: crtEnabled ? '✓ CRT Scanlines (ON)' : 'CRT Scanlines (OFF)', action: onToggleCrt },
-        { label: soundEnabled ? '✓ System Audio (ON)' : 'System Audio (OFF)', action: onToggleSound },
-        { label: '✓ OLED Black Mode (ALWAYS ON)', action: () => {} },
-      ],
-    },
-    {
-      id: 'special',
-      label: 'Special',
-      items: [
-        { label: bgmPlaying ? '✓ Pause 8-Bit "Stronger" (Kanye West)' : '▶ Play 8-Bit "Stronger" (Kanye West)', action: () => onToggleBgm && onToggleBgm() },
-        { label: 'Clean Up Desktop', action: () => { window.location.hash = '#top'; } },
-        { label: 'Restart HarisOS', action: () => window.location.reload() },
-        { label: 'Empty Trash', action: () => onOpenWindow('trash') },
-      ],
-    },
+  const [startOpen, setStartOpen] = useState(false);
+
+  const pinnedApps = [
+    { id: 'work', label: 'Works', badge: '📁', color: 'from-amber-400 to-orange-500' },
+    { id: 'experience', label: 'Experience', badge: '⌨', color: 'from-emerald-400 to-teal-600' },
+    { id: 'skills', label: 'Skills', badge: '⚙', color: 'from-sky-400 to-blue-600' },
+    { id: 'about', label: 'About', badge: '👤', color: 'from-violet-400 to-purple-600' },
+    { id: 'contact', label: 'Connect Me', badge: '✉', color: 'from-cyan-400 to-indigo-500' },
+    { id: 'games', label: 'Games', badge: '🎮', color: 'from-rose-400 to-red-600' },
+    { id: 'project-modal', label: 'Project Brief', badge: '✨', color: 'from-lime-300 to-emerald-500' },
+    { id: 'disclaimer', label: 'Disclaimer', badge: '⚠', color: 'from-yellow-300 to-amber-500' },
+    { id: 'trash', label: 'Recycle Bin', badge: '🗑', color: 'from-zinc-400 to-zinc-600' },
+  ];
+
+  const quickDock = [
+    { id: 'work', label: 'Works', badge: '📁' },
+    { id: 'experience', label: 'Experience', badge: '⌨' },
+    { id: 'games', label: 'Games', badge: '🎮' },
+    { id: 'contact', label: 'Connect', badge: '✉' },
   ];
 
   return (
-    <div className="mac-safe-px absolute top-0 left-0 right-0 z-40 flex h-10 items-center justify-between gap-1 border-b-2 border-black bg-[#f0f0f0] sm:px-3.5 font-mono text-[12px] text-black shadow-sm select-none dark:border-[#27272a] dark:bg-black dark:text-[#f4f4f5]">
-      <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-1.5 overflow-hidden">
-        {menus.map((menu) => (
-          <div key={menu.id} className="relative shrink-0">
+    <>
+      {/* Subtle Top-Left Haris 12 Watermark Badge */}
+      <div className="pointer-events-none absolute top-2.5 left-3 z-30 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/75 backdrop-blur-md select-none">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
+        <span>Haris 12</span>
+        <span className="hidden @[560px]:inline text-white/40">· Definitely Not Windows 12™</span>
+      </div>
+
+      {/* Floating Start Menu Popup (Windows 12 Parody — Haris 12) */}
+      {startOpen && (
+        <div
+          className="absolute bottom-14 left-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-[#0c0f16]/95 p-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl select-none"
+          onMouseLeave={() => setStartOpen(false)}
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-bold tracking-tight text-white">Haris 12</div>
+              <div className="text-[10px] font-medium text-white/50">Spoof Edition · Powered by Satoshi OS</div>
+            </div>
             <button
               type="button"
               onClick={() => {
                 retroAudio.click();
-                setActiveMenu(activeMenu === menu.id ? null : menu.id);
+                setStartOpen(false);
               }}
-              onMouseEnter={() => {
-                if (activeMenu) setActiveMenu(menu.id);
+              className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold text-white/70 hover:bg-white/15 cursor-pointer"
+            >
+              Esc
+            </button>
+          </div>
+
+          <div className="mb-3.5 grid grid-cols-3 gap-2">
+            {pinnedApps.map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                onClick={() => {
+                  retroAudio.windowOpen();
+                  onOpenWindow(app.id);
+                  setStartOpen(false);
+                }}
+                className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2.5 text-center transition-colors hover:border-[#38bdf8]/50 hover:bg-white/10 cursor-pointer"
+              >
+                <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${app.color} text-sm shadow-md`}>
+                  {app.badge}
+                </span>
+                <span className="truncate max-w-full text-[10px] font-semibold text-white/90">{app.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-white/10 pt-2.5">
+            <div className="flex items-center gap-2">
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#d8ee57] text-[10px] font-black text-black">H</div>
+              <span className="text-[11px] font-semibold text-white/90">Haris Kumaar</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {onEnterRoom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.windowClose();
+                    setStartOpen(false);
+                    onEnterRoom();
+                  }}
+                  className="rounded-lg bg-[#d8ee57] px-2.5 py-1 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
+                >
+                  ↩ 3D Room
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  retroAudio.click();
+                  window.location.reload();
+                }}
+                className="rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-semibold text-white/80 hover:bg-white/15 cursor-pointer"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Centered Floating Glassmorphic Bottom Taskbar (Haris 12 / Windows 12 Spoof) */}
+      <div className="mac-safe-bottom pointer-events-none absolute bottom-2 left-0 right-0 z-40 flex items-center justify-center px-2 select-none">
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 sm:gap-1.5 rounded-2xl border border-white/15 bg-[#0c0f16]/90 px-2 py-1.5 text-white shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+          {/* Haris 12 Start Button (4-pane spoof grid logo) */}
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.click();
+              setStartOpen((v) => !v);
+            }}
+            title="Start — Haris 12"
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all cursor-pointer ${
+              startOpen ? 'bg-[#38bdf8]/25 ring-1 ring-[#38bdf8]' : 'hover:bg-white/10'
+            }`}
+          >
+            <span className="grid grid-cols-2 gap-[2px]">
+              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#38bdf8]" />
+              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#818cf8]" />
+              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#60a5fa]" />
+              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#d8ee57]" />
+            </span>
+          </button>
+
+          <span className="mx-0.5 h-5 w-[1px] bg-white/15" />
+
+          {/* Pinned Core Apps (Works, Experience, Games, Connect) */}
+          {quickDock.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                retroAudio.windowOpen();
+                setStartOpen(false);
+                onOpenWindow(item.id);
               }}
-              className={`px-1.5 sm:px-2 py-1 transition-colors cursor-pointer leading-none ${
-                menu.id === 'apple' ? 'font-black tracking-tight text-[13px]' : 'font-semibold text-[11px] sm:text-[12px]'
-              } ${
-                activeMenu === menu.id
-                  ? 'bg-black text-white dark:bg-[#d8ee57] dark:text-black'
-                  : 'hover:bg-black hover:text-white dark:hover:bg-[#d8ee57] dark:hover:text-black'
+              title={item.label}
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-white/90 transition-colors hover:bg-white/12 cursor-pointer"
+            >
+              <span className="text-[13px] leading-none">{item.badge}</span>
+              <span className="hidden @[620px]:inline">{item.label}</span>
+            </button>
+          ))}
+
+          <span className="mx-0.5 h-5 w-[1px] bg-white/15" />
+
+          {/* Compact System Tray */}
+          {onEnterRoom && (
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowClose();
+                onEnterRoom();
+              }}
+              title="Back to 3D Studio Room"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-xl bg-[#d8ee57] px-2 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
+            >
+              <span>↩</span>
+              <span className="hidden @[560px]:inline">Room</span>
+            </button>
+          )}
+
+          {onToggleLowLatency && (
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                onToggleLowLatency();
+              }}
+              title="Toggle Eco Mode"
+              className={`hidden @[760px]:inline-flex h-7 shrink-0 items-center rounded-xl px-2 text-[10px] font-bold cursor-pointer ${
+                lowLatency ? 'bg-[#d8ee57] text-black' : 'bg-white/8 text-white/80 hover:bg-white/15'
               }`}
             >
-              {menu.label}
+              ⚡
             </button>
-            {activeMenu === menu.id && (
-              <div
-                className="absolute left-0 top-full mt-0.5 z-50 min-w-[220px] sm:min-w-[240px] max-w-[90vw] max-h-[65dvh] overflow-y-auto mac-scrollbar border-2 border-black bg-[#f5f5f5] py-1 shadow-[4px_4px_0px_#000000] dark:border-[#3f3f46] dark:bg-[#09090b] dark:shadow-[4px_4px_0px_rgba(216,238,87,0.25)]"
-                onMouseLeave={() => setActiveMenu(null)}
-              >
-                {menu.items.map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      retroAudio.click();
-                      item.action();
-                      setActiveMenu(null);
-                    }}
-                    className="block w-full px-3 py-1.5 text-left text-[11px] font-semibold text-black hover:bg-black hover:text-white cursor-pointer dark:text-[#f4f4f5] dark:hover:bg-[#d8ee57] dark:hover:text-black"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.click();
+              onToggleCrt();
+            }}
+            title="Toggle CRT Shader"
+            className={`hidden @[660px]:inline-flex h-7 shrink-0 items-center justify-center rounded-xl px-2 text-[10px] font-bold cursor-pointer ${
+              crtEnabled ? 'bg-[#38bdf8] text-black' : 'bg-white/8 text-white/80 hover:bg-white/15'
+            }`}
+          >
+            <Tv size={11} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onToggleSound();
+              retroAudio.click();
+            }}
+            title="Toggle Audio"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/8 text-white/85 hover:bg-white/15 cursor-pointer"
+          >
+            {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
+          </button>
+
+          <div className="hidden @[480px]:flex h-7 shrink-0 items-center px-1.5 text-[10px] font-semibold text-white/90 tabular-nums">
+            {time || '12:00 PM'}
           </div>
-        ))}
-
-        <div className="hidden items-center gap-2 pl-3 text-[11px] font-semibold text-black/85 @[1120px]:flex whitespace-nowrap truncate dark:text-[#a1a1aa]">
-          <span className="font-bold text-black dark:text-white">Haris Kumaar</span>
-          <span>/</span>
-          <span className="truncate">AI-Integrated UX &amp; Product Design</span>
         </div>
       </div>
-
-      {/* Right controls - fully responsive & compact on mobile */}
-      <div className="flex items-center gap-1 sm:gap-1.5 font-mono text-[10px] sm:text-[11px] whitespace-nowrap shrink-0">
-
-        {onEnterRoom && (
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.windowClose();
-              onEnterRoom();
-            }}
-            title="Step Back into 3D Anti-Design Room"
-            className="hidden @[480px]:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#d8ee57] bg-[#d8ee57] px-2 text-[10px] font-bold leading-none text-black hover:bg-black hover:text-[#d8ee57] cursor-pointer"
-          >
-            <span>↩</span>
-            <span className="hidden @[620px]:inline">3D Room</span>
-          </button>
-        )}
-
-        {/* Low-Latency Eco Mode Toggle */}
-        {onToggleLowLatency && (
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.click();
-              onToggleLowLatency();
-            }}
-            title="Toggle Low-Latency Eco Mode (For Low-Spec Devices)"
-            className={`hidden @[760px]:inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2 text-[10px] font-bold leading-none cursor-pointer ${
-              lowLatency
-                ? 'border-[#d8ee57] bg-[#d8ee57] text-black'
-                : 'border-[#3f3f46] bg-[#09090b] text-[#f4f4f5] hover:border-[#d8ee57] hover:text-[#d8ee57]'
-            }`}
-          >
-            <span>⚡ {lowLatency ? 'Eco ON' : 'Eco'}</span>
-          </button>
-        )}
-
-        {onToggleAnime && (
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.click();
-              onToggleAnime();
-            }}
-            title="Toggle 80s Retro Anime (Slam Dunk) Background Loop"
-            className={`flex items-center gap-1 rounded-sm border border-black px-1.5 sm:px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-              animeEnabled ? 'bg-black text-[#d8ee57]' : 'bg-[#e0e0e0] text-black hover:bg-black hover:text-white'
-            }`}
-          >
-            <span>🏀</span>
-            <span className="hidden sm:inline">Slam Dunk</span>
-          </button>
-        )}
-
-        {onToggleEightBit && animeEnabled && (
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.click();
-              onToggleEightBit();
-            }}
-            title="Toggle 8-Bit Retro Pixelated Anime Shader"
-            className={`flex items-center gap-1 rounded-sm border border-black px-1.5 sm:px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-              eightBit ? 'bg-black text-[#d8ee57]' : 'bg-[#e0e0e0] text-black hover:bg-black hover:text-white'
-            }`}
-          >
-            <span>👾</span>
-            <span className="hidden sm:inline">8-Bit</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => {
-            retroAudio.click();
-            onToggleCrt();
-          }}
-          title="Toggle CRT Screen Tube Effect"
-          className={`inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border px-2 text-[10px] font-bold leading-none cursor-pointer ${
-            crtEnabled
-              ? 'border-[#d8ee57] bg-[#d8ee57] text-black'
-              : 'border-[#3f3f46] bg-[#09090b] text-[#f4f4f5] hover:border-[#d8ee57] hover:text-[#d8ee57]'
-          }`}
-        >
-          <Tv size={11} className="shrink-0" />
-          <span className="hidden @[680px]:inline">CRT {crtEnabled ? 'ON' : 'OFF'}</span>
-          <span className="@[680px]:hidden">CRT</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            onToggleSound();
-            retroAudio.click();
-          }}
-          title="Toggle Vintage Macintosh Audio"
-          className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-sm border border-[#3f3f46] bg-[#09090b] px-2 text-[10px] font-bold leading-none text-[#f4f4f5] hover:bg-[#d8ee57] hover:text-black cursor-pointer"
-        >
-          {soundEnabled ? <Volume2 size={11} className="shrink-0" /> : <VolumeX size={11} className="shrink-0" />}
-          <span className="hidden @[720px]:inline">{soundEnabled ? 'SFX ON' : 'SFX OFF'}</span>
-        </button>
-
-        <div className="inline-flex h-7 shrink-0 items-center justify-center font-bold text-[10px] @[640px]:text-[11px] leading-none text-[#f4f4f5] pl-0.5">
-          <span className="@[640px]:hidden">{(time || '12:00 PM').replace(/\s*(AM|PM)$/i, '')}</span>
-          <span className="hidden @[640px]:inline">{time || '12:00 PM'}</span>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
 
