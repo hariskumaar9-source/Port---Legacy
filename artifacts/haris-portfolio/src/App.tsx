@@ -875,17 +875,17 @@ function Home() {
 
   if (sessionExpired) {
     return (
-      <div className="fixed inset-0 z-[200] flex h-[100dvh] w-[100dvw] items-center justify-center bg-black p-4 font-mono text-[#f4f4f5] select-none">
-        <div className="w-full max-w-md border-2 border-[#27272a] bg-[#09090b] shadow-[6px_6px_0px_#18181b]">
-          <div className="flex items-center justify-between border-b-2 border-[#27272a] bg-[#111115] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#d8ee57]">
+      <div className="fixed inset-0 z-[999] flex h-[100dvh] w-[100dvw] items-center justify-center bg-[#060912] p-4 text-white select-none">
+        <div className="flex w-[calc(100vw-32px)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0d111a] shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
+          <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#d8ee57]">
             <span>Haris 12 — Security Gate</span>
-            <span>LVL 10</span>
+            <span className="rounded-full bg-[#d8ee57]/15 px-2 py-0.5 text-[10px]">LVL 10</span>
           </div>
-          <div className="space-y-4 p-6">
-            <h1 className="text-lg font-bold uppercase tracking-tight text-[#ff5f56]">
+          <div className="flex flex-col gap-4 p-5 sm:p-6">
+            <h1 className="text-lg font-bold tracking-tight text-[#ff5f56]">
               Session Expired (5:00 Limit)
             </h1>
-            <p className="text-xs leading-relaxed text-zinc-300">
+            <p className="text-xs leading-relaxed text-white/75">
               For security, guest sessions automatically expire after 5 minutes. Start a fresh session below to re-enter{' '}
               <strong className="text-white">Haris.Room</strong> without reloading the page.
             </p>
@@ -893,7 +893,7 @@ function Home() {
               type="button"
               disabled={reenteringSession}
               onClick={() => void handleReenterSession()}
-              className="w-full cursor-pointer border-2 border-[#d8ee57] bg-[#d8ee57] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:bg-white hover:border-white disabled:opacity-60"
+              className="w-full cursor-pointer rounded-xl bg-[#d8ee57] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-white disabled:opacity-60"
             >
               {reenteringSession ? 'Starting Fresh Session...' : '↻ Re-Enter Haris.Room'}
             </button>
@@ -974,6 +974,8 @@ function Home() {
             width: '640px',
             height: '360px',
             transformOrigin: '0 0',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
             opacity: 0,
             visibility: 'hidden',
           }}
@@ -1649,8 +1651,12 @@ function Home() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => openCaseStudy(project.id)}
-                        className="mac-button inline-flex items-center gap-1 rounded border border-black bg-[#d8ee57] px-2.5 py-1 font-mono text-[10px] font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openCaseStudy(project.id);
+                        }}
+                        className="mac-button inline-flex items-center gap-1 rounded-lg bg-[#d8ee57] px-3 py-1.5 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
                       >
                         <BookOpen size={11} /> Case Study <ArrowUpRight size={10} />
                       </button>

@@ -816,8 +816,9 @@ function drawCrtScreenCanvas(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Render iridescent glass soap bubbles bouncing smoothly off ALL 4 edges
-  for (let i = 0; i < BUBBLE_SPECS.length; i++) {
+  // Render iridescent glass soap bubbles bouncing smoothly off ALL 4 edges (lighter count on mobile/tablet)
+  const bubbleCount = w <= 700 ? 9 : BUBBLE_SPECS.length;
+  for (let i = 0; i < bubbleCount; i++) {
     const b = BUBBLE_SPECS[i];
     const cx = reflectCoord(b.x0 + b.vx * time, b.r + 4, w - b.r - 4);
     const cy = reflectCoord(b.y0 + b.vy * time, b.r + 4, h - b.r - 4);
@@ -904,6 +905,10 @@ export function MacintoshRoom3D({
   const focusedOnTvRef = useRef(false);
   const [focusedOnCat, setFocusedOnCat] = useState(false);
   const focusedOnCatRef = useRef(false);
+  const [focusedOnBed, setFocusedOnBed] = useState(false);
+  const focusedOnBedRef = useRef(false);
+  const [focusedOnSofa, setFocusedOnSofa] = useState(false);
+  const focusedOnSofaRef = useRef(false);
   const [focusedPoster, setFocusedPoster] = useState<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -929,6 +934,12 @@ export function MacintoshRoom3D({
   useEffect(() => {
     focusedOnCatRef.current = focusedOnCat;
   }, [focusedOnCat]);
+  useEffect(() => {
+    focusedOnBedRef.current = focusedOnBed;
+  }, [focusedOnBed]);
+  useEffect(() => {
+    focusedOnSofaRef.current = focusedOnSofa;
+  }, [focusedOnSofa]);
   useEffect(() => {
     focusedPosterRef.current = focusedPoster;
   }, [focusedPoster]);
@@ -1987,6 +1998,8 @@ export function MacintoshRoom3D({
       targetSize: 2.38,
       rotY: -Math.PI / 2,
       groundY: true,
+      actionId: 'focus-sofa',
+      label: 'Lounge Sofa (Click to Zoom)',
     });
 
     // 3D Bed (bed_(1).glb true vertices already span Y: 0.000..1.055 — keep groundY: false so rotated AABB never lifts it!)
@@ -2011,6 +2024,7 @@ export function MacintoshRoom3D({
           if ((c as THREE.Mesh).isMesh) {
             c.castShadow = true;
             c.receiveShadow = true;
+            registerInteractive(c, 'focus-bed', 'Studio Bed (Click to Zoom)');
           }
         });
         // True vertex bounds: X -0.885..0.881, Y 0.000..1.055, Z -1.163..1.044 -> seat directly on y = 0!
@@ -2810,13 +2824,15 @@ export function MacintoshRoom3D({
       },
     });
 
-    // 3D Rolling Ergonomic Studio Chair next to the Macintosh System (shifted clear of deeper desk)
+    // 3D Rolling Ergonomic Studio Chair centered in front of the desk (double-click to roll in all directions!)
     const chairGroup = new THREE.Group();
-    chairGroup.position.set(-1.12, 0, 1.32);
-    chairGroup.rotation.y = 0.48;
+    chairGroup.position.set(0, 0, 1.35);
+    chairGroup.rotation.y = 0;
     const chairSwivel = new THREE.Group();
     chairGroup.add(chairSwivel);
     let chairSpinVel = 0;
+    let chairVelX = 0;
+    let chairVelZ = 0;
 
     const chromeMat = new THREE.MeshStandardMaterial({ color: '#d4d8df', metalness: 0.85, roughness: 0.18 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: '#141519', roughness: 0.6 });
@@ -3629,8 +3645,8 @@ export function MacintoshRoom3D({
     macBodyGroup.add(bezelInner);
 
     const crtCanvas = document.createElement('canvas');
-    crtCanvas.width = 960;
-    crtCanvas.height = 540;
+    crtCanvas.width = isMobileOrTablet ? 640 : 960;
+    crtCanvas.height = isMobileOrTablet ? 360 : 540;
     const crtCtx = crtCanvas.getContext('2d')!;
     const crtTex = new THREE.CanvasTexture(crtCanvas);
     crtTex.colorSpace = THREE.SRGBColorSpace;
@@ -3996,14 +4012,38 @@ export function MacintoshRoom3D({
           retroAudio.windowOpen();
           setFocusedPoster(null);
           setFocusedOnTv(false);
+          setFocusedOnCat(false);
+          setFocusedOnBed(false);
+          setFocusedOnSofa(false);
           setFocusedOnDeck(false);
           setFocusedOnRack((prev) => !prev);
         } else if (actionId === 'focus-deck') {
           retroAudio.windowOpen();
           setFocusedPoster(null);
           setFocusedOnTv(false);
+          setFocusedOnCat(false);
+          setFocusedOnBed(false);
+          setFocusedOnSofa(false);
           setFocusedOnRack(false);
           setFocusedOnDeck((prev) => !prev);
+        } else if (actionId === 'focus-bed') {
+          retroAudio.windowOpen();
+          setFocusedPoster(null);
+          setFocusedOnTv(false);
+          setFocusedOnCat(false);
+          setFocusedOnSofa(false);
+          setFocusedOnRack(false);
+          setFocusedOnDeck(false);
+          setFocusedOnBed((prev) => !prev);
+        } else if (actionId === 'focus-sofa') {
+          retroAudio.windowOpen();
+          setFocusedPoster(null);
+          setFocusedOnTv(false);
+          setFocusedOnCat(false);
+          setFocusedOnBed(false);
+          setFocusedOnRack(false);
+          setFocusedOnDeck(false);
+          setFocusedOnSofa((prev) => !prev);
         } else if (actionId.startsWith('focus-poster-')) {
           const pTarget = posterZoomTargets[actionId];
           if (pTarget) {
@@ -4064,13 +4104,28 @@ export function MacintoshRoom3D({
         setFocusedOnRack(false);
         setFocusedOnDeck(false);
         setFocusedOnTv(false);
+        setFocusedOnBed(false);
+        setFocusedOnSofa(false);
         setFocusedOnCat((prev) => !prev);
+      } else if (hits.length > 0 && hits[0].object.userData.actionId === 'spin-chair') {
+        retroAudio.click();
+        const ang = Math.random() * Math.PI * 2;
+        const speed = 2.6 + Math.random() * 1.4;
+        chairVelX = Math.cos(ang) * speed;
+        chairVelZ = Math.sin(ang) * speed;
+        chairSpinVel = (Math.random() > 0.5 ? 1 : -1) * 10.5;
       }
     };
     domEl.addEventListener('dblclick', onDblClickCat);
     const onKeyDownZoomOut = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (focusedOnCatRef.current) {
+        if (focusedOnBedRef.current) {
+          retroAudio.click();
+          setFocusedOnBed(false);
+        } else if (focusedOnSofaRef.current) {
+          retroAudio.click();
+          setFocusedOnSofa(false);
+        } else if (focusedOnCatRef.current) {
           retroAudio.click();
           setFocusedOnCat(false);
         } else if (focusedOnTvRef.current) {
@@ -4094,7 +4149,13 @@ export function MacintoshRoom3D({
     };
     const onContextMenuZoomOut = (e: MouseEvent) => {
       e.preventDefault();
-      if (focusedOnCatRef.current) {
+      if (focusedOnBedRef.current) {
+        retroAudio.click();
+        setFocusedOnBed(false);
+      } else if (focusedOnSofaRef.current) {
+        retroAudio.click();
+        setFocusedOnSofa(false);
+      } else if (focusedOnCatRef.current) {
         retroAudio.click();
         setFocusedOnCat(false);
       } else if (focusedOnTvRef.current) {
@@ -4350,10 +4411,24 @@ export function MacintoshRoom3D({
         jt.mesh.position.y = jt.baseY + Math.abs(Math.sin(elapsed * 3.4 + idx * 0.75)) * 0.095;
       });
 
-      // Rolling chair spin decay
+      // Rolling chair swivel spin + multi-directional floor glide bounded inside the room
       if (Math.abs(chairSpinVel) > 0.01) {
         chairSwivel.rotation.y += chairSpinVel * dt;
-        chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.2);
+        chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.0);
+      }
+      if (Math.abs(chairVelX) > 0.01 || Math.abs(chairVelZ) > 0.01) {
+        chairGroup.position.x += chairVelX * dt;
+        chairGroup.position.z += chairVelZ * dt;
+        if (chairGroup.position.x < -2.35 || chairGroup.position.x > 2.05) {
+          chairVelX *= -0.7;
+          chairGroup.position.x = THREE.MathUtils.clamp(chairGroup.position.x, -2.35, 2.05);
+        }
+        if (chairGroup.position.z < 1.05 || chairGroup.position.z > 3.25) {
+          chairVelZ *= -0.7;
+          chairGroup.position.z = THREE.MathUtils.clamp(chairGroup.position.z, 1.05, 3.25);
+        }
+        chairVelX = THREE.MathUtils.lerp(chairVelX, 0, dt * 2.1);
+        chairVelZ = THREE.MathUtils.lerp(chairVelZ, 0, dt * 2.1);
       }
 
       // Sakura Tree gentle breeze sway (only tree sways; pot stays planted) & drifting falling petals
@@ -4408,8 +4483,10 @@ export function MacintoshRoom3D({
       const isDeckFocused = focusedOnDeckRef.current && !isFocused && !isRackFocused;
       const isTvFocused = focusedOnTvRef.current && !isFocused && !isRackFocused && !isDeckFocused;
       const isCatFocused = focusedOnCatRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused;
-      const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused ? focusedPosterRef.current : null;
-      if (isFocused || isRackFocused || isDeckFocused || isTvFocused || isCatFocused || posterFocus) {
+      const isBedFocused = focusedOnBedRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused;
+      const isSofaFocused = focusedOnSofaRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused;
+      const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused ? focusedPosterRef.current : null;
+      if (isFocused || isRackFocused || isDeckFocused || isTvFocused || isCatFocused || isBedFocused || isSofaFocused || posterFocus) {
         targetYaw = 0;
         targetPitch = 0;
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, dt * 10);
@@ -4449,9 +4526,19 @@ export function MacintoshRoom3D({
         target: new THREE.Vector3(3.35, 0.24, 1.35),
         fov: 44,
       };
+      const bedPose = {
+        pos: new THREE.Vector3(0.05, 1.55, 2.25),
+        target: new THREE.Vector3(1.45, 0.52, 4.30),
+        fov: 46,
+      };
+      const sofaPose = {
+        pos: new THREE.Vector3(-1.35, 1.25, 2.05),
+        target: new THREE.Vector3(-3.58, 0.55, 1.65),
+        fov: 46,
+      };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
-      const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : posterPose ? posterPose : roomPose;
-      const isFreeRoomOrbit = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !posterPose;
+      const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : posterPose ? posterPose : roomPose;
+      const isFreeRoomOrbit = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
       const dynamicTarget = goalPose.target.clone();
       const desiredUp = new THREE.Vector3(0, 1, 0);
@@ -4549,7 +4636,7 @@ export function MacintoshRoom3D({
           macCabinet.getWorldPosition(macCenterWorld);
           const nearMacCloseUp =
             currentCamPos.distanceTo(macCenterWorld) < 2.25 && !isTvFocused;
-          if (!isRackFocused && !isDeckFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
+          if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
             const nextTransform = computeMatrix3d(640, 360, p0, p1, p2, p3);
             if (!lastTvVisible) {
               tvEl.style.visibility = 'visible';
@@ -4858,7 +4945,23 @@ export function MacintoshRoom3D({
         </div>
       )}
 
-      {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && !focusedOnCat && (
+      {!focusedOnMac && (focusedOnBed || focusedOnSofa) && (
+        <div className="absolute bottom-[96px] sm:bottom-[86px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.click();
+              setFocusedOnBed(false);
+              setFocusedOnSofa(false);
+            }}
+            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+          >
+            ← Back to 360° Room
+          </button>
+        </div>
+      )}
+
+      {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && !focusedOnCat && !focusedOnBed && !focusedOnSofa && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
           {hotspots.map(
             (h) =>

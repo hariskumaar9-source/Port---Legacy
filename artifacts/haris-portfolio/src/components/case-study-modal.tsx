@@ -633,9 +633,10 @@ export function CaseStudyModal({
 
   return (
     <div
-      className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-2.5 sm:p-4 backdrop-blur-md select-none"
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 p-2.5 sm:p-5 backdrop-blur-md select-none"
       role="dialog"
       aria-modal="true"
+      onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           retroAudio.windowClose();
