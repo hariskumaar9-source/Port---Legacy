@@ -2069,7 +2069,8 @@ export function MacintoshRoom3D({
     // 3D Bed (bed_(1).glb true vertices already span Y: 0.000..1.055 — keep groundY: false so rotated AABB never lifts it!)
     const bedGroup = new THREE.Group();
     bedGroup.position.set(1.45, 0, 4.30);
-    bedGroup.rotation.y = Math.PI;
+    // Face bed directly toward the TV (-Z) with headboard resting against the front stone wall
+    bedGroup.rotation.y = 0;
     const bedFrameGroup = new THREE.Group();
     const bedFallback = new THREE.Mesh(
       new THREE.BoxGeometry(1.62, 0.42, 2.12),
@@ -3476,11 +3477,13 @@ export function MacintoshRoom3D({
     macCabinet.receiveShadow = true;
     macBodyGroup.add(macCabinet);
 
-    // Real 3D Macintosh 128K (1984) casing — replaces ALL old procedural Mac parts & aligns 4:3 CRT screen cleanly!
+    // Real 3D Macintosh 128K (1984) full setup — replaces ALL old procedural Mac body, keyboard, mouse, and drive!
     const mac128kSlot = new THREE.Group();
     macBodyGroup.add(mac128kSlot);
     let activeCrtW = 0.775;
     let activeCrtH = 0.465;
+    let floppyEjectZ = 0.36;
+    let floppyInsertZ = 0.19;
     gltfLoader.load(
       '/models/mac_128k.glb',
       (gltf) => {
@@ -3493,11 +3496,10 @@ export function MacintoshRoom3D({
           if (nm.includes('screen')) {
             screenMesh = c as THREE.Mesh;
             c.visible = false;
-          } else if (nm.includes('key') || nm.includes('mouse')) {
-            c.visible = false;
           } else if (nm.includes('computer_computer')) {
             bodyMesh = c as THREE.Mesh;
           }
+          // Keep authentic keyboard, mouse, cords, vents, ports, and chassis visible!
           c.castShadow = true;
           c.receiveShadow = true;
         });
@@ -3506,7 +3508,7 @@ export function MacintoshRoom3D({
         pivot.add(model);
         pivot.updateMatrixWorld(true);
 
-        // Measure ONLY the main chassis mesh so hidden keyboard/cables never skew center or scale
+        // Measure ONLY the main chassis mesh so keyboard/cables never skew center or height
         const measureTarget = bodyMesh || model;
         const rawB = new THREE.Box3().setFromObject(measureTarget);
         const rawSz = rawB.getSize(new THREE.Vector3());
@@ -3520,7 +3522,7 @@ export function MacintoshRoom3D({
         pivot.position.set(-bodyC.x, -bodyB.min.y, -bodyC.z);
         pivot.updateMatrixWorld(true);
 
-        // Hide ALL old procedural Mac cabinet/vent/port/bezel/logo parts cleanly (keep live CRT, floppy, power!)
+        // Hide ALL old procedural Mac cabinet, keyboard, mouse, pad, and external drive parts cleanly
         macBodyGroup.children.forEach((child) => {
           if (
             child !== mac128kSlot &&
@@ -3532,6 +3534,10 @@ export function MacintoshRoom3D({
             child.visible = false;
           }
         });
+        extDriveGroup.visible = false;
+        kbGroup.visible = false;
+        mousepad.visible = false;
+        mouseGroup.visible = false;
 
         mac128kSlot.add(pivot);
         macBodyGroup.updateMatrixWorld(true);
@@ -3546,15 +3552,16 @@ export function MacintoshRoom3D({
           activeCrtH = Math.max(0.20, sSz.y * invStation * 0.96);
           crtScreenMesh.geometry.dispose();
           crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
-          // Convert screen world bounds cleanly into macBodyGroup-local coords
           const localCenter = macBodyGroup.worldToLocal(sC.clone());
           crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.012);
           crtScreenMesh.visible = true;
 
-          // Reposition floppy disk & power switch cleanly onto mac_128k front lower bezel
-          floppyGroup.position.set(localCenter.x + activeCrtW * 0.22, 0.24, localCenter.z + 0.08);
-          powerSwitch.position.set(localCenter.x + activeCrtW * 0.44, 0.14, localCenter.z + 0.03);
-          powerLed.position.set(localCenter.x + activeCrtW * 0.44, 0.19, localCenter.z + 0.03);
+          // Align floppy disk directly with mac_128k's real horizontal floppy slot
+          floppyEjectZ = localCenter.z + 0.075;
+          floppyInsertZ = localCenter.z - 0.085;
+          floppyGroup.position.set(localCenter.x + activeCrtW * 0.21, 0.275, floppyEjectZ);
+          powerSwitch.visible = false;
+          powerLed.visible = false;
         }
       },
       undefined,
@@ -4216,7 +4223,7 @@ export function MacintoshRoom3D({
 
       const targetFloppy = propsRef.current.floppyInserted ? 1 : 0;
       anim.floppyProgress = THREE.MathUtils.lerp(anim.floppyProgress, targetFloppy, dt * 8);
-      floppyGroup.position.z = THREE.MathUtils.lerp(0.36, 0.19, anim.floppyProgress);
+      floppyGroup.position.z = THREE.MathUtils.lerp(floppyEjectZ, floppyInsertZ, anim.floppyProgress);
       const isFloppyMoving = Math.abs(anim.floppyProgress - targetFloppy) > 0.02;
       floppyLedMat.color.setHex(isFloppyMoving ? 0xffb830 : propsRef.current.floppyInserted ? 0x39e658 : 0x223322);
 
