@@ -571,13 +571,14 @@ export function MacWindow({
 
   if (!isOpen) return null;
 
-  const menuBarH = MAC_MENUBAR_HEIGHT;
+  const topSafe = 12;
+  const bottomDockSafe = 68;
   const isCompact = viewport.width < 640;
   const isShort = viewport.height < 520;
   const numDefaultWidth = typeof defaultSize.width === 'number' ? defaultSize.width : 720;
   const numDefaultHeight = typeof defaultSize.height === 'number' ? defaultSize.height : 520;
 
-  const usableHeight = Math.max(160, viewport.height - menuBarH);
+  const usableHeight = Math.max(160, viewport.height - topSafe - bottomDockSafe);
   const responsiveWidth = isCompact
     ? Math.max(240, viewport.width - 12)
     : Math.min(numDefaultWidth, Math.max(280, viewport.width - 24));
@@ -589,8 +590,8 @@ export function MacWindow({
     ? 6
     : Math.max(8, Math.min(defaultPos.x, viewport.width - responsiveWidth - 8));
   const initialY = isCompact || isShort
-    ? menuBarH + 4
-    : Math.max(menuBarH + 4, Math.min(defaultPos.y, viewport.height - responsiveHeight - 8));
+    ? topSafe
+    : Math.max(topSafe, Math.min(defaultPos.y, viewport.height - bottomDockSafe - responsiveHeight - 4));
 
   const isMaxActive = maximized;
 
@@ -605,8 +606,8 @@ export function MacWindow({
       dragConstraints={{
         left: -initialX + 4,
         right: Math.max(0, viewport.width - initialX - 120),
-        top: -initialY + menuBarH,
-        bottom: Math.max(menuBarH, viewport.height - initialY - 44),
+        top: -initialY + topSafe,
+        bottom: Math.max(topSafe, viewport.height - initialY - bottomDockSafe - 36),
       }}
       onMouseDown={onFocus}
       onTouchStart={onFocus}
@@ -623,14 +624,14 @@ export function MacWindow({
         x: dragX,
         y: dragY,
         position: 'absolute',
-        left: isMaxActive ? 0 : initialX,
-        right: isMaxActive ? 0 : undefined,
-        top: isMaxActive ? menuBarH : initialY,
-        bottom: isMaxActive && !collapsed ? 0 : undefined,
-        width: isMaxActive ? '100%' : responsiveWidth,
-        height: collapsed ? 'auto' : isMaxActive ? `calc(100% - ${menuBarH}px)` : responsiveHeight,
-        maxWidth: isMaxActive ? '100%' : isCompact ? 'calc(100% - 8px)' : 'calc(100% - 12px)',
-        maxHeight: `calc(100% - ${menuBarH}px)`,
+        left: isMaxActive ? 8 : initialX,
+        right: isMaxActive ? 8 : undefined,
+        top: isMaxActive ? topSafe : initialY,
+        bottom: isMaxActive && !collapsed ? bottomDockSafe : undefined,
+        width: isMaxActive ? 'calc(100% - 16px)' : responsiveWidth,
+        height: collapsed ? 'auto' : isMaxActive ? `calc(100% - ${topSafe + bottomDockSafe}px)` : responsiveHeight,
+        maxWidth: isMaxActive ? 'calc(100% - 16px)' : isCompact ? 'calc(100% - 8px)' : 'calc(100% - 12px)',
+        maxHeight: `calc(100% - ${topSafe + bottomDockSafe}px)`,
         touchAction: isCompact || isShort ? 'pan-y' : 'auto',
       }}
       className={`flex flex-col border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none dark:border-[#27272a] dark:bg-[#000000] dark:text-[#e4e4e7] ${

@@ -1010,7 +1010,7 @@ function Home() {
             {/* Minimal editorial top bar (P10 Pesquera Diez inspired) */}
             <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.26em] text-zinc-400">
               <span>Haris.Room</span>
-              <span>3D Studio Experience</span>
+              <span>3D Studio Experience · v19</span>
             </div>
 
             {/* Centerpiece oversized kinetic percentage counter with generous spacing */}

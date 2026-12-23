@@ -754,21 +754,29 @@ function drawAnimeTvCanvas(ctx: CanvasRenderingContext2D, channel: number, time:
 function drawCrtScreenCanvas(
   ctx: CanvasRenderingContext2D,
   powerLevel: number,
-  floppyInserted: boolean,
+  _floppyInserted: boolean,
   time: number,
-  activeWindowTitle: string
+  _activeWindowTitle: string,
+  focusedMode = false
 ) {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
 
-  ctx.fillStyle = '#070a0d';
+  // Solid deep slate backdrop when live Haris 12 HTML overlay is active (zero bleed or overlap!)
+  if (focusedMode) {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+
+  ctx.fillStyle = '#060912';
   ctx.fillRect(0, 0, w, h);
 
   if (powerLevel <= 0.02) {
     const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+    grad.addColorStop(0, 'rgba(255,255,255,0.05)');
     grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-    grad.addColorStop(1, 'rgba(255,255,255,0.03)');
+    grad.addColorStop(1, 'rgba(255,255,255,0.02)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
     return;
@@ -781,174 +789,171 @@ function drawCrtScreenCanvas(
   ctx.scale(scaleX, scaleY);
   ctx.translate(-w / 2, -h / 2);
 
-  ctx.fillStyle = '#000000';
+  // Sleek modern Haris 12 midnight-indigo gradient wallpaper
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, '#070b15');
+  bgGrad.addColorStop(0.5, '#0d1428');
+  bgGrad.addColorStop(1, '#080c16');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = 'rgba(216, 238, 87, 0.16)';
-  for (let gx = 10; gx < w; gx += 18) {
-    for (let gy = 38; gy < h; gy += 18) {
-      ctx.fillRect(gx, gy, 2, 2);
-    }
-  }
-
-  ctx.fillStyle = '#050507';
-  ctx.fillRect(0, 0, w, 34);
-  ctx.fillStyle = '#090d16';
+  // Softly drifting cyan / indigo / lime aurora orbs
+  const orb1X = w * 0.38 + Math.sin(time * 0.65) * 90;
+  const orb1Y = h * 0.42 + Math.cos(time * 0.5) * 45;
+  const g1 = ctx.createRadialGradient(orb1X, orb1Y, 12, orb1X, orb1Y, 270);
+  g1.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+  g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = g1;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#182644';
+
+  const orb2X = w * 0.68 + Math.cos(time * 0.55) * 75;
+  const orb2Y = h * 0.48 + Math.sin(time * 0.72) * 40;
+  const g2 = ctx.createRadialGradient(orb2X, orb2Y, 10, orb2X, orb2Y, 230);
+  g2.addColorStop(0, 'rgba(129, 140, 248, 0.28)');
+  g2.addColorStop(1, 'rgba(129, 140, 248, 0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, w, h);
+
+  const orb3X = w * 0.52 + Math.sin(time * 0.42) * 55;
+  const orb3Y = h * 0.62;
+  const g3 = ctx.createRadialGradient(orb3X, orb3Y, 8, orb3X, orb3Y, 190);
+  g3.addColorStop(0, 'rgba(216, 238, 87, 0.14)');
+  g3.addColorStop(1, 'rgba(216, 238, 87, 0)');
+  ctx.fillStyle = g3;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle top-left glass badge
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
   ctx.beginPath();
-  ctx.arc(w * 0.5, h * 0.42, 230, 0, Math.PI * 2);
+  ctx.roundRect(28, 22, 196, 30, 15);
   ctx.fill();
   ctx.fillStyle = '#38bdf8';
-  ctx.font = '700 26px Satoshi, Inter, sans-serif';
-  ctx.fillText('HARIS 12', 24, 42);
-  // Centered floating Windows-12-style bottom taskbar preview
-  ctx.fillStyle = 'rgba(12, 15, 22, 0.92)';
-  ctx.fillRect(w * 0.22, h - 48, w * 0.56, 36);
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(w * 0.26, h - 38, 16, 16);
-  ctx.fillStyle = '#d8ee57';
-  ctx.fillRect(w * 0.28, h - 29, 7, 7);
+  ctx.beginPath();
+  ctx.arc(46, 37, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.font = '700 14px Satoshi, Inter, sans-serif';
+  ctx.fillText('Haris 12  ·  v19', 60, 42);
 
-  const icons = ['01_Work', '02_Exp', '03_Skills', '04_About', '05_Mail'];
-  icons.forEach((lbl, idx) => {
-    const ix = 22;
-    const iy = 54 + idx * 74;
-    ctx.lineWidth = 2.2;
-    if (idx === 0) {
-      // Filled Retro Yellow Folder with tab
-      ctx.fillStyle = '#f5cb42';
-      ctx.strokeStyle = '#111111';
-      ctx.fillRect(ix, iy + 2, 18, 8);
-      ctx.strokeRect(ix, iy + 2, 18, 8);
-      ctx.fillStyle = '#ffea88';
-      ctx.fillRect(ix, iy + 8, 42, 26);
-      ctx.strokeRect(ix, iy + 8, 42, 26);
-      ctx.fillStyle = '#fff5bd';
-      ctx.fillRect(ix + 2, iy + 10, 38, 4);
-    } else if (idx === 1) {
-      // Filled Retro Terminal Icon (>_)
-      ctx.fillStyle = '#18181b';
-      ctx.strokeStyle = '#78ff88';
-      ctx.fillRect(ix, iy + 4, 42, 30);
-      ctx.strokeRect(ix, iy + 4, 42, 30);
-      ctx.fillStyle = '#27272a';
-      ctx.fillRect(ix + 2, iy + 6, 38, 6);
-      ctx.fillStyle = '#78ff88';
-      ctx.font = 'bold 16px monospace';
-      ctx.fillText('>_', ix + 8, iy + 27);
-    } else if (idx === 2 || idx === 3) {
-      // Filled White Document Sheet with dog-ear fold & text lines
-      ctx.fillStyle = '#f4f4f5';
-      ctx.strokeStyle = '#111111';
-      ctx.beginPath();
-      ctx.moveTo(ix + 4, iy + 2);
-      ctx.lineTo(ix + 30, iy + 2);
-      ctx.lineTo(ix + 38, iy + 10);
-      ctx.lineTo(ix + 38, iy + 36);
-      ctx.lineTo(ix + 4, iy + 36);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#d4d4d8';
-      ctx.beginPath();
-      ctx.moveTo(ix + 30, iy + 2);
-      ctx.lineTo(ix + 30, iy + 10);
-      ctx.lineTo(ix + 38, iy + 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = idx === 3 ? '#84cc16' : '#27272a';
-      ctx.fillRect(ix + 10, iy + 14, 18, 4);
-      ctx.fillStyle = '#52525b';
-      ctx.fillRect(ix + 10, iy + 22, 22, 3);
-      ctx.fillRect(ix + 10, iy + 28, 16, 3);
-    } else {
-      // Filled Blue/White Mail Envelope with V-flap
-      ctx.fillStyle = '#d4e4ff';
-      ctx.strokeStyle = '#111111';
-      ctx.fillRect(ix, iy + 6, 42, 26);
-      ctx.strokeRect(ix, iy + 6, 42, 26);
-      ctx.beginPath();
-      ctx.moveTo(ix + 1, iy + 7);
-      ctx.lineTo(ix + 21, iy + 21);
-      ctx.lineTo(ix + 41, iy + 7);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#f4f4f5';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText(lbl, 14, iy + 52);
+  // Centered 4-pane Haris 12 spoof logo
+  const lx = w * 0.5 - 24;
+  const ly = 96;
+  const panes = [
+    [0, 0, '#38bdf8'],
+    [26, 0, '#818cf8'],
+    [0, 26, '#60a5fa'],
+    [26, 26, '#d8ee57'],
+  ] as const;
+  panes.forEach(([px, py, col]) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(lx + px, ly + py, 22, 22, 5);
+    ctx.fill();
   });
 
-  const wx = 118;
-  const wy = 56;
-  const ww = w - 146;
-  const wh = h - 116;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 40px Satoshi, Inter, sans-serif';
+  ctx.fillText('Haris 12', w * 0.5, 196);
+  ctx.fillStyle = 'rgba(255,255,255,0.58)';
+  ctx.font = '500 16px Satoshi, Inter, sans-serif';
+  ctx.fillText('Definitely Not Windows 12™  ·  Click to Enter', w * 0.5, 224);
 
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(wx + 7, wy + 7, ww, wh);
-  ctx.fillStyle = '#050507';
-  ctx.fillRect(wx, wy, ww, wh);
-  ctx.strokeStyle = '#3f3f46';
-  ctx.lineWidth = 3.5;
-  ctx.strokeRect(wx, wy, ww, wh);
+  // Reprised 2x2 cycling showcase tiles matching live Haris 12 OS
+  const tiles = [
+    { title: 'Works', sub: 'Case Studies & Live Builds', col: '#f59e0b' },
+    { title: 'Experience', sub: 'UX · Full-Stack · DevOps', col: '#10b981' },
+    { title: 'Games', sub: 'Arcade Mini-Apps', col: '#f43f5e' },
+    { title: 'Connect Me', sub: 'Start a Conversation', col: '#38bdf8' },
+  ];
+  const activeIdx = Math.floor(time / 1.6) % tiles.length;
+  const cardW = 310;
+  const cardH = 88;
+  const gapX = 24;
+  const gapY = 20;
+  const startX = (w - (cardW * 2 + gapX)) * 0.5;
+  const startY = 268;
 
-  ctx.fillStyle = '#0f0f14';
-  ctx.fillRect(wx, wy, ww, 32);
-  ctx.fillStyle = '#27272a';
-  ctx.fillRect(wx, wy + 31, ww, 2);
-  ctx.fillStyle = '#3f3f46';
-  for (let py = wy + 7; py < wy + 26; py += 5) {
-    ctx.fillRect(wx + 34, py, ww - 54, 1.5);
-  }
-  ctx.fillStyle = '#050507';
-  ctx.fillRect(wx + 90, wy + 5, ww - 180, 22);
-  ctx.fillStyle = '#f4f4f5';
-  ctx.font = 'bold 15px monospace';
-  ctx.fillText(activeWindowTitle || 'HarisOS — Portfolio', wx + 104, wy + 21);
+  ctx.textAlign = 'left';
+  tiles.forEach((tile, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const cx = startX + col * (cardW + gapX);
+    const cy = startY + row * (cardH + gapY);
+    const isAct = idx === activeIdx;
 
-  ctx.fillStyle = '#d8ee57';
-  ctx.fillRect(wx + 20, wy + 50, ww - 40, 68);
-  ctx.strokeStyle = '#000000';
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(wx + 20, wy + 50, ww - 40, 68);
-  ctx.fillStyle = '#000000';
-  ctx.font = 'bold 21px monospace';
-  ctx.fillText('HARIS KUMAAR // PRODUCT & UX', wx + 36, wy + 82);
-  ctx.font = '15px monospace';
-  ctx.fillText('CLICK SCREEN TO FOCUS SYSTEM', wx + 36, wy + 106);
+    ctx.fillStyle = isAct ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)';
+    ctx.strokeStyle = isAct ? tile.col : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = isAct ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cardW, cardH, 16);
+    ctx.fill();
+    ctx.stroke();
 
-  const cards = ['Aula Dates', 'Vamvora', 'Calli', 'Healora'];
-  cards.forEach((c, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const cx = wx + 20 + col * ((ww - 56) / 2 + 16);
-    const cy = wy + 136 + row * 86;
-    const cw = (ww - 56) / 2;
-    ctx.fillStyle = '#0d0d11';
-    ctx.fillRect(cx, cy, cw, 70);
-    ctx.strokeStyle = '#27272a';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(cx, cy, cw, 70);
-    ctx.fillStyle = '#f4f4f5';
-    ctx.font = 'bold 16px monospace';
-    ctx.fillText(`0${i + 1}. ${c}`, cx + 14, cy + 30);
-    ctx.fillStyle = '#d8ee57';
-    ctx.font = '14px monospace';
-    ctx.fillText('Case Study ↗', cx + 14, cy + 54);
+    ctx.fillStyle = tile.col;
+    ctx.beginPath();
+    ctx.roundRect(cx + 18, cy + 22, 42, 42, 11);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 20px Satoshi, Inter, sans-serif';
+    ctx.fillText(tile.title, cx + 76, cy + 40);
+    ctx.fillStyle = 'rgba(255,255,255,0.58)';
+    ctx.font = '500 13px Satoshi, Inter, sans-serif';
+    ctx.fillText(tile.sub, cx + 76, cy + 62);
   });
 
-  if (floppyInserted) {
-    ctx.fillStyle = '#111116';
-    ctx.fillRect(wx + 20, wy + wh - 44, ww - 40, 28);
-    ctx.fillStyle = '#d8ee57';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('● FLOPPY MOUNTED: HARIS_PORTFOLIO_1.44MB.DSK', wx + 30, wy + wh - 25);
-  }
+  // Centered floating glassmorphic bottom taskbar (exact preview of live Haris 12 dock!)
+  const dockW = 460;
+  const dockH = 54;
+  const dockX = (w - dockW) * 0.5;
+  const dockY = h - 72;
+  ctx.fillStyle = 'rgba(12, 15, 22, 0.88)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(dockX, dockY, dockW, dockH, 18);
+  ctx.fill();
+  ctx.stroke();
 
-  const curX = w * 0.55 + Math.sin(time * 1.8) * 70;
-  const curY = h * 0.58 + Math.cos(time * 1.3) * 42;
+  panes.forEach(([px, py, col]) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(dockX + 20 + px * 0.34, dockY + 18 + py * 0.34, 8, 8, 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(dockX + 54, dockY + 15, 1.5, 24);
+  tiles.forEach((tile, idx) => {
+    const ix = dockX + 74 + idx * 62;
+    const isAct = idx === activeIdx;
+    ctx.fillStyle = isAct ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    ctx.beginPath();
+    ctx.roundRect(ix, dockY + 11, 44, 32, 9);
+    ctx.fill();
+    ctx.fillStyle = tile.col;
+    ctx.beginPath();
+    ctx.arc(ix + 22, dockY + 27, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(dockX + 332, dockY + 15, 1.5, 24);
   ctx.fillStyle = '#d8ee57';
+  ctx.beginPath();
+  ctx.roundRect(dockX + 348, dockY + 15, 58, 24, 9);
+  ctx.fill();
+  ctx.fillStyle = '#000000';
+  ctx.textAlign = 'center';
+  ctx.font = '700 11px Satoshi, Inter, sans-serif';
+  ctx.fillText('ENTER', dockX + 377, dockY + 31);
+
+  // Smooth gliding cursor
+  const curX = w * 0.5 + Math.sin(time * 1.1) * 140;
+  const curY = h * 0.56 + Math.cos(time * 0.85) * 48;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#090d16';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(curX, curY);
   ctx.lineTo(curX, curY + 22);
@@ -956,14 +961,7 @@ function drawCrtScreenCanvas(
   ctx.lineTo(curX + 15, curY + 17);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
   ctx.stroke();
-
-  ctx.fillStyle = 'rgba(0,0,0,0.14)';
-  for (let sy = 0; sy < h; sy += 4) {
-    ctx.fillRect(0, sy, w, 1);
-  }
 
   ctx.restore();
 }
@@ -1953,6 +1951,8 @@ export function MacintoshRoom3D({
     // High-end Sash Windows (window_(1).glb) facing straight into the room; pane displays exact night_sky.glb texture
     const realNightSkyTex = new THREE.TextureLoader().load('/textures/night_sky_0.png');
     realNightSkyTex.colorSpace = THREE.SRGBColorSpace;
+    realNightSkyTex.wrapS = THREE.RepeatWrapping;
+    realNightSkyTex.wrapT = THREE.RepeatWrapping;
     posterTextures.push(realNightSkyTex);
     windowFrameSlots.forEach((slot) => {
       // Exact night_sky_visible_spectrum_monochromatic.glb sky texture (no painted stars, moon, buildings, or shooting stars)
@@ -2659,7 +2659,7 @@ export function MacintoshRoom3D({
 
     // Framed wall posters (widened gap around hanging_monitor TV for zero overlap)
     addImagePoster(-1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
-    addImagePoster(1.56, 2.26, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
+    addImagePoster(1.92, 2.26, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
     addImagePoster(-3.00, 2.15, -2.46, 0, 0.92, 1.20, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
     addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
@@ -2836,13 +2836,7 @@ export function MacintoshRoom3D({
     addSurroundSpeaker(4.02, 4.18, 5.26, -(3 * Math.PI) / 4, 0.9, '9.1.6 Rear-Right Surround');
     // Extra floor LFE subwoofer in front of Ferrari F40 removed as requested
 
-    // 6 Overhead Dolby Atmos Ceiling Height Channels (TFL, TFR, TML, TMR, TRL, TRR)
-    addCeilingAtmosSpeaker(-1.65, -0.65, 'Atmos Top-Front Left');
-    addCeilingAtmosSpeaker(1.65, -0.65, 'Atmos Top-Front Right');
-    addCeilingAtmosSpeaker(-1.65, 1.55, 'Atmos Top-Middle Left');
-    addCeilingAtmosSpeaker(1.65, 1.55, 'Atmos Top-Middle Right');
-    addCeilingAtmosSpeaker(-1.65, 3.75, 'Atmos Top-Rear Left');
-    addCeilingAtmosSpeaker(1.65, 3.75, 'Atmos Top-Rear Right');
+    // Circular ceiling yellow-ringed Atmos discs removed cleanly per user request (single centered ceiling_light.glb only)
 
     // =========================================================================
     // 4. ANTI-DESIGN FURNITURE
@@ -4388,12 +4382,17 @@ export function MacintoshRoom3D({
           anim.powerProgress,
           propsRef.current.floppyInserted,
           elapsed,
-          propsRef.current.activeWindowTitle || 'HarisOS'
+          propsRef.current.activeWindowTitle || 'Haris 12',
+          propsRef.current.focusedOnMac
         );
         crtTex.needsUpdate = true;
       }
 
-      // Outer window now uses static realNightSkyTex from night_sky.glb (zero per-frame canvas redraw)
+      // Smooth outer atmosphere parallax driven by dragging the room (X & Y orbit)
+      realNightSkyTex.offset.set(
+        orbitYaw * 0.14 + Math.sin(elapsed * 0.12) * 0.012,
+        -orbitPitch * 0.08 + Math.cos(elapsed * 0.09) * 0.008
+      );
 
       // 7.1 Surround Speaker Cone Pulse & LEDs when music is playing
       const isPlayingBgm = propsRef.current.bgmPlaying;
@@ -4635,9 +4634,9 @@ export function MacintoshRoom3D({
 
         if (isFocused && propsRef.current.onCrtBoundsChange) {
           crtScreenMesh.updateWorldMatrix(true, false);
-          // Inset HTML overlay slightly inside curved CRT bevel so menu bar & desktop icons stay 100% inside bezel
-          const safeW = activeCrtW * 0.92;
-          const safeH = activeCrtH * 0.90;
+          // Match 100% edge-to-edge of the laptop widescreen display so zero background text/icons peek behind Haris 12
+          const safeW = activeCrtW * 1.00;
+          const safeH = activeCrtH * 1.00;
           crtTopLeftWorld.set(-safeW / 2, safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
           crtBotRightWorld.set(safeW / 2, -safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
 
