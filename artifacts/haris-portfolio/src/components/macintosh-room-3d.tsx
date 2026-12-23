@@ -2285,6 +2285,19 @@ export function MacintoshRoom3D({
       () => {}
     );
 
+    // Wall-mounted glowing tube light above the TV on back wall
+    const wallTubeSlot = new THREE.Group();
+    wallTubeSlot.position.set(0, 4.08, -2.42);
+    roomGroup.add(wallTubeSlot);
+    loadNormalizedGlb('/models/tube_light.glb', wallTubeSlot, {
+      fitAxis: 'max',
+      targetSize: 1.56,
+      centerY: true,
+      zOffset: 0.04,
+      emissiveHex: 0xf8fafc,
+      emissiveIntensity: 0.95,
+    });
+
     // =========================================================================
     // 2. WALL-MOUNTED ANIME TV ON TOP OF THE ROOM
     // =========================================================================
@@ -2606,7 +2619,7 @@ export function MacintoshRoom3D({
 
     // Framed wall posters (widened gap around hanging_monitor TV for zero overlap)
     addImagePoster(-1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
-    addImagePoster(1.56, 2.66, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
+    addImagePoster(1.56, 2.26, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
     addImagePoster(-3.00, 2.15, -2.46, 0, 0.92, 1.20, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
     addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
@@ -2932,6 +2945,21 @@ export function MacintoshRoom3D({
     signGroup.rotation.y = 0.35;
     roomGroup.add(signGroup);
     registerInteractive(legA, 'enter-disclaimer', 'Parody & Fair-Use Disclaimer');
+
+    // Upgrade caution sign to high-end warning_signboard.glb
+    const signModelSlot = new THREE.Group();
+    signGroup.add(signModelSlot);
+    loadNormalizedGlb('/models/warning_signboard.glb', signModelSlot, {
+      fitAxis: 'y',
+      targetSize: 0.56,
+      groundY: true,
+      actionId: 'enter-disclaimer',
+      label: 'Parody & Fair-Use Disclaimer',
+      onLoaded: () => {
+        legA.visible = false;
+        legB.visible = false;
+      },
+    });
 
     const shelfGroup = new THREE.Group();
     const shelfMetal = new THREE.MeshStandardMaterial({ color: '#d8d6ce', roughness: 0.5 });
@@ -3614,6 +3642,22 @@ export function MacintoshRoom3D({
     floppyGroup.position.set(0.18, 0.21, 0.36);
     macBodyGroup.add(floppyGroup);
     registerInteractive(floppyShell, 'toggle-floppy', 'Floppy Disk (Click to Insert/Eject)');
+
+    // Upgrade procedural floppy disk to real 3.5" High-Density Floppy Disk GLB
+    const floppyModelSlot = new THREE.Group();
+    floppyGroup.add(floppyModelSlot);
+    loadNormalizedGlb('/models/floppy_disk.glb', floppyModelSlot, {
+      fitAxis: 'max',
+      targetSize: 0.168,
+      centerY: true,
+      actionId: 'toggle-floppy',
+      label: '3.5" Floppy Disk (Click to Insert/Eject)',
+      onLoaded: () => {
+        floppyShell.visible = false;
+        floppyShutter.visible = false;
+        floppyLabel.visible = false;
+      },
+    });
 
     const powerHousing = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.025), beigeDarkMat);
     powerHousing.position.set(0.37, 0.105, 0.258);
