@@ -1769,6 +1769,7 @@ export function MacintoshRoom3D({
         emissiveIntensity?: number;
         actionId?: string;
         label?: string;
+        onLoaded?: (fitBox: THREE.Box3) => void;
       }
     ) => {
       gltfLoader.load(
@@ -1831,6 +1832,10 @@ export function MacintoshRoom3D({
 
           targetGroup.clear();
           targetGroup.add(pivot);
+          if (opts.onLoaded) {
+            targetGroup.updateMatrixWorld(true);
+            opts.onLoaded(new THREE.Box3().setFromObject(pivot));
+          }
         },
         undefined,
         () => {
@@ -2231,8 +2236,16 @@ export function MacintoshRoom3D({
       new THREE.MeshBasicMaterial({ color: '#39e658' })
     );
     acPowerDot.position.set(0.47, 0.01, 0.112);
-    acGroup.add(acBody, acVent, acLouver, acDisplay, acPowerDot);
+    const acFallbackGroup = new THREE.Group();
+    acFallbackGroup.add(acBody, acVent, acLouver, acDisplay, acPowerDot);
+    acGroup.add(acFallbackGroup);
     roomGroup.add(acGroup);
+    loadNormalizedGlb('/models/air_conditioner.glb', acFallbackGroup, {
+      fitAxis: 'max',
+      targetSize: 1.24,
+      centerY: true,
+      zOffset: 0.04,
+    });
 
     // =========================================================================
     // 3. MANGA, HIP HOP, WALKMAN, AMP, Y2K PHONE & VIDEO GAMES POSTERS
@@ -2656,30 +2669,62 @@ export function MacintoshRoom3D({
     roomGroup.add(shelfGroup);
     registerInteractive(shelfBack, 'focus-rack', 'Projects & Collectibles Rack (Click to Zoom)');
 
-    // Left Studio Deck + 6 Jumping 3D Retro Tech Objects (Walkman, CD Player, Game Boy, Cassette, Memory Card, VCR Tape)
+    // Left Studio Storage Rack + 7 Jumping 3D Retro Tech Objects (Walkman, CD Player, IEM, Game Boy, Cassette, Sci-Fi Walkman, VHS Tape)
+    const fridgeGroup = new THREE.Group();
+    fridgeGroup.position.set(-2.55, 0, -1.85);
+    fridgeGroup.rotation.y = 0.25;
     const fridge = new THREE.Mesh(
       new THREE.BoxGeometry(1.15, 0.95, 0.78),
       new THREE.MeshStandardMaterial({ color: '#d7d5cc', roughness: 0.45 })
     );
-    fridge.position.set(-2.55, 0.475, -1.85);
-    fridge.rotation.y = 0.25;
+    fridge.position.y = 0.475;
     fridge.castShadow = true;
     fridge.receiveShadow = true;
-    roomGroup.add(fridge);
+    fridgeGroup.add(fridge);
+    roomGroup.add(fridgeGroup);
     registerInteractive(fridge, 'focus-deck', 'Retro Tech Shelf (Click to Zoom)');
 
     const deckGroup = new THREE.Group();
     deckGroup.position.set(-2.55, 0.95, -1.85);
     deckGroup.rotation.y = 0.25;
     roomGroup.add(deckGroup);
+    let deckFocusY = 1.02;
+
+    loadNormalizedGlb('/models/storage_racks.glb', fridgeGroup, {
+      fitAxis: 'x',
+      targetSize: 1.42,
+      groundY: true,
+      actionId: 'focus-deck',
+      label: 'Retro Tech Shelf (Click to Zoom)',
+      onLoaded: (box) => {
+        // Seat all retro tech objects millimeter-flush on top of the new storage rack
+        deckGroup.position.y = Math.max(0.28, box.max.y);
+        deckFocusY = deckGroup.position.y + 0.12;
+      },
+    });
 
     const jumpingTech: { mesh: THREE.Group; baseY: number }[] = [];
-    const registerTechJump = (grp: THREE.Group, x: number, z: number, label: string, glbName?: string) => {
-      const baseY = 0.09;
+    const registerTechJump = (
+      grp: THREE.Group,
+      x: number,
+      z: number,
+      label: string,
+      glbName?: string,
+      normalizedSize?: number
+    ) => {
+      const baseY = normalizedSize ? 0.0 : 0.09;
       grp.position.set(x, baseY, z);
       deckGroup.add(grp);
       jumpingTech.push({ mesh: grp, baseY });
-      if (glbName) {
+      if (glbName && normalizedSize) {
+        loadNormalizedGlb(`/models/${glbName}`, grp, {
+          fitAxis: 'max',
+          targetSize: normalizedSize,
+          groundY: true,
+          actionId: 'focus-deck',
+          label: `${label} (Click to Zoom Shelf)`,
+        });
+      } else if (glbName) {
         void tryLoadBlenderGlb(`/models/${glbName}`, grp, 1, 'focus-deck', `${label} (Click to Zoom Shelf)`);
       }
       grp.traverse((child) => {
@@ -2703,7 +2748,7 @@ export function MacintoshRoom3D({
         return win;
       })()
     );
-    registerTechJump(walkmanGrp, -0.36, -0.14, 'Sony Walkman Player', 'walkman.glb');
+    registerTechJump(walkmanGrp, -0.44, -0.05, 'Classic Sony Walkman', 'walkman.glb', 0.23);
 
     const cdGrp = new THREE.Group();
     const cdBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.032, 24), new THREE.MeshStandardMaterial({ color: '#c4c7ce', metalness: 0.6, roughness: 0.25 }));
@@ -2736,7 +2781,7 @@ export function MacintoshRoom3D({
         return btnA;
       })()
     );
-    registerTechJump(gbGrp, 0.36, -0.14, 'Classic Game Boy', 'game_boy.glb');
+    registerTechJump(gbGrp, 0.44, -0.05, 'Classic Game Boy', 'game_boy.glb', 0.23);
 
     const cassGrp = new THREE.Group();
     cassGrp.add(
@@ -2758,7 +2803,7 @@ export function MacintoshRoom3D({
         return sticker;
       })()
     );
-    registerTechJump(memGrp, 0.0, 0.16, '8MB Memory Card', 'memory_card.glb');
+    registerTechJump(memGrp, 0.02, 0.08, 'Sci-Fi Walkman Player', 'scifi_walkman.glb', 0.23);
 
     const vcrGrp = new THREE.Group();
     vcrGrp.add(
@@ -2769,7 +2814,7 @@ export function MacintoshRoom3D({
         return lbl;
       })()
     );
-    registerTechJump(vcrGrp, 0.36, 0.16, 'VHS / VCR Tape', 'vcr_tape.glb');
+    registerTechJump(vcrGrp, 0.44, 0.10, 'VHS / VCR Tape', 'vcr_tape.glb', 0.26);
 
     const rug = new THREE.Mesh(
       new THREE.PlaneGeometry(2.7, 1.75),
@@ -3717,8 +3762,8 @@ export function MacintoshRoom3D({
       ];
       const rackPose = rackPoses[Math.max(0, Math.min(rackPoses.length - 1, rackTierRef.current))];
       const deckPose = {
-        pos: new THREE.Vector3(-2.14, 1.24, -0.25),
-        target: new THREE.Vector3(-2.55, 1.02, -1.85),
+        pos: new THREE.Vector3(-2.14, deckFocusY + 0.22, -0.25),
+        target: new THREE.Vector3(-2.55, deckFocusY, -1.85),
         fov: 42,
       };
       const tvPose = {
