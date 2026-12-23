@@ -1935,15 +1935,7 @@ export function MacintoshRoom3D({
       }
     });
 
-    // High-end Floor Plant Pot placed cleanly in open studio corner (right side between rack & bed)
-    const highEndPlantGroup = new THREE.Group();
-    highEndPlantGroup.position.set(3.55, 0, -0.35);
-    roomGroup.add(highEndPlantGroup);
-    loadNormalizedGlb('/models/plant_pot.glb', highEndPlantGroup, {
-      fitAxis: 'y',
-      targetSize: 0.82,
-      groundY: true,
-    });
+    // Extra empty corner terracotta plant pot removed as requested
 
     // 3D Spacious Cushion Sofa along Left Wall (between Left Studio Deck and Standing Lantern Lamp)
     const sofaGroup = new THREE.Group();
@@ -2402,19 +2394,32 @@ export function MacintoshRoom3D({
       roomGroup.add(group);
       registerInteractive(mesh, pKey, `${label || 'Poster'} (Click to Zoom)`);
 
+      let frameReqId = 0;
       const attachHighEndFrame = (fw: number, fh: number) => {
+        const myReq = ++frameReqId;
         gltfLoader.load(
           '/models/picture_frame.glb',
           (gltf) => {
+            if (myReq !== frameReqId) return;
             const fm = gltf.scene;
             const fp = new THREE.Group();
             fm.rotation.y = Math.PI / 2;
+            // Hide inner backing/photo planes inside the frame GLB so our poster art renders crisp & unoccluded
+            fm.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const mat = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+                const mName = (mat?.name || '').toLowerCase();
+                if (!mName.includes('frame')) {
+                  c.visible = false;
+                }
+              }
+            });
             fp.add(fm);
             fp.updateMatrixWorld(true);
             const rawB = new THREE.Box3().setFromObject(fp);
             const fs = rawB.getSize(new THREE.Vector3());
             if (fs.x > 0.0001 && fs.y > 0.0001) {
-              fp.scale.set((fw + 0.09) / fs.x, (fh + 0.09) / fs.y, 1.4);
+              fp.scale.set((fw + 0.08) / fs.x, (fh + 0.08) / fs.y, 1.35);
               fp.updateMatrixWorld(true);
               const sb = new THREE.Box3().setFromObject(fp);
               const fc = sb.getCenter(new THREE.Vector3());
@@ -2940,14 +2945,15 @@ export function MacintoshRoom3D({
     roomGroup.add(deckGroup);
     let deckFocusY = 1.02;
 
-    loadNormalizedGlb('/models/storage_racks.glb', fridgeGroup, {
+    loadNormalizedGlb('/models/cupboard_desk.glb', fridgeGroup, {
       fitAxis: 'x',
-      targetSize: 1.42,
+      targetSize: 1.38,
+      rotY: Math.PI / 2,
       groundY: true,
       actionId: 'focus-deck',
-      label: 'Retro Tech Shelf (Click to Zoom)',
+      label: 'Retro Tech Cupboard Desk (Click to Zoom)',
       onLoaded: (box) => {
-        // Seat all retro tech objects millimeter-flush on top of the new storage rack
+        // Seat all retro tech objects flush on top of the cupboard desk
         deckGroup.position.y = Math.max(0.28, box.max.y);
         deckFocusY = deckGroup.position.y + 0.12;
       },
@@ -3014,7 +3020,7 @@ export function MacintoshRoom3D({
         new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 })
       )
     );
-    registerTechJump(iemGrp, -0.18, 0.02, 'In-Ear Monitor (IEM) Earphones', 'iem_earphones.glb');
+    registerTechJump(iemGrp, -0.18, 0.02, 'In-Ear Monitor (IEM) Earphones', 'iem_earphones.glb', 0.24);
 
     const gbGrp = new THREE.Group();
     gbGrp.add(
@@ -3893,17 +3899,20 @@ export function MacintoshRoom3D({
       const playPhase = elapsed % 44;
       const isChasingYarn = felixChaseTimer > 0;
       if (felixHappyTimer > 0) {
-        // Petted / Happy reaction: joyful hop + tail wag + look at viewer
-        const hop = Math.abs(Math.sin(elapsed * 12)) * 0.12;
+        // Petted / Happy reaction: grounded playful bounce + side wiggle + look up
+        const hop = Math.abs(Math.sin(elapsed * 12)) * 0.06;
         catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, hop, dt * 10);
-        catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.06;
+        catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.07;
+        catGroup.scale.x = 1 - Math.sin(elapsed * 12) * 0.035;
+        catGroup.rotation.z = Math.sin(elapsed * 14) * 0.11;
+        catGroup.rotation.x = -0.09 + Math.sin(elapsed * 12) * 0.04;
         riggedCatHead.rotation.x = -0.22;
         riggedCatHead.rotation.z = Math.sin(elapsed * 9) * 0.14;
         riggedCatTail.rotation.z = Math.sin(elapsed * 14) * 0.55;
         riggedCatEarL.rotation.z = 0.26 + Math.sin(elapsed * 16) * 0.12;
         riggedCatEarR.rotation.z = -0.26 - Math.sin(elapsed * 16) * 0.12;
       } else if (isChasingYarn || (catCycle < 600 && playPhase >= 16 && playPhase < 24)) {
-        // Stay grounded (no jumping) and smoothly walk/follow wherever the yarn ball moves
+        // Stay grounded (no floating/jumping) and walk with mechanical stride roll & pitch toward yarn ball
         const distToYarn = Math.hypot(yarnGroup.position.x - catGroup.position.x, yarnGroup.position.z - catGroup.position.z);
         if (distToYarn < 0.30) isBattingYarn = true;
         else if (distToYarn > 0.44) isBattingYarn = false;
@@ -3911,20 +3920,27 @@ export function MacintoshRoom3D({
         const dxY = yarnGroup.position.x - catGroup.position.x;
         const dzY = yarnGroup.position.z - catGroup.position.z;
         catGroup.rotation.y = Math.atan2(dxY, dzY);
-        catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 1, dt * 8);
-        catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 10);
+        catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 12);
         if (!isBattingYarn) {
           const chaseSpeed = isChasingYarn ? dt * 3.8 : dt * 2.5;
           catGroup.position.x = THREE.MathUtils.lerp(catGroup.position.x, yarnGroup.position.x, chaseSpeed);
           catGroup.position.z = THREE.MathUtils.lerp(catGroup.position.z, yarnGroup.position.z, chaseSpeed);
-          const stride = Math.sin(elapsed * 9.5) * 0.38;
+          const stride = Math.sin(elapsed * 10.5) * 0.38;
+          catGroup.rotation.z = Math.sin(elapsed * 10.5) * 0.085;
+          catGroup.rotation.x = Math.cos(elapsed * 10.5) * 0.045;
+          catGroup.scale.y = 1 + Math.abs(Math.sin(elapsed * 10.5)) * 0.045;
+          catGroup.scale.x = 1 - Math.abs(Math.sin(elapsed * 10.5)) * 0.02;
           riggedCatLegs[0].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[0].rotation.x, stride, dt * 10);
           riggedCatLegs[3].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[3].rotation.x, stride, dt * 10);
           riggedCatLegs[1].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[1].rotation.x, -stride, dt * 10);
           riggedCatLegs[2].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[2].rotation.x, -stride, dt * 10);
         } else {
-          // Settle body cleanly on floor and bat gently with right front paw
+          // Grounded paw-batting lunge rock
           const bat = Math.sin(elapsed * 7.5);
+          catGroup.rotation.z = bat * 0.07;
+          catGroup.rotation.x = 0.08 + bat * 0.06;
+          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.96, dt * 8);
+          catGroup.scale.x = THREE.MathUtils.lerp(catGroup.scale.x, 1.02, dt * 8);
           riggedCatLegs[1].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[1].rotation.x, -0.55 + bat * 0.35, dt * 10);
           riggedCatLegs[0].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[0].rotation.x, 0, dt * 8);
           riggedCatLegs[2].rotation.x = THREE.MathUtils.lerp(riggedCatLegs[2].rotation.x, 0, dt * 8);
@@ -3937,9 +3953,12 @@ export function MacintoshRoom3D({
         riggedCatTail.rotation.z = Math.sin(elapsed * 6) * 0.34;
       } else if (catCycle < 600) {
         if (playPhase >= 24 && playPhase < 31) {
-          // Sit, look around & groom/stretch (classic MyFelix idle personality)
-          catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 6);
-          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.93, dt * 4);
+          // Sit, breathe, look around & groom/stretch grounded on floor
+          catGroup.position.y = THREE.MathUtils.lerp(catGroup.position.y, 0, dt * 10);
+          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 0.93 + Math.sin(elapsed * 2.4) * 0.025, dt * 4);
+          catGroup.scale.x = THREE.MathUtils.lerp(catGroup.scale.x, 1.03, dt * 4);
+          catGroup.rotation.z = THREE.MathUtils.lerp(catGroup.rotation.z, Math.sin(elapsed * 1.6) * 0.04, dt * 4);
+          catGroup.rotation.x = THREE.MathUtils.lerp(catGroup.rotation.x, Math.sin(elapsed * 3.0) * 0.035, dt * 4);
           riggedCatHead.rotation.y = Math.sin(elapsed * 1.6) * 0.35;
           riggedCatHead.rotation.x = Math.sin(elapsed * 3.2) * 0.12;
           riggedCatLegs.forEach((leg) => {
@@ -3947,18 +3966,21 @@ export function MacintoshRoom3D({
           });
           riggedCatTail.rotation.z = Math.sin(elapsed * 2.5) * 0.22;
         } else {
-          // Roaming around Haris's room
+          // Roaming grounded on marble floor with rhythmic mechanical waddle stride
           const catT = elapsed * 0.38;
           const walkX = 0.55 + Math.sin(catT) * 1.85;
           const walkZ = 1.85 + Math.cos(catT) * 1.15;
           const dxCat = Math.cos(catT) * 1.85;
           const dzCat = -Math.sin(catT) * 1.15;
           catGroup.position.lerp(
-            new THREE.Vector3(walkX, Math.abs(Math.sin(elapsed * 7.8)) * 0.014, walkZ),
+            new THREE.Vector3(walkX, 0, walkZ),
             dt * 4
           );
-          catGroup.scale.y = THREE.MathUtils.lerp(catGroup.scale.y, 1, dt * 5);
+          catGroup.scale.y = 1 + Math.abs(Math.sin(elapsed * 8.2)) * 0.04;
+          catGroup.scale.x = 1 - Math.abs(Math.sin(elapsed * 8.2)) * 0.02;
           catGroup.rotation.y = Math.atan2(dxCat, dzCat);
+          catGroup.rotation.z = Math.sin(elapsed * 8.2) * 0.075;
+          catGroup.rotation.x = Math.cos(elapsed * 8.2) * 0.035;
           riggedCatHead.rotation.x = Math.sin(elapsed * 2.1) * 0.08;
           riggedCatHead.rotation.y = Math.sin(elapsed * 1.2) * 0.18;
           riggedCatHead.rotation.z = 0;
@@ -3970,8 +3992,11 @@ export function MacintoshRoom3D({
           riggedCatTail.rotation.z = Math.sin(elapsed * 4.5) * 0.32;
         }
       } else {
-        catGroup.position.lerp(new THREE.Vector3(catBedPos.x, -0.025, catBedPos.z), dt * 2.2);
-        catGroup.scale.y = 0.84 + Math.sin(elapsed * 1.8) * 0.025;
+        catGroup.position.lerp(new THREE.Vector3(catBedPos.x, 0, catBedPos.z), dt * 2.2);
+        catGroup.scale.y = 0.84 + Math.sin(elapsed * 1.8) * 0.03;
+        catGroup.scale.x = 1.04 - Math.sin(elapsed * 1.8) * 0.015;
+        catGroup.rotation.z = THREE.MathUtils.lerp(catGroup.rotation.z, 0, dt * 4);
+        catGroup.rotation.x = THREE.MathUtils.lerp(catGroup.rotation.x, 0, dt * 4);
         riggedCatHead.rotation.x = 0.15;
         riggedCatLegs.forEach((leg) => {
           leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, Math.PI / 2.4, dt * 4);
