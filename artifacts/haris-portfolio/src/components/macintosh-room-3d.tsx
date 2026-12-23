@@ -1938,86 +1938,91 @@ export function MacintoshRoom3D({
       left: [], right: [], leftBaseX: [], rightBaseX: [], leftBaseS: [], rightBaseS: [],
     };
 
-    // High-end Night Windows with curtain rods (resize twinkling night-sky pane strictly inside frame)
+    // High-end Sash Windows (window_(1).glb) facing straight into the room; pane displays exact night_sky.glb texture
+    const realNightSkyTex = new THREE.TextureLoader().load('/textures/night_sky_0.png');
+    realNightSkyTex.colorSpace = THREE.SRGBColorSpace;
+    posterTextures.push(realNightSkyTex);
     windowFrameSlots.forEach((slot) => {
+      // Exact night_sky_visible_spectrum_monochromatic.glb sky texture (no painted stars, moon, buildings, or shooting stars)
+      slot.pane.material = new THREE.MeshBasicMaterial({
+        map: realNightSkyTex,
+        side: THREE.DoubleSide,
+      });
+      slot.pane.position.set(0, 0, 0.03);
       loadNormalizedGlb('/models/window.glb', slot.group, {
         fitAxis: 'y',
-        targetSize: slot.h * 1.18,
-        rotY: Math.PI / 2,
+        targetSize: slot.h * 1.12,
+        rotY: 0,
         centerY: true,
-        zOffset: 0.08,
-        onLoaded: (box) => {
-          const sz = box.getSize(new THREE.Vector3());
-          // Account for side-wall window rotated ±90° around Y: horizontal span is max(sz.x, sz.z)
-          const frameW = Math.max(sz.x, sz.z);
-          slot.pane.scale.set(
-            Math.max(0.2, (frameW * 0.78) / slot.w),
-            Math.max(0.2, (sz.y * 0.92) / slot.h),
-            1
-          );
-          slot.pane.position.set(0, 0.06, 0.02);
-          // Paint curtains vibrant Royal Blue (with subtle night emissive so clearly visible) and grills Matte Black
-          const curtainBlueMat = new THREE.MeshStandardMaterial({
-            color: '#2563eb',
-            emissive: '#1d4ed8',
-            emissiveIntensity: 0.38,
-            roughness: 0.72,
-            metalness: 0.04,
-            side: THREE.DoubleSide,
-          });
-          const grillBlackMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.35, metalness: 0.28 });
+        zOffset: 0.06,
+        onLoaded: () => {
           slot.group.traverse((c) => {
             if (!(c as THREE.Mesh).isMesh) return;
             const mesh = c as THREE.Mesh;
             const n = (c.name || '').toLowerCase();
-            if (n.includes('curtain_1')) {
-              mesh.material = curtainBlueMat;
-              animCurtains.left.push(mesh);
-              animCurtains.leftBaseX.push(mesh.position.x);
-              animCurtains.leftBaseS.push(mesh.scale.x || 1);
-              registerInteractive(mesh, 'toggle-curtain', 'Royal Blue Curtains (Click to Open / Close)');
-            } else if (n.includes('curtain_2')) {
-              mesh.material = curtainBlueMat;
-              animCurtains.right.push(mesh);
-              animCurtains.rightBaseX.push(mesh.position.x);
-              animCurtains.rightBaseS.push(mesh.scale.x || 1);
-              registerInteractive(mesh, 'toggle-curtain', 'Royal Blue Curtains (Click to Open / Close)');
-            } else if (n.includes('curtain')) {
-              mesh.material = curtainBlueMat;
-              registerInteractive(mesh, 'toggle-curtain', 'Royal Blue Curtains (Click to Open / Close)');
-            } else {
-              mesh.material = grillBlackMat;
+            if (n.includes('glass')) {
+              mesh.material = new THREE.MeshStandardMaterial({
+                color: '#bfd8ff',
+                transparent: true,
+                opacity: 0.14,
+                roughness: 0.06,
+                metalness: 0.15,
+                side: THREE.DoubleSide,
+              });
             }
           });
         },
       });
     });
 
-    // Crisp, well-lit architectural concrete/ashlar stone wall texture (no black void, no blurred atlas, no speckle dots)
-    const wallCanvas = document.createElement('canvas');
-    wallCanvas.width = 512;
-    wallCanvas.height = 512;
-    const wCtx = wallCanvas.getContext('2d')!;
-    wCtx.fillStyle = '#5e636e';
-    wCtx.fillRect(0, 0, 512, 512);
-    for (let by = 0; by < 8; by++) {
-      const offsetX = (by % 2) * 64;
-      for (let bx = -1; bx < 5; bx++) {
-        const shade = 104 + ((bx * 7 + by * 11) % 18);
-        wCtx.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 6})`;
-        wCtx.fillRect(bx * 128 + offsetX + 2, by * 64 + 2, 124, 60);
-      }
-    }
-    const cleanWallTex = new THREE.CanvasTexture(wallCanvas);
-    cleanWallTex.wrapS = THREE.RepeatWrapping;
-    cleanWallTex.wrapT = THREE.RepeatWrapping;
-    cleanWallTex.repeat.set(4, 2);
-    cleanWallTex.colorSpace = THREE.SRGBColorSpace;
-    cleanWallTex.needsUpdate = true;
-    posterTextures.push(cleanWallTex);
-    wallMat.map = cleanWallTex;
-    wallMat.color.set('#ffffff');
-    wallMat.roughness = 0.85;
+    // Real 3D outer night sky dome (night_sky_visible_spectrum_monochromatic.glb — no fake moon/stars/buildings)
+    const skyDomeGroup = new THREE.Group();
+    scene.add(skyDomeGroup);
+    gltfLoader.load(
+      '/models/night_sky.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawB = new THREE.Box3().setFromObject(pivot);
+        const rawSz = rawB.getSize(new THREE.Vector3());
+        const maxD = Math.max(rawSz.x, rawSz.y, rawSz.z);
+        if (maxD > 0.001) {
+          pivot.scale.setScalar(28 / maxD);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        pivot.position.set(-fitC.x, 2.0 - fitC.y, 1.5 - fitC.z);
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (m) {
+              m.side = THREE.DoubleSide;
+              m.depthWrite = false;
+            }
+          }
+        });
+        skyDomeGroup.add(pivot);
+      },
+      undefined,
+      () => {}
+    );
+
+    // Load exact seamless medieval castle stone texture extracted from dark_castle_wall.glb (199 KB, zero blur!)
+    const wallTexLoader = new THREE.TextureLoader();
+    const castleWallTex = wallTexLoader.load('/textures/castle_stone_wall.jpg', () => {
+      wallMat.needsUpdate = true;
+    });
+    castleWallTex.wrapS = THREE.RepeatWrapping;
+    castleWallTex.wrapT = THREE.RepeatWrapping;
+    castleWallTex.repeat.set(3, 1.5);
+    castleWallTex.colorSpace = THREE.SRGBColorSpace;
+    posterTextures.push(castleWallTex);
+    wallMat.map = castleWallTex;
+    wallMat.color.set('#d8d8d6');
+    wallMat.roughness = 0.86;
     wallMat.needsUpdate = true;
 
     // Upgrade old standing lantern post to matching high-end floor_lamp.glb
@@ -2096,7 +2101,16 @@ export function MacintoshRoom3D({
     bedFrameGroup.add(bedFallback);
     bedGroup.add(bedFrameGroup);
     roomGroup.add(bedGroup);
-    tryLoadBlenderGlb('/models/studio_bed.glb', bedFrameGroup, 1);
+    // Load new high-end bed (bed_(1).glb, 9.03 MB) and hide old procedural liquid mattress
+    loadNormalizedGlb('/models/studio_bed.glb', bedFrameGroup, {
+      fitAxis: 'max',
+      targetSize: 2.35,
+      groundY: true,
+      onLoaded: () => {
+        liquidMattress.visible = false;
+        liquidBaseGlow.visible = false;
+      },
+    });
 
     // Animated Queen Liquid / Waterbed Mattress (1.50m x 2.00m subdivided wavy surface pinned inside bed rails)
     const liquidW = 1.50;
@@ -2147,33 +2161,19 @@ export function MacintoshRoom3D({
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.set(0, 4.6, 1.5);
     roomGroup.add(ceiling);
-    // Apply ceiling_tiles.glb texture onto full ceiling plane
-    gltfLoader.load(
-      '/models/ceiling_tiles.glb',
-      (gltf) => {
-        let foundMap: THREE.Texture | null = null;
-        gltf.scene.traverse((c) => {
-          if (foundMap || !(c as THREE.Mesh).isMesh) return;
-          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (m && m.map) foundMap = m.map.clone();
-        });
-        if (foundMap) {
-          const ct = foundMap as THREE.Texture;
-          ct.wrapS = THREE.RepeatWrapping;
-          ct.wrapT = THREE.RepeatWrapping;
-          ct.repeat.set(5, 5);
-          ct.colorSpace = THREE.SRGBColorSpace;
-          ct.needsUpdate = true;
-          posterTextures.push(ct);
-          ceilingMat.map = ct;
-          ceilingMat.color.set('#f5f5f0');
-          ceilingMat.roughness = 0.78;
-          ceilingMat.needsUpdate = true;
-        }
-      },
-      undefined,
-      () => {}
-    );
+    // Apply exact seamless acoustic ceiling tiles extracted from ceiling_tiles_texture.glb (298 KB, instant!)
+    const ceilTex = wallTexLoader.load('/textures/ceiling_tiles.jpg', () => {
+      ceilingMat.needsUpdate = true;
+    });
+    ceilTex.wrapS = THREE.RepeatWrapping;
+    ceilTex.wrapT = THREE.RepeatWrapping;
+    ceilTex.repeat.set(5, 5);
+    ceilTex.colorSpace = THREE.SRGBColorSpace;
+    posterTextures.push(ceilTex);
+    ceilingMat.map = ceilTex;
+    ceilingMat.color.set('#f5f5f2');
+    ceilingMat.roughness = 0.78;
+    ceilingMat.needsUpdate = true;
 
     // Center Ceiling Chandelier (Brushed brass twin-tier rings, 12 glowing warm bulbs, 16 hanging crystal prisms)
     const chandelierGroup = new THREE.Group();
@@ -2270,28 +2270,42 @@ export function MacintoshRoom3D({
     chandelierGroup.visible = false;
     roomGroup.add(chandelierGroup);
 
-    // Fluorescent Tube Lights (upgraded with high-end tube_light.glb)
-    const tubeMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-    const fixtureMat = new THREE.MeshStandardMaterial({ color: '#d8d8d0', roughness: 0.4 });
-    const addFluorescent = (x: number, y: number, z: number, ry = 0) => {
-      const g = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.08), fixtureMat);
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.42, 12), tubeMat);
-      tube.rotation.z = Math.PI / 2;
-      tube.position.z = 0.04;
-      g.add(base, tube);
-      g.position.set(x, y, z);
-      g.rotation.y = ry;
-      roomGroup.add(g);
-      loadNormalizedGlb('/models/ceiling_light.glb', g, {
-        fitAxis: 'max',
-        targetSize: 1.52,
-        centerY: true,
-        zOffset: 0.06,
-      });
-    };
-    // Single centered ceiling light fixture
-    addFluorescent(0, 4.46, 0.4, 0);
+    // Single centered modern ceiling light mounted flush to ceiling at (0, 4.6, 1.5)
+    const ceilingLightSlot = new THREE.Group();
+    ceilingLightSlot.position.set(0, 4.6, 1.5);
+    roomGroup.add(ceilingLightSlot);
+    gltfLoader.load(
+      '/models/ceiling_light.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawB = new THREE.Box3().setFromObject(pivot);
+        const rawSz = rawB.getSize(new THREE.Vector3());
+        const horiz = Math.max(rawSz.x, rawSz.z);
+        if (horiz > 0.0001) {
+          pivot.scale.setScalar(1.48 / horiz);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        // Flush TOP of light directly against ceiling plane (local y = 0 => world y = 4.6)
+        pivot.position.set(-fitC.x, -fitB.max.y, -fitC.z);
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (m && (m.name || '').includes('015')) {
+              m.emissive.set('#fff8eb');
+              m.emissiveIntensity = 1.6;
+            }
+          }
+        });
+        ceilingLightSlot.add(pivot);
+      },
+      undefined,
+      () => {}
+    );
 
     // =========================================================================
     // 2. WALL-MOUNTED ANIME TV ON TOP OF THE ROOM
@@ -2444,64 +2458,12 @@ export function MacintoshRoom3D({
       brk.position.set(bx, -0.57, 0.01);
       tvGroup.add(brk);
     }
-    tvGroup.add(soundbar, soundbarGrille, sbLed);
-    registerInteractive(soundbar, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
-    registerInteractive(soundbarGrille, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
-
-    // High-end Q-Acoustics M3 soundbar mounted cleanly below the TV with crisp vertical gap & NO floor shadow plane
-    const soundbarModelSlot = new THREE.Group();
-    soundbarModelSlot.position.set(0, -0.80, 0.06);
-    tvGroup.add(soundbarModelSlot);
-    gltfLoader.load(
-      '/models/soundbar.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        // Hide the baked flat white shadow-catcher slab ("Plane_0" / mat "floor")
-        model.traverse((c) => {
-          if (!(c as THREE.Mesh).isMesh) return;
-          const mesh = c as THREE.Mesh;
-          const mat = mesh.material as THREE.MeshStandardMaterial;
-          const mn = (mat?.name || '').toLowerCase();
-          const cn = (mesh.name || '').toLowerCase();
-          if (mn === 'floor' || cn === 'plane_0') {
-            mesh.visible = false;
-          }
-        });
-        const pivot = new THREE.Group();
-        pivot.add(model);
-        pivot.updateMatrixWorld(true);
-        const rawB = new THREE.Box3().setFromObject(pivot);
-        const rawSz = rawB.getSize(new THREE.Vector3());
-        if (rawSz.x > 0.0001) {
-          pivot.scale.setScalar(1.48 / rawSz.x);
-        }
-        pivot.updateMatrixWorld(true);
-        const fitB = new THREE.Box3().setFromObject(pivot);
-        const fitC = fitB.getCenter(new THREE.Vector3());
-        pivot.position.sub(fitC);
-        pivot.traverse((c) => {
-          if ((c as THREE.Mesh).isMesh && c.visible) {
-            const mesh = c as THREE.Mesh;
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            registerInteractive(mesh, 'toggle-bgm', 'Q-Acoustics M3 Soundbar (Click for Audio)');
-          }
-        });
-        soundbar.visible = false;
-        soundbarGrille.visible = false;
-        sbLed.visible = false;
-        soundbarModelSlot.clear();
-        soundbarModelSlot.add(pivot);
-      },
-      undefined,
-      () => {}
-    );
-
+    // Soundbar removed as requested; TV video spans edge-to-edge cleanly inside tv_display.glb
     const tvHousingSlot = new THREE.Group();
     tvGroup.add(tvHousingSlot);
 
     const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.98, 1.115),
+      new THREE.PlaneGeometry(2.04, 1.15),
       new THREE.MeshBasicMaterial({ color: '#050608' })
     );
     tvScreen.position.set(0, 0, 0.055);
@@ -2510,7 +2472,7 @@ export function MacintoshRoom3D({
 
     loadNormalizedGlb('/models/tv_display.glb', tvHousingSlot, {
       fitAxis: 'x',
-      targetSize: 2.06,
+      targetSize: 2.08,
       centerY: true,
       zOffset: 0.02,
       onLoaded: (fitBox) => {
@@ -2666,7 +2628,7 @@ export function MacintoshRoom3D({
 
     // Framed wall posters (widened gap around hanging_monitor TV for zero overlap)
     addImagePoster(-1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
-    addImagePoster(1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
+    addImagePoster(1.56, 2.66, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
     addImagePoster(-3.00, 2.15, -2.46, 0, 0.92, 1.20, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
     addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
@@ -2730,6 +2692,8 @@ export function MacintoshRoom3D({
           .filter((slot) => slot.label.includes('Front-Left Monitor') || slot.label.includes('Front-Right Monitor'))
           .forEach(({ grp, procedural, scale, label }) => {
             const model = gltf.scene.clone(true);
+            // Woofer front (membrane_alu) faces +X natively — rotate -90° around Y to face straight toward viewer (+Z)
+            model.rotation.y = -Math.PI / 2;
             const pivot = new THREE.Group();
             pivot.add(model);
             pivot.updateMatrixWorld(true);
@@ -2825,9 +2789,9 @@ export function MacintoshRoom3D({
       registerInteractive(housing, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
     };
 
-    // 2 Desk Monitor Speakers (seated flush on tabletop, tucked cleanly inside desk edges)
-    addSurroundSpeaker(-1.04, 0.815, -0.45, 0.22, 0.92, '9.1.6 Front-Left Monitor');
-    addSurroundSpeaker(1.04, 0.815, -0.45, -0.22, 0.92, '9.1.6 Front-Right Monitor');
+    // 2 Desk Monitor Speakers (seated flush on tabletop, facing STRAIGHT toward viewer)
+    addSurroundSpeaker(-1.04, 0.815, -0.45, 0, 0.92, '9.1.6 Front-Left Monitor');
+    addSurroundSpeaker(1.04, 0.815, -0.45, 0, 0.92, '9.1.6 Front-Right Monitor');
     // All 6 Wall-Mounted Atmos Surround Speakers tucked cleanly into the HIGH UPPER CORNER EDGES of the room
     addSurroundSpeaker(-4.02, 4.18, -2.32, Math.PI / 4, 0.9, '9.1.6 Front-Wide Left');
     addSurroundSpeaker(4.02, 4.18, -2.32, -Math.PI / 4, 0.9, '9.1.6 Front-Wide Right');
@@ -3260,8 +3224,8 @@ export function MacintoshRoom3D({
     });
     registerInteractive(f40Fallback, 'focus-rack', 'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack');
 
-    shelfGroup.position.set(2.55, 0, -1.95);
-    shelfGroup.rotation.y = -0.25;
+    shelfGroup.position.set(2.96, 0, -1.78);
+    shelfGroup.rotation.y = -0.32;
     roomGroup.add(shelfGroup);
     registerInteractive(shelfBack, 'focus-rack', 'Projects & Collectibles Rack (Click to Zoom)');
 
@@ -3354,14 +3318,7 @@ export function MacintoshRoom3D({
     cdGrp.rotation.x = 0.22;
     registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player & Disc', 'cd_player.glb', 0.26);
 
-    const iemGrp = new THREE.Group();
-    iemGrp.add(
-      new THREE.Mesh(
-        new THREE.SphereGeometry(0.022, 12, 12),
-        new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 })
-      )
-    );
-    registerTechJump(iemGrp, -0.18, 0.02, 'In-Ear Monitor (IEM) Earphones', 'iem_earphones.glb', 0.24);
+    // Wired IEM earphones removed as requested
 
     const gbGrp = new THREE.Group();
     gbGrp.add(
@@ -4220,12 +4177,7 @@ export function MacintoshRoom3D({
         crtTex.needsUpdate = true;
       }
 
-      if (frameCount % 6 === 0) {
-        drawNightSky(nightWinCtx, elapsed, true);
-        nightWinTex.needsUpdate = true;
-        drawNightSky(nightWinNoMoonCtx, elapsed, false);
-        nightWinNoMoonTex.needsUpdate = true;
-      }
+      // Outer window now uses static realNightSkyTex from night_sky.glb (zero per-frame canvas redraw)
 
       // 7.1 Surround Speaker Cone Pulse & LEDs when music is playing
       const isPlayingBgm = propsRef.current.bgmPlaying;
@@ -4413,11 +4365,11 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Exact 16:9 viewport (1.96 x 1.1025) spanning tightly right up to tv_display.glb bezel
-          tvTopLeft.set(-1.96 / 2, 1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(1.96 / 2, 1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-1.96 / 2, -1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(1.96 / 2, -1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Exact 16:9 viewport (2.02 x 1.136) spanning edge-to-edge cleanly inside tv_display.glb bezel
+          tvTopLeft.set(-2.02 / 2, 1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(2.02 / 2, 1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-2.02 / 2, -1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(2.02 / 2, -1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
