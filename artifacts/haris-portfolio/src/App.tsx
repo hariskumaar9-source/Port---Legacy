@@ -266,13 +266,13 @@ function Home() {
 
   useEffect(() => {
     if (loadProgress >= 100) {
-      const t = window.setTimeout(() => setIsRoomLoaded(true), 350);
+      const t = window.setTimeout(() => setIsRoomLoaded(true), 600);
       return () => window.clearTimeout(t);
     }
     const fallback = window.setTimeout(() => {
       setLoadProgress(100);
       setIsRoomLoaded(true);
-    }, 3200);
+    }, 12000);
     return () => window.clearTimeout(fallback);
   }, [loadProgress]);
 

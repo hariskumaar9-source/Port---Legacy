@@ -2254,9 +2254,8 @@ export function MacintoshRoom3D({
         zOffset: 0.06,
       });
     };
-    addFluorescent(0, 3.85, -2.45, 0);
-    addFluorescent(-4.14, 3.65, -0.4, Math.PI / 2);
-    addFluorescent(4.14, 3.65, -0.4, -Math.PI / 2);
+    // Single centered ceiling light fixture
+    addFluorescent(0, 4.46, 0.4, 0);
 
     // =========================================================================
     // 2. WALL-MOUNTED ANIME TV ON TOP OF THE ROOM
@@ -2333,7 +2332,7 @@ export function MacintoshRoom3D({
     });
 
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(0, 3.12, -2.36);
+    tvGroup.position.set(0, 3.18, -2.36);
     roomGroup.add(tvGroup);
 
     const tvFrameMat = new THREE.MeshStandardMaterial({ color: '#14171d', roughness: 0.25, metalness: 0.62 });
@@ -2417,7 +2416,7 @@ export function MacintoshRoom3D({
     tvGroup.add(tvHousingSlot);
 
     const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.62, 0.90),
+      new THREE.PlaneGeometry(1.98, 1.115),
       new THREE.MeshBasicMaterial({ color: '#050608' })
     );
     tvScreen.position.set(0, 0, 0.055);
@@ -2426,7 +2425,7 @@ export function MacintoshRoom3D({
 
     loadNormalizedGlb('/models/tv_display.glb', tvHousingSlot, {
       fitAxis: 'x',
-      targetSize: 1.84,
+      targetSize: 2.06,
       centerY: true,
       zOffset: 0.02,
       onLoaded: (fitBox) => {
@@ -2674,6 +2673,56 @@ export function MacintoshRoom3D({
       () => {}
     );
 
+    // Use monitor_speaker.glb rotated upright (portrait rectangle) for wall-mounted 9.1.6 Dolby Atmos speakers
+    gltfLoader.load(
+      '/models/monitor_speaker.glb',
+      (gltf) => {
+        speakerModelSlots
+          .filter(
+            (slot) =>
+              slot.label.includes('Front-Wide') ||
+              slot.label.includes('Side-') ||
+              slot.label.includes('Rear-')
+          )
+          .forEach(({ grp, procedural, scale, label }) => {
+            const model = gltf.scene.clone(true);
+            const pivot = new THREE.Group();
+            pivot.add(model);
+            pivot.updateMatrixWorld(true);
+            const b0 = new THREE.Box3().setFromObject(pivot);
+            const sz0 = b0.getSize(new THREE.Vector3());
+            // Ensure upright portrait rectangle (tallest dimension along Y)
+            if (sz0.x > sz0.y && sz0.x >= sz0.z) {
+              model.rotation.z = Math.PI / 2;
+            } else if (sz0.z > sz0.y && sz0.z >= sz0.x) {
+              model.rotation.x = Math.PI / 2;
+            }
+            pivot.updateMatrixWorld(true);
+            const rawB = new THREE.Box3().setFromObject(pivot);
+            const rawSz = rawB.getSize(new THREE.Vector3());
+            if (rawSz.y > 0.0001) {
+              pivot.scale.setScalar((0.38 * scale) / rawSz.y);
+            }
+            pivot.updateMatrixWorld(true);
+            const fitB = new THREE.Box3().setFromObject(pivot);
+            const fitC = fitB.getCenter(new THREE.Vector3());
+            pivot.position.sub(fitC);
+            pivot.traverse((c) => {
+              if ((c as THREE.Mesh).isMesh) {
+                const mesh = c as THREE.Mesh;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+              }
+            });
+            procedural.forEach((p) => { p.visible = false; });
+            grp.add(pivot);
+          });
+      },
+      undefined,
+      () => {}
+    );
+
     const addCeilingAtmosSpeaker = (x: number, z: number, label: string) => {
       const atmos = new THREE.Group();
       const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 24), speakerCabinetMat);
@@ -2891,9 +2940,9 @@ export function MacintoshRoom3D({
     // 3 Featured Books on middle row of the 3-row rack (lifted cleanly above yellow slab, larger portrait scale)
     const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
     const booksSpec = [
-      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.44, y: 1.15, z: 0.20 },
-      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: -0.08, y: 1.15, z: 0.20 },
-      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.28, y: 1.15, z: 0.20 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.46, y: 1.15, z: 0.20 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: -0.06, y: 1.15, z: 0.20 },
+      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.34, y: 1.15, z: 0.20 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
     const bookEntries: { grp: THREE.Group; procedural: THREE.Object3D[]; bk: (typeof booksSpec)[number] }[] = [];
@@ -3119,7 +3168,7 @@ export function MacintoshRoom3D({
     shelfGroup.add(f40Group);
     loadNormalizedGlb('/models/ferrari_f40.glb', f40Group, {
       fitAxis: 'max',
-      targetSize: 0.84,
+      targetSize: 1.06,
       rotY: Math.PI / 2,
       groundY: true,
       actionId: 'focus-rack',
@@ -4248,11 +4297,11 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Exact 16:9 viewport (1.56 x 0.8775) centered cleanly inside tv_display.glb bezel
-          tvTopLeft.set(-1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Exact 16:9 viewport (1.96 x 1.1025) spanning tightly right up to tv_display.glb bezel
+          tvTopLeft.set(-1.96 / 2, 1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(1.96 / 2, 1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-1.96 / 2, -1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(1.96 / 2, -1.1025 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
