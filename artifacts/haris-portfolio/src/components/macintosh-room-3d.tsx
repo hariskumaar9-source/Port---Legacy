@@ -1116,11 +1116,11 @@ export function MacintoshRoom3D({
     camera.position.copy(roomPose.pos);
     camera.updateProjectionMatrix();
 
-    // Warm Night Studio Lighting (cozy moonlight + warm room key light + Lantern & Shelf glow)
-    const hemiLight = new THREE.HemisphereLight('#fff7eb', '#383a44', 1.15);
+    // Balanced Studio Lighting (warm key light + bright neutral fill so walls, ceiling, and textures read crisply)
+    const hemiLight = new THREE.HemisphereLight('#fffaf2', '#707582', 1.85);
     scene.add(hemiLight);
 
-    const mainLight = new THREE.DirectionalLight('#fffaf0', 1.32);
+    const mainLight = new THREE.DirectionalLight('#fffaf0', 1.55);
     mainLight.position.set(1.6, 4.2, 3.0);
     mainLight.castShadow = true;
     mainLight.shadow.mapSize.width = 1536;
@@ -1231,12 +1231,31 @@ export function MacintoshRoom3D({
     const nightWinNoMoonCtx = nightWinNoMoonCanvas.getContext('2d')!;
 
     const drawNightSky = (g: CanvasRenderingContext2D, t: number, showMoon = true) => {
+      // Deep cosmic galaxy + nebula outer atmosphere
       const sky = g.createLinearGradient(0, 0, 0, 256);
-      sky.addColorStop(0, '#040814');
-      sky.addColorStop(0.65, '#0b1630');
-      sky.addColorStop(1, '#182442');
+      sky.addColorStop(0, '#090d24');
+      sky.addColorStop(0.45, '#191442');
+      sky.addColorStop(0.75, '#0f294a');
+      sky.addColorStop(1, '#080e1c');
       g.fillStyle = sky;
       g.fillRect(0, 0, 256, 256);
+
+      // Soft swirling cosmic nebula clouds (violet, magenta, cyan-teal)
+      const nebulae: [number, number, number, string][] = [
+        [68, 72, 92, 'rgba(139, 92, 246, 0.38)'],
+        [176, 98, 86, 'rgba(56, 189, 248, 0.30)'],
+        [124, 58, 74, 'rgba(236, 72, 153, 0.24)'],
+        [50, 140, 72, 'rgba(45, 212, 191, 0.22)'],
+      ];
+      nebulae.forEach(([nx, ny, nr, col]) => {
+        const ng = g.createRadialGradient(nx, ny, 4, nx, ny, nr);
+        ng.addColorStop(0, col);
+        ng.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = ng;
+        g.beginPath();
+        g.arc(nx, ny, nr, 0, Math.PI * 2);
+        g.fill();
+      });
 
       // Twinkling stars in real time
       for (let i = 0; i < 68; i++) {
@@ -1756,7 +1775,7 @@ export function MacintoshRoom3D({
         }
       );
     };
-    tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
+    // Old procedural lantern_lamp.glb replaced by floor_lamp.glb below
 
     // Normalized high-end GLB loader (computes real post-transform Box3, scales cleanly, centers X/Z, grounds Y)
     const loadNormalizedGlb = (
@@ -1937,8 +1956,15 @@ export function MacintoshRoom3D({
             1
           );
           slot.pane.position.set(0, 0.06, 0.02);
-          // Paint curtains Royal Blue (click to draw in/out!) and window frame/grills/mullions/rod Matte Black
-          const curtainBlueMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.78, metalness: 0.05 });
+          // Paint curtains vibrant Royal Blue (with subtle night emissive so clearly visible) and grills Matte Black
+          const curtainBlueMat = new THREE.MeshStandardMaterial({
+            color: '#2563eb',
+            emissive: '#1d4ed8',
+            emissiveIntensity: 0.38,
+            roughness: 0.72,
+            metalness: 0.04,
+            side: THREE.DoubleSide,
+          });
           const grillBlackMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.35, metalness: 0.28 });
           slot.group.traverse((c) => {
             if (!(c as THREE.Mesh).isMesh) return;
@@ -1967,27 +1993,20 @@ export function MacintoshRoom3D({
       });
     });
 
-    // Replace blurred photogrammetry wall atlas with crisp seamless dark charcoal architectural plaster/stone texture
+    // Crisp, well-lit architectural concrete/ashlar stone wall texture (no black void, no blurred atlas, no speckle dots)
     const wallCanvas = document.createElement('canvas');
     wallCanvas.width = 512;
     wallCanvas.height = 512;
     const wCtx = wallCanvas.getContext('2d')!;
-    wCtx.fillStyle = '#26282e';
+    wCtx.fillStyle = '#5e636e';
     wCtx.fillRect(0, 0, 512, 512);
-    // Subtle seamless micro-grain & stone block tonal variation (zero blurred atlas patches)
     for (let by = 0; by < 8; by++) {
       const offsetX = (by % 2) * 64;
       for (let bx = -1; bx < 5; bx++) {
-        const shade = 34 + ((bx * 7 + by * 13) & 7);
-        wCtx.fillStyle = `rgb(${shade}, ${shade + 1}, ${shade + 5})`;
+        const shade = 104 + ((bx * 7 + by * 11) % 18);
+        wCtx.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 6})`;
         wCtx.fillRect(bx * 128 + offsetX + 2, by * 64 + 2, 124, 60);
       }
-    }
-    for (let n = 0; n < 3200; n++) {
-      const nx = (n * 73) % 512;
-      const ny = (n * 197) % 512;
-      wCtx.fillStyle = n % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)';
-      wCtx.fillRect(nx, ny, 2, 2);
     }
     const cleanWallTex = new THREE.CanvasTexture(wallCanvas);
     cleanWallTex.wrapS = THREE.RepeatWrapping;
@@ -1998,8 +2017,23 @@ export function MacintoshRoom3D({
     posterTextures.push(cleanWallTex);
     wallMat.map = cleanWallTex;
     wallMat.color.set('#ffffff');
-    wallMat.roughness = 0.88;
+    wallMat.roughness = 0.85;
     wallMat.needsUpdate = true;
+
+    // Upgrade old standing lantern post to matching high-end floor_lamp.glb
+    const lanternModelSlot = new THREE.Group();
+    lanternGroup.add(lanternModelSlot);
+    loadNormalizedGlb('/models/floor_lamp.glb', lanternModelSlot, {
+      fitAxis: 'y',
+      targetSize: 1.98,
+      groundY: true,
+      onLoaded: () => {
+        lanternBase.visible = false;
+        lanternPole.visible = false;
+        lanternShade.visible = false;
+        lanternCap.visible = false;
+      },
+    });
 
     // High-end Sakura Cherry Blossom Tree seated directly inside the High-End Plant Pot
     sakuraPotSlot.position.set(0, 0, 0);
@@ -2227,11 +2261,13 @@ export function MacintoshRoom3D({
     finialPrism.position.y = -0.92;
     chandelierGroup.add(finialPrism);
 
-    const chandelierLight = new THREE.PointLight('#ffe4b5', 1.6, 12, 1.6);
-    chandelierLight.position.set(0, -0.95, 0);
-    chandelierGroup.add(chandelierLight);
+    const chandelierLight = new THREE.PointLight('#fff4e0', 1.9, 14, 1.4);
+    chandelierLight.position.set(0, 3.85, 0.4);
+    roomGroup.add(chandelierLight);
     let chandelierOn = true;
 
+    // Hide old brass crystal chandelier so only the single modern centered ceiling light is shown
+    chandelierGroup.visible = false;
     roomGroup.add(chandelierGroup);
 
     // Fluorescent Tube Lights (upgraded with high-end tube_light.glb)
@@ -2272,7 +2308,7 @@ export function MacintoshRoom3D({
     });
     loadNormalizedGlb('/models/cat_bed.glb', catBedModelSlot, {
       fitAxis: 'max',
-      targetSize: 0.78,
+      targetSize: 1.28,
       groundY: true,
       onLoaded: () => {
         bedRim.visible = false;
@@ -2412,23 +2448,54 @@ export function MacintoshRoom3D({
     registerInteractive(soundbar, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
     registerInteractive(soundbarGrille, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
 
-    // High-end Q-Acoustics M3 soundbar mounted directly below the TV
+    // High-end Q-Acoustics M3 soundbar mounted cleanly below the TV with crisp vertical gap & NO floor shadow plane
     const soundbarModelSlot = new THREE.Group();
-    soundbarModelSlot.position.set(0, soundbarY - 0.03, 0.06);
+    soundbarModelSlot.position.set(0, -0.80, 0.06);
     tvGroup.add(soundbarModelSlot);
-    loadNormalizedGlb('/models/soundbar.glb', soundbarModelSlot, {
-      fitAxis: 'x',
-      targetSize: 1.52,
-      centerY: true,
-      zOffset: 0.02,
-      actionId: 'toggle-bgm',
-      label: 'Q-Acoustics M3 Soundbar (Click for Audio)',
-      onLoaded: () => {
+    gltfLoader.load(
+      '/models/soundbar.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        // Hide the baked flat white shadow-catcher slab ("Plane_0" / mat "floor")
+        model.traverse((c) => {
+          if (!(c as THREE.Mesh).isMesh) return;
+          const mesh = c as THREE.Mesh;
+          const mat = mesh.material as THREE.MeshStandardMaterial;
+          const mn = (mat?.name || '').toLowerCase();
+          const cn = (mesh.name || '').toLowerCase();
+          if (mn === 'floor' || cn === 'plane_0') {
+            mesh.visible = false;
+          }
+        });
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawB = new THREE.Box3().setFromObject(pivot);
+        const rawSz = rawB.getSize(new THREE.Vector3());
+        if (rawSz.x > 0.0001) {
+          pivot.scale.setScalar(1.48 / rawSz.x);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        pivot.position.sub(fitC);
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh && c.visible) {
+            const mesh = c as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            registerInteractive(mesh, 'toggle-bgm', 'Q-Acoustics M3 Soundbar (Click for Audio)');
+          }
+        });
         soundbar.visible = false;
         soundbarGrille.visible = false;
         sbLed.visible = false;
+        soundbarModelSlot.clear();
+        soundbarModelSlot.add(pivot);
       },
-    });
+      undefined,
+      () => {}
+    );
 
     const tvHousingSlot = new THREE.Group();
     tvGroup.add(tvHousingSlot);
@@ -2674,7 +2741,8 @@ export function MacintoshRoom3D({
             pivot.updateMatrixWorld(true);
             const fitB = new THREE.Box3().setFromObject(pivot);
             const fitC = fitB.getCenter(new THREE.Vector3());
-            pivot.position.sub(fitC);
+            // Seat speaker base flush ON top of the desk (grp.y = 0.815) with zero overhang
+            pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z);
             pivot.traverse((c) => {
               if ((c as THREE.Mesh).isMesh) {
                 const mesh = c as THREE.Mesh;
@@ -2757,19 +2825,17 @@ export function MacintoshRoom3D({
       registerInteractive(housing, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
     };
 
-    // 9 Ear-Level Channels: FL, FR, FC, FWL, FWR, SL, SR, RL, RR (widened desk spacing; wall speakers vertical & aligned)
-    addSurroundSpeaker(-1.14, 0.976, -0.45, 0.25, 0.95, '9.1.6 Front-Left Monitor');
-    addSurroundSpeaker(1.14, 0.976, -0.45, -0.25, 0.95, '9.1.6 Front-Right Monitor');
-    // Center channel is integrated into the under-TV Dolby Atmos soundbar (avoids speaker/soundbar overlap)
-    addSurroundSpeaker(-4.10, 2.45, -1.25, Math.PI / 2, 0.9, '9.1.6 Front-Wide Left');
-    addSurroundSpeaker(4.10, 2.45, -1.25, -Math.PI / 2, 0.9, '9.1.6 Front-Wide Right');
-    addSurroundSpeaker(-4.08, 2.25, 0.85, Math.PI / 2, 1.0, '9.1.6 Side-Left Surround');
-    addSurroundSpeaker(4.08, 2.25, 0.85, -Math.PI / 2, 1.0, '9.1.6 Side-Right Surround');
-    addSurroundSpeaker(-3.45, 2.25, 5.28, Math.PI - 0.35, 0.95, '9.1.6 Rear-Left Surround');
-    addSurroundSpeaker(3.45, 2.25, 5.28, -Math.PI + 0.35, 0.95, '9.1.6 Rear-Right Surround');
-
-    // 1 LFE Floor Subwoofer cleanly beside the desk (no overlap with desk leg)
-    addSurroundSpeaker(1.72, 0.22, -0.25, -0.18, 1.25, '9.1.6 Dolby Atmos LFE Subwoofer');
+    // 2 Desk Monitor Speakers (seated flush on tabletop, tucked cleanly inside desk edges)
+    addSurroundSpeaker(-1.04, 0.815, -0.45, 0.22, 0.92, '9.1.6 Front-Left Monitor');
+    addSurroundSpeaker(1.04, 0.815, -0.45, -0.22, 0.92, '9.1.6 Front-Right Monitor');
+    // All 6 Wall-Mounted Atmos Surround Speakers tucked cleanly into the HIGH UPPER CORNER EDGES of the room
+    addSurroundSpeaker(-4.02, 4.18, -2.32, Math.PI / 4, 0.9, '9.1.6 Front-Wide Left');
+    addSurroundSpeaker(4.02, 4.18, -2.32, -Math.PI / 4, 0.9, '9.1.6 Front-Wide Right');
+    addSurroundSpeaker(-4.05, 4.18, 1.5, Math.PI / 2, 0.95, '9.1.6 Side-Left Surround');
+    addSurroundSpeaker(4.05, 4.18, 1.5, -Math.PI / 2, 0.95, '9.1.6 Side-Right Surround');
+    addSurroundSpeaker(-4.02, 4.18, 5.26, (3 * Math.PI) / 4, 0.9, '9.1.6 Rear-Left Surround');
+    addSurroundSpeaker(4.02, 4.18, 5.26, -(3 * Math.PI) / 4, 0.9, '9.1.6 Rear-Right Surround');
+    // Extra floor LFE subwoofer in front of Ferrari F40 removed as requested
 
     // 6 Overhead Dolby Atmos Ceiling Height Channels (TFL, TFR, TML, TMR, TRL, TRR)
     addCeilingAtmosSpeaker(-1.65, -0.65, 'Atmos Top-Front Left');
@@ -3347,14 +3413,7 @@ export function MacintoshRoom3D({
     );
     registerTechJump(vcrGrp, 0.44, 0.10, 'VHS / VCR Tape', 'vcr_tape.glb', 0.26);
 
-    const rug = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.7, 1.75),
-      new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.95 })
-    );
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(0, 0.005, 0.2);
-    rug.receiveShadow = true;
-    roomGroup.add(rug);
+    // Black floor mat/rug removed — clean marble tile floor runs uninterrupted under the computer desk
 
     // =========================================================================
     // 5. PRISTINE 3D APPLE MACINTOSH + ANIMATED KEYBOARD + MOUSE + REMOTE
