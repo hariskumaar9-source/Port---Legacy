@@ -996,6 +996,8 @@ export function MacintoshRoom3D({
   const focusedOnDeckRef = useRef(false);
   const [focusedOnTv, setFocusedOnTv] = useState(false);
   const focusedOnTvRef = useRef(false);
+  const [focusedOnCat, setFocusedOnCat] = useState(false);
+  const focusedOnCatRef = useRef(false);
   const [focusedPoster, setFocusedPoster] = useState<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -1018,6 +1020,9 @@ export function MacintoshRoom3D({
   useEffect(() => {
     focusedOnTvRef.current = focusedOnTv;
   }, [focusedOnTv]);
+  useEffect(() => {
+    focusedOnCatRef.current = focusedOnCat;
+  }, [focusedOnCat]);
   useEffect(() => {
     focusedPosterRef.current = focusedPoster;
   }, [focusedPoster]);
@@ -2341,6 +2346,8 @@ export function MacintoshRoom3D({
       fitAxis: 'max',
       targetSize: 1.28,
       groundY: true,
+      actionId: 'pet-felix',
+      label: 'Cat Bed & Felix (Double-Click to Zoom)',
       onLoaded: () => {
         bedRim.visible = false;
         bedPad.visible = false;
@@ -4136,9 +4143,29 @@ export function MacintoshRoom3D({
     };
 
     const domEl = renderer.domElement;
+    const onDblClickCat = (e: MouseEvent) => {
+      if (!propsRef.current.active || propsRef.current.focusedOnMac) return;
+      const rect = domEl.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.actionId === 'pet-felix') {
+        retroAudio.windowOpen();
+        setFocusedPoster(null);
+        setFocusedOnRack(false);
+        setFocusedOnDeck(false);
+        setFocusedOnTv(false);
+        setFocusedOnCat((prev) => !prev);
+      }
+    };
+    domEl.addEventListener('dblclick', onDblClickCat);
     const onKeyDownZoomOut = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (focusedOnTvRef.current) {
+        if (focusedOnCatRef.current) {
+          retroAudio.click();
+          setFocusedOnCat(false);
+        } else if (focusedOnTvRef.current) {
           retroAudio.click();
           setFocusedOnTv(false);
         } else if (focusedPosterRef.current) {
@@ -4159,7 +4186,10 @@ export function MacintoshRoom3D({
     };
     const onContextMenuZoomOut = (e: MouseEvent) => {
       e.preventDefault();
-      if (focusedOnTvRef.current) {
+      if (focusedOnCatRef.current) {
+        retroAudio.click();
+        setFocusedOnCat(false);
+      } else if (focusedOnTvRef.current) {
         retroAudio.click();
         setFocusedOnTv(false);
       } else if (focusedPosterRef.current) {
@@ -4468,8 +4498,9 @@ export function MacintoshRoom3D({
       const isRackFocused = focusedOnRackRef.current && !isFocused;
       const isDeckFocused = focusedOnDeckRef.current && !isFocused && !isRackFocused;
       const isTvFocused = focusedOnTvRef.current && !isFocused && !isRackFocused && !isDeckFocused;
-      const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused ? focusedPosterRef.current : null;
-      if (isFocused || isRackFocused || isDeckFocused || isTvFocused || posterFocus) {
+      const isCatFocused = focusedOnCatRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused;
+      const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused ? focusedPosterRef.current : null;
+      if (isFocused || isRackFocused || isDeckFocused || isTvFocused || isCatFocused || posterFocus) {
         targetYaw = 0;
         targetPitch = 0;
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, dt * 10);
@@ -4498,14 +4529,20 @@ export function MacintoshRoom3D({
         target: new THREE.Vector3(-2.55, deckFocusY, -1.85),
         fov: 42,
       };
+      const tvAspect = container.clientWidth / Math.max(1, container.clientHeight);
       const tvPose = {
-        pos: new THREE.Vector3(0, 2.58, -0.10),
-        target: new THREE.Vector3(0, 2.54, -2.31),
-        fov: 42,
+        pos: new THREE.Vector3(0, 2.86, tvAspect < 1.15 ? 1.15 : 0.62),
+        target: new THREE.Vector3(0, 2.86, -2.36),
+        fov: tvAspect < 1.15 ? 54 : 46,
+      };
+      const catPose = {
+        pos: new THREE.Vector3(2.05, 0.92, 2.65),
+        target: new THREE.Vector3(3.35, 0.24, 1.35),
+        fov: 44,
       };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
-      const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : posterPose ? posterPose : roomPose;
-      const isFreeRoomOrbit = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !posterPose;
+      const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : posterPose ? posterPose : roomPose;
+      const isFreeRoomOrbit = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
       const dynamicTarget = goalPose.target.clone();
       const desiredUp = new THREE.Vector3(0, 1, 0);
@@ -4733,6 +4770,7 @@ export function MacintoshRoom3D({
       window.removeEventListener('haris-exit-tv', onExitTvEvent);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      domEl.removeEventListener('dblclick', onDblClickCat);
       window.removeEventListener('keydown', onKeyDownZoomOut);
       posterTextures.forEach((t) => t.dispose());
       floorTex.dispose();
@@ -4882,21 +4920,36 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && focusedOnTv && (
-        <div className="absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
+        <div className="absolute bottom-[96px] sm:bottom-[86px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
               setFocusedOnTv(false);
             }}
-            className="rounded-full border-2 border-black bg-white px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-[#d8ee57] cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
           >
-            ← Back to 360° Room (Esc / Right-Click)
+            ← Back to 360° Room
           </button>
         </div>
       )}
 
-      {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && (
+      {!focusedOnMac && focusedOnCat && (
+        <div className="absolute bottom-[96px] sm:bottom-[86px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.click();
+              setFocusedOnCat(false);
+            }}
+            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+          >
+            ← Back to 360° Room
+          </button>
+        </div>
+      )}
+
+      {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && !focusedOnCat && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
           {hotspots.map(
             (h) =>
