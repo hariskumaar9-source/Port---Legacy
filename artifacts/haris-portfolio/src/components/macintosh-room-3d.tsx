@@ -1152,9 +1152,10 @@ export function MacintoshRoom3D({
     const floorTex = createTileFloorTexture();
     const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.05 });
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 9),
+      new THREE.PlaneGeometry(12, 12),
       floorMat
     );
+    floor.position.set(0, 0, 1.5);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     roomGroup.add(floor);
@@ -1194,7 +1195,7 @@ export function MacintoshRoom3D({
     roomGroup.add(frontBaseboard);
 
     const posterTextures: THREE.Texture[] = [];
-    const woodFrameMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.58, metalness: 0.08 });
+    const woodFrameMat = new THREE.MeshStandardMaterial({ color: '#17171a', roughness: 0.36, metalness: 0.22 });
 
     // Studio Door on Front Wall
     const doorGroup = new THREE.Group();
@@ -1922,11 +1923,23 @@ export function MacintoshRoom3D({
           // Account for side-wall window rotated ±90° around Y: horizontal span is max(sz.x, sz.z)
           const frameW = Math.max(sz.x, sz.z);
           slot.pane.scale.set(
-            Math.max(0.2, (frameW * 0.76) / slot.w),
-            Math.max(0.2, (sz.y * 0.86) / slot.h),
+            Math.max(0.2, (frameW * 0.78) / slot.w),
+            Math.max(0.2, (sz.y * 0.92) / slot.h),
             1
           );
-          slot.pane.position.set(0, 0.04, 0.02);
+          slot.pane.position.set(0, 0.06, 0.02);
+          // Paint curtains Royal Blue and window frame/grills/mullions/rod Matte Black
+          const curtainBlueMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.78, metalness: 0.05 });
+          const grillBlackMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.35, metalness: 0.28 });
+          slot.group.traverse((c) => {
+            if (!(c as THREE.Mesh).isMesh) return;
+            const n = (c.name || '').toLowerCase();
+            if (n.includes('curtain')) {
+              (c as THREE.Mesh).material = curtainBlueMat;
+            } else {
+              (c as THREE.Mesh).material = grillBlackMat;
+            }
+          });
         },
       });
     });
@@ -1963,7 +1976,7 @@ export function MacintoshRoom3D({
 
     // 3D Spacious Cushion Sofa along Left Wall (between Left Studio Deck and Standing Lantern Lamp)
     const sofaGroup = new THREE.Group();
-    sofaGroup.position.set(-3.52, 0, 1.65);
+    sofaGroup.position.set(-3.58, 0, 1.65);
     sofaGroup.rotation.y = Math.PI / 2;
     const sofaFallback = new THREE.Mesh(
       new THREE.BoxGeometry(2.38, 0.58, 1.06),
@@ -1975,6 +1988,7 @@ export function MacintoshRoom3D({
     loadNormalizedGlb('/models/cushion_sofa.glb', sofaGroup, {
       fitAxis: 'max',
       targetSize: 2.38,
+      rotY: Math.PI / 2,
       groundY: true,
     });
 
@@ -2450,51 +2464,9 @@ export function MacintoshRoom3D({
       );
       mesh.position.z = 0.008;
       let frameGroup = buildWoodenFrame(w, h);
-      const glbFrameSlot = new THREE.Group();
-      group.add(mesh, frameGroup, glbFrameSlot);
+      group.add(mesh, frameGroup);
       roomGroup.add(group);
       registerInteractive(mesh, pKey, `${label || 'Poster'} (Click to Zoom)`);
-
-      let frameReqId = 0;
-      const attachHighEndFrame = (fw: number, fh: number) => {
-        const myReq = ++frameReqId;
-        gltfLoader.load(
-          '/models/picture_frame.glb',
-          (gltf) => {
-            if (myReq !== frameReqId) return;
-            const fm = gltf.scene;
-            const fp = new THREE.Group();
-            fm.rotation.y = Math.PI / 2;
-            // Hide inner backing/photo planes inside the frame GLB so our poster art renders crisp & unoccluded
-            fm.traverse((c) => {
-              if ((c as THREE.Mesh).isMesh) {
-                const mat = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-                const mName = (mat?.name || '').toLowerCase();
-                if (!mName.includes('frame')) {
-                  c.visible = false;
-                }
-              }
-            });
-            fp.add(fm);
-            fp.updateMatrixWorld(true);
-            const rawB = new THREE.Box3().setFromObject(fp);
-            const fs = rawB.getSize(new THREE.Vector3());
-            if (fs.x > 0.0001 && fs.y > 0.0001) {
-              fp.scale.set((fw + 0.08) / fs.x, (fh + 0.08) / fs.y, 1.35);
-              fp.updateMatrixWorld(true);
-              const sb = new THREE.Box3().setFromObject(fp);
-              const fc = sb.getCenter(new THREE.Vector3());
-              fp.position.set(-fc.x, -fc.y, -fc.z + 0.004);
-              glbFrameSlot.clear();
-              glbFrameSlot.add(fp);
-              frameGroup.visible = false;
-            }
-          },
-          undefined,
-          () => {}
-        );
-      };
-      attachHighEndFrame(w, h);
 
       const tex = textureLoader.load(url, (loadedTex) => {
         const img = loadedTex.image as { width?: number; height?: number } | undefined;
@@ -2505,7 +2477,6 @@ export function MacintoshRoom3D({
           group.remove(frameGroup);
           frameGroup = buildWoodenFrame(exactW, h);
           group.add(frameGroup);
-          attachHighEndFrame(exactW, h);
         }
       });
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -3169,7 +3140,7 @@ export function MacintoshRoom3D({
         return lbl;
       })()
     );
-    registerTechJump(cassGrp, -0.36, 0.16, 'Retro Cassette Tape', 'cassette_tape.glb');
+    registerTechJump(cassGrp, -0.36, 0.16, 'Retro Cassette Tape', 'cassette_tape.glb', 0.22);
 
     const memGrp = new THREE.Group();
     memGrp.add(
