@@ -3218,7 +3218,7 @@ export function MacintoshRoom3D({
     const cdDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.035, 24), new THREE.MeshStandardMaterial({ color: '#7dd3fc', metalness: 0.85, roughness: 0.15 }));
     cdGrp.add(cdBody, cdDisc);
     cdGrp.rotation.x = 0.22;
-    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player & Disc', 'cd_player.glb');
+    registerTechJump(cdGrp, 0.0, -0.14, 'Portable CD Player & Disc', 'cd_player.glb', 0.26);
 
     const iemGrp = new THREE.Group();
     iemGrp.add(
