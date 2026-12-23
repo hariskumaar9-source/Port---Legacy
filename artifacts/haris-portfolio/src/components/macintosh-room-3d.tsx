@@ -1299,7 +1299,7 @@ export function MacintoshRoom3D({
     nightWinNoMoonTex.colorSpace = THREE.SRGBColorSpace;
     posterTextures.push(nightWinTex, nightWinNoMoonTex);
 
-    const windowFrameSlots: { group: THREE.Group; w: number; h: number }[] = [];
+    const windowFrameSlots: { group: THREE.Group; pane: THREE.Mesh; w: number; h: number }[] = [];
     const addNightWindow = (x: number, y: number, z: number, ry: number, w = 1.65, h = 1.45, hasMoon = true) => {
       const wg = new THREE.Group();
       wg.position.set(x, y, z);
@@ -1356,7 +1356,7 @@ export function MacintoshRoom3D({
 
       frameSlot.add(topF, botF, leftF, rightF, mullionV, mullionH, rod);
       wg.add(pane, frameSlot);
-      windowFrameSlots.push({ group: frameSlot, w, h });
+      windowFrameSlots.push({ group: frameSlot, pane, w, h });
       roomGroup.add(wg);
     };
     // Sakura-side front window: no moon; Owl-side right window: glowing moon
@@ -1468,6 +1468,9 @@ export function MacintoshRoom3D({
       puff.position.set(bx, by, bz);
       sakuraGroup.add(puff);
     });
+    const sakuraTreeSlot = new THREE.Group();
+    const sakuraPotSlot = new THREE.Group();
+    sakuraGroup.add(sakuraPotSlot, sakuraTreeSlot);
     roomGroup.add(sakuraGroup);
 
     // Real-Time Drifting Sakura Petals around the Cherry Blossom Tree
@@ -1750,7 +1753,6 @@ export function MacintoshRoom3D({
       );
     };
     tryLoadBlenderGlb('/models/lantern_lamp.glb', lanternGroup, 1);
-    tryLoadBlenderGlb('/models/sakura_tree.glb', sakuraGroup, 1);
 
     // Normalized high-end GLB loader (computes real post-transform Box3, scales cleanly, centers X/Z, grounds Y)
     const loadNormalizedGlb = (
@@ -1852,15 +1854,54 @@ export function MacintoshRoom3D({
       zOffset: -0.02,
     });
 
-    // High-end Night Windows with curtain rods (keeps animated twinkling night-sky canvas behind)
+    // High-end Night Windows with curtain rods (resize twinkling night-sky pane strictly inside frame)
     windowFrameSlots.forEach((slot) => {
       loadNormalizedGlb('/models/window.glb', slot.group, {
-        fitAxis: 'max',
-        targetSize: Math.max(slot.w, slot.h) * 1.16,
+        fitAxis: 'y',
+        targetSize: slot.h * 1.18,
         rotY: Math.PI / 2,
         centerY: true,
         zOffset: 0.08,
+        onLoaded: (box) => {
+          const sz = box.getSize(new THREE.Vector3());
+          // Account for side-wall window rotated ±90° around Y: horizontal span is max(sz.x, sz.z)
+          const frameW = Math.max(sz.x, sz.z);
+          slot.pane.scale.set(
+            Math.max(0.2, (frameW * 0.74) / slot.w),
+            Math.max(0.2, (sz.y * 0.76) / slot.h),
+            1
+          );
+          slot.pane.position.set(0, 0.01, 0.02);
+        },
       });
+    });
+
+    // High-end Sakura Cherry Blossom Tree seated directly inside the High-End Plant Pot
+    sakuraPotSlot.position.set(0, 0, 0);
+    sakuraTreeSlot.position.set(0, 0.34, 0);
+    loadNormalizedGlb('/models/plant_pot.glb', sakuraPotSlot, {
+      fitAxis: 'y',
+      targetSize: 0.44,
+      groundY: true,
+      onLoaded: (potBox) => {
+        sakuraTreeSlot.position.y = Math.max(0.24, potBox.max.y * 0.74);
+      },
+    });
+    loadNormalizedGlb('/models/sakura_tree.glb', sakuraTreeSlot, {
+      fitAxis: 'max',
+      targetSize: 1.98,
+      groundY: true,
+    });
+    // Hide procedural sakura geometry once high-end pot/tree group renders
+    sakuraPot.visible = false;
+    soil.visible = false;
+    trunk.visible = false;
+    branch1.visible = false;
+    branch2.visible = false;
+    sakuraGroup.children.forEach((c) => {
+      if (c !== sakuraPotSlot && c !== sakuraTreeSlot) {
+        c.visible = false;
+      }
     });
 
     // High-end Floor Plant Pot placed cleanly in open studio corner (right side between rack & bed)
@@ -2082,20 +2123,12 @@ export function MacintoshRoom3D({
         registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
       }
     });
-    tryLoadBlenderGlb('/models/felix_cat.glb', catGroup, 1, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)', (root) => {
-      const fl = root.getObjectByName('CatLegFL');
-      const fr = root.getObjectByName('CatLegFR');
-      const bl = root.getObjectByName('CatLegBL');
-      const br = root.getObjectByName('CatLegBR');
-      const tl = root.getObjectByName('CatTail');
-      const hd = root.getObjectByName('CatHead');
-      const el = root.getObjectByName('CatEarL');
-      const er = root.getObjectByName('CatEarR');
-      if (fl && fr && bl && br) riggedCatLegs = [fl, fr, bl, br];
-      if (tl) riggedCatTail = tl;
-      if (hd) riggedCatHead = hd;
-      if (el) riggedCatEarL = el;
-      if (er) riggedCatEarR = er;
+    loadNormalizedGlb('/models/munchkin_cat.glb', catGroup, {
+      fitAxis: 'max',
+      targetSize: 0.56,
+      groundY: true,
+      actionId: 'pet-felix',
+      label: 'Munchkin Cat (Click to Pet / Play!)',
     });
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
@@ -2188,6 +2221,9 @@ export function MacintoshRoom3D({
     registerInteractive(soundbar, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
     registerInteractive(soundbarGrille, 'toggle-bgm', '9.1.6 Dolby Atmos Center Soundbar (Click for Audio)');
 
+    const tvHousingSlot = new THREE.Group();
+    tvGroup.add(tvHousingSlot);
+
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(1.62, 0.90),
       new THREE.MeshBasicMaterial({ color: '#050608' })
@@ -2195,6 +2231,31 @@ export function MacintoshRoom3D({
     tvScreen.position.set(0, 0, 0.055);
     tvGroup.add(tvScreen);
     registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Mute/Unmute · Double-Click to Zoom)');
+
+    loadNormalizedGlb('/models/hanging_monitor.glb', tvHousingSlot, {
+      fitAxis: 'x',
+      targetSize: 1.90,
+      centerY: true,
+      zOffset: 0.04,
+      onLoaded: (fitBox) => {
+        tvBody.visible = false;
+        bezelTop.visible = false;
+        bezelBot.visible = false;
+        bezelLeft.visible = false;
+        bezelRight.visible = false;
+        trimTop.visible = false;
+        trimBot.visible = false;
+        trimLeft.visible = false;
+        trimRight.visible = false;
+        tvRearHump.visible = false;
+        tvMount.visible = false;
+        tvChin.visible = false;
+        tvLed.visible = false;
+        const localMaxZ = fitBox.max.z - tvGroup.position.z;
+        tvScreen.position.z = localMaxZ + 0.008;
+        tvBiasGlow.position.z = fitBox.min.z - tvGroup.position.z - 0.015;
+      },
+    });
 
     // Split Wall-Mounted Air Conditioner Parallel to the TV (Back Wall, y = 3.55)
     const acGroup = new THREE.Group();
@@ -2305,9 +2366,38 @@ export function MacintoshRoom3D({
       );
       mesh.position.z = 0.008;
       let frameGroup = buildWoodenFrame(w, h);
-      group.add(mesh, frameGroup);
+      const glbFrameSlot = new THREE.Group();
+      group.add(mesh, frameGroup, glbFrameSlot);
       roomGroup.add(group);
       registerInteractive(mesh, pKey, `${label || 'Poster'} (Click to Zoom)`);
+
+      const attachHighEndFrame = (fw: number, fh: number) => {
+        gltfLoader.load(
+          '/models/picture_frame.glb',
+          (gltf) => {
+            const fm = gltf.scene;
+            const fp = new THREE.Group();
+            fm.rotation.y = Math.PI / 2;
+            fp.add(fm);
+            fp.updateMatrixWorld(true);
+            const rawB = new THREE.Box3().setFromObject(fp);
+            const fs = rawB.getSize(new THREE.Vector3());
+            if (fs.x > 0.0001 && fs.y > 0.0001) {
+              fp.scale.set((fw + 0.09) / fs.x, (fh + 0.09) / fs.y, 1.4);
+              fp.updateMatrixWorld(true);
+              const sb = new THREE.Box3().setFromObject(fp);
+              const fc = sb.getCenter(new THREE.Vector3());
+              fp.position.set(-fc.x, -fc.y, -fc.z + 0.004);
+              glbFrameSlot.clear();
+              glbFrameSlot.add(fp);
+              frameGroup.visible = false;
+            }
+          },
+          undefined,
+          () => {}
+        );
+      };
+      attachHighEndFrame(w, h);
 
       const tex = textureLoader.load(url, (loadedTex) => {
         const img = loadedTex.image as { width?: number; height?: number } | undefined;
@@ -2318,6 +2408,7 @@ export function MacintoshRoom3D({
           group.remove(frameGroup);
           frameGroup = buildWoodenFrame(exactW, h);
           group.add(frameGroup);
+          attachHighEndFrame(exactW, h);
         }
       });
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -2327,10 +2418,10 @@ export function MacintoshRoom3D({
       return mesh;
     };
 
-    // Framed wall posters (Spider-Verse moved above the Cushion Sofa on the left wall as requested)
-    addImagePoster(-1.55, 2.35, -2.46, 0, 1.02, 1.32, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
-    addImagePoster(1.55, 2.38, -2.46, 0, 1.02, 1.32, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
-    addImagePoster(-2.78, 2.15, -2.46, 0, 0.96, 1.24, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
+    // Framed wall posters (widened gap around hanging_monitor TV for zero overlap)
+    addImagePoster(-1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
+    addImagePoster(1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
+    addImagePoster(-3.00, 2.15, -2.46, 0, 0.92, 1.20, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
     addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
     addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/spiderman-pixel.jpg', 'enter-skills', 'Pixel Spider-Man — Toolkit');
@@ -3602,9 +3693,9 @@ export function MacintoshRoom3D({
         chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.2);
       }
 
-      // Sakura Tree gentle breeze sway & drifting falling petals
-      sakuraGroup.rotation.z = Math.sin(elapsed * 1.1) * 0.022;
-      sakuraGroup.rotation.x = Math.cos(elapsed * 0.85) * 0.014;
+      // Sakura Tree gentle breeze sway (only tree sways; pot stays planted) & drifting falling petals
+      sakuraTreeSlot.rotation.z = Math.sin(elapsed * 1.1) * 0.022;
+      sakuraTreeSlot.rotation.x = Math.cos(elapsed * 0.85) * 0.014;
       sakuraPetals.forEach((sp) => {
         const ySpan = 1.72;
         const fallY = 1.82 - (((elapsed * sp.speed + sp.phase) % 1) * ySpan);
