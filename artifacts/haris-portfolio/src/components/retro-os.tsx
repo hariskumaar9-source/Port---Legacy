@@ -653,47 +653,8 @@ export function MacWindow({
           setMaximized((m) => !m);
         }}
       >
-        {/* macOS-inspired Traffic Light Window Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              retroAudio.windowClose();
-              onClose();
-            }}
-            title="Close Window"
-            aria-label={`Close ${title}`}
-            className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:brightness-110 cursor-pointer"
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              retroAudio.click();
-              setCollapsed((c) => !c);
-            }}
-            title={collapsed ? 'Expand Window' : 'Minimize Window'}
-            aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
-            className="flex h-3 w-3 items-center justify-center rounded-full bg-[#febc2e] hover:brightness-110 cursor-pointer"
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              retroAudio.click();
-              dragX.set(0);
-              dragY.set(0);
-              setMaximized((m) => !m);
-            }}
-            title={isMaxActive ? 'Restore Window' : 'Maximize'}
-            aria-label={isMaxActive ? `Restore ${title}` : `Maximize ${title}`}
-            className="flex h-3 w-3 items-center justify-center rounded-full bg-[#28c840] hover:brightness-110 cursor-pointer"
-          />
-        </div>
-
-        {/* Clean Centered Satoshi Title */}
-        <div className="flex flex-1 min-w-0 items-center justify-center px-2 overflow-hidden pointer-events-none">
+        {/* Clean Left-Aligned Satoshi Title (Windows 11 style — no duplicate traffic lights) */}
+        <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
           <span className="max-w-full truncate text-[11px] sm:text-[12px] font-semibold tracking-tight text-white/90">
             {title}
           </span>

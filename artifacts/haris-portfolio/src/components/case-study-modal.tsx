@@ -647,21 +647,7 @@ export function CaseStudyModal({
       <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0d111a]/92 text-white shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
         {/* Windows 11 x macOS Glass Title Bar */}
         <div className="flex h-10 items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 shrink-0">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                retroAudio.windowClose();
-                onClose();
-              }}
-              className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:brightness-110 cursor-pointer"
-              title="Close Case Study"
-            />
-            <span className="h-3 w-3 rounded-full bg-[#febc2e]/70" />
-            <span className="h-3 w-3 rounded-full bg-[#28c840]/70" />
-          </div>
-
-          <div className="flex flex-1 min-w-0 items-center justify-center px-3 overflow-hidden pointer-events-none">
+          <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
             <span className="text-[11px] sm:text-[12px] font-semibold text-white/90 truncate max-w-full">
               {study.title} — Haris 12
             </span>
