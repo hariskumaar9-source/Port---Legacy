@@ -980,8 +980,7 @@ export function MacintoshRoom3D({
   const rackTierLabels = [
     'All Shelves',
     'Vinyl LPs',
-    'Books · Row 1',
-    'Books · Row 2',
+    'Books',
     'Ferrari F40',
   ];
   const [focusedOnDeck, setFocusedOnDeck] = useState(false);
@@ -2569,11 +2568,23 @@ export function MacintoshRoom3D({
     };
 
     const loadingMgr = THREE.DefaultLoadingManager;
+    let loadCompleted = false;
     loadingMgr.onProgress = (_url, loaded, total) => {
+      if (loadCompleted) return;
       onLoadProgress?.(Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)));
     };
+    loadingMgr.onError = (url) => {
+      console.warn('Asset failed to load:', url);
+    };
     loadingMgr.onLoad = () => {
-      onLoadProgress?.(100);
+      if (loadCompleted) return;
+      loadCompleted = true;
+      // Wait 2 rendered frames after all GLBs & textures finish so GPU uploads complete before hiding loader
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          onLoadProgress?.(100);
+        });
+      });
     };
 
     const posterZoomTargets: Record<string, { pos: THREE.Vector3; target: THREE.Vector3; label: string; windowId: string }> = {};
@@ -3003,12 +3014,12 @@ export function MacintoshRoom3D({
       },
     });
 
-    // 3 Featured Books on middle row of the 3-row rack (lifted cleanly above yellow slab, larger portrait scale)
+    // 3 Featured Books seated uniformly flush on the middle shelf plank (measured top Y = 0.891m, book height = 0.35m)
     const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
     const booksSpec = [
-      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.46, y: 1.15, z: 0.20 },
-      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: -0.06, y: 1.15, z: 0.20 },
-      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.34, y: 1.15, z: 0.20 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.38, y: 1.066, z: 0.20 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: 0.0, y: 1.066, z: 0.20 },
+      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.38, y: 1.066, z: 0.20 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
     const bookEntries: { grp: THREE.Group; procedural: THREE.Object3D[]; bk: (typeof booksSpec)[number] }[] = [];
@@ -3038,10 +3049,10 @@ export function MacintoshRoom3D({
       spineMesh.position.x = -0.098;
       spineMesh.scale.set(0.55, 1, 1);
       bookGrp.add(pageBlock, coverMesh, backBoard, spineMesh);
-      const liftedY = bk.y + 0.006;
+      const liftedY = bk.y;
       bookGrp.position.set(bk.x, liftedY, bk.z);
-      bookGrp.rotation.y = idx % 2 === 0 ? 0.34 : -0.28;
-      bookGrp.rotation.x = -0.06;
+      bookGrp.rotation.y = 0;
+      bookGrp.rotation.x = 0;
       shelfGroup.add(bookGrp);
       shelfBooks.push({ mesh: bookGrp, baseY: liftedY });
       registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
@@ -3115,9 +3126,9 @@ export function MacintoshRoom3D({
 
     // Top Shelf Vinyl Collection: Bully (Kanye West / Ye), Octane (Don Toliver), Iceman (Drake)
     const vinylSpecs: { id: 'bully' | 'octane' | 'iceman'; coverUrl: string; label: string; color: string; x: number }[] = [
-      { id: 'bully', coverUrl: '/vinyls/bully.jpg', label: 'Bully — Kanye West (Vinyl LP)', color: '#d4d4d8', x: -0.35 },
-      { id: 'octane', coverUrl: '/vinyls/octane.jpg', label: 'Octane — Don Toliver (Vinyl LP)', color: '#ea580c', x: 0.0 },
-      { id: 'iceman', coverUrl: '/vinyls/iceman.jpg', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.35 },
+      { id: 'bully', coverUrl: '/vinyls/bully.jpg', label: 'Bully — Kanye West (Vinyl LP)', color: '#d4d4d8', x: -0.44 },
+      { id: 'octane', coverUrl: '/vinyls/octane.jpg', label: 'Octane — Don Toliver (Vinyl LP)', color: '#ea580c', x: -0.02 },
+      { id: 'iceman', coverUrl: '/vinyls/iceman.jpg', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.40 },
     ];
     const vinylDiscMat = new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.22, metalness: 0.35 });
     const vinylEntries: { grp: THREE.Group; proceduralDisc: THREE.Object3D[]; vn: (typeof vinylSpecs)[number] }[] = [];
@@ -3151,11 +3162,12 @@ export function MacintoshRoom3D({
       discLabel.position.set(0.055, 0, -0.001);
 
       vnGrp.add(sleeve, disc, discLabel);
-      vnGrp.position.set(vn.x - 0.08, 1.90, 0.20);
-      vnGrp.rotation.x = -0.10;
-      vnGrp.rotation.y = idx === 0 ? 0.14 : idx === 2 ? -0.14 : 0.04;
+      // Seated uniformly flush on the top shelf plank (measured top Y = 1.708m, sleeve height = 0.275m)
+      vnGrp.position.set(vn.x, 1.846, 0.20);
+      vnGrp.rotation.x = 0;
+      vnGrp.rotation.y = 0;
       shelfGroup.add(vnGrp);
-      shelfBooks.push({ mesh: vnGrp, baseY: 1.90 });
+      shelfBooks.push({ mesh: vnGrp, baseY: 1.846 });
       registerInteractive(sleeve, 'focus-rack', vn.label);
       vinylEntries.push({ grp: vnGrp, proceduralDisc: [disc, discLabel], vn });
     });
@@ -3222,9 +3234,9 @@ export function MacintoshRoom3D({
       () => {}
     );
 
-    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast centered symmetrically with equal space
+    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast centered symmetrically on bottom plank (top Y = 0.068m)
     const f40Group = new THREE.Group();
-    f40Group.position.set(0.0, 0.11, 0.20);
+    f40Group.position.set(0.0, 0.072, 0.20);
     const f40Fallback = new THREE.Mesh(
       new THREE.BoxGeometry(0.84, 0.18, 0.34),
       new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.25 })
@@ -3234,11 +3246,14 @@ export function MacintoshRoom3D({
     shelfGroup.add(f40Group);
     loadNormalizedGlb('/models/ferrari_f40.glb', f40Group, {
       fitAxis: 'max',
-      targetSize: 1.24,
+      targetSize: 1.18,
       rotY: Math.PI / 2,
       groundY: true,
       actionId: 'focus-rack',
       label: 'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack',
+      onLoaded: () => {
+        f40Fallback.visible = false;
+      },
     });
     registerInteractive(f40Fallback, 'focus-rack', 'Ferrari F40 (1:18 Scale Diecast) — Click to Zoom Rack');
 
@@ -3956,7 +3971,7 @@ export function MacintoshRoom3D({
         lastX = e.clientX;
         lastY = e.clientY;
         targetYaw = targetYaw - dx * 0.0055;
-        targetPitch = targetPitch + dy * 0.0045;
+        targetPitch = 0; // Lock Y-axis tilt — 360° horizontal X-axis orbit only!
         return;
       }
 
@@ -4154,7 +4169,7 @@ export function MacintoshRoom3D({
       if (Math.abs(e.deltaY) < 8) return;
       lastRackWheelAt = now;
       const dir = e.deltaY > 0 ? 1 : -1;
-      setRackTier((prev) => Math.max(0, Math.min(4, prev + dir)));
+      setRackTier((prev) => Math.max(0, Math.min(3, prev + dir)));
       retroAudio.click();
     };
     domEl.addEventListener('wheel', onRackWheel, { passive: false });
@@ -4328,9 +4343,9 @@ export function MacintoshRoom3D({
         cone.scale.set(bassBeat, bassBeat, 1);
       });
 
-      // Floating Books & Vinyls Loop on Projects Shelf — ONLY bounces upward so items never dip into the yellow rack slab
-      shelfBooks.forEach((sb, idx) => {
-        sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 2.6 + idx * 0.85)) * 0.055;
+      // Keep shelf books & vinyls uniformly planted on their planks (zero floating gap)
+      shelfBooks.forEach((sb) => {
+        sb.mesh.position.y = sb.baseY;
       });
 
       // Jumping Retro Tech Loop on Left Studio Deck (Walkman, CD, Game Boy, Cassette, Memory Card, VCR)
@@ -4409,16 +4424,14 @@ export function MacintoshRoom3D({
       }
 
       const rackPoses = [
-        // 0: Full Rack Overview
-        { pos: new THREE.Vector3(1.96, 1.00, 0.04), target: new THREE.Vector3(2.55, 0.92, -1.95), fov: 46 },
-        // 1: Top Vinyl LPs (Bully, Octane, Iceman)
-        { pos: new THREE.Vector3(2.23, 1.76, -0.72), target: new THREE.Vector3(2.55, 1.71, -1.95), fov: 39 },
-        // 2: Books Row 1 (American Psycho, Fight Club, Batman)
-        { pos: new THREE.Vector3(2.23, 1.33, -0.72), target: new THREE.Vector3(2.55, 1.29, -1.95), fov: 39 },
-        // 3: Books Row 2 (Slam Dunk, Dreams, Godfather)
-        { pos: new THREE.Vector3(2.23, 0.89, -0.72), target: new THREE.Vector3(2.55, 0.85, -1.95), fov: 39 },
-        // 4: Bottom Ferrari F40 1:18 Scale Diecast
-        { pos: new THREE.Vector3(2.20, 0.48, -0.66), target: new THREE.Vector3(2.55, 0.36, -1.95), fov: 40 },
+        // 0: Full 3-Row Rack Overview (Vinyls + Books + Ferrari F40 centered straight-on at (2.96, 0, -1.78), ry = -0.32)
+        { pos: new THREE.Vector3(2.00, 1.02, 1.08), target: new THREE.Vector3(2.96, 0.98, -1.78), fov: 48 },
+        // 1: Top Vinyl LPs (Bully, Octane, Iceman) — all 3 uniformly framed with side margins
+        { pos: new THREE.Vector3(2.34, 1.88, 0.08), target: new THREE.Vector3(2.96, 1.84, -1.78), fov: 44 },
+        // 2: Middle Books (American Psycho, Fight Club, Slam Dunk) — all 3 uniformly framed on plank
+        { pos: new THREE.Vector3(2.34, 1.10, 0.08), target: new THREE.Vector3(2.96, 1.07, -1.78), fov: 44 },
+        // 3: Bottom Ferrari F40 1:18 Scale Diecast — full car centered cleanly in frame
+        { pos: new THREE.Vector3(2.34, 0.44, 0.08), target: new THREE.Vector3(2.96, 0.24, -1.78), fov: 44 },
       ];
       const rackPose = rackPoses[Math.max(0, Math.min(rackPoses.length - 1, rackTierRef.current))];
       const deckPose = {
@@ -4439,15 +4452,12 @@ export function MacintoshRoom3D({
       const desiredUp = new THREE.Vector3(0, 1, 0);
 
       if (isFreeRoomOrbit) {
-        // Full 360° X & Y sphere orbit — can look straight UP at ceiling/chandelier, DOWN at floor, and all around!
+        // Full 360° horizontal X-axis orbit only — Y-axis vertical tilt locked level!
         const orbitQuat = new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(orbitPitch, orbitYaw, 0, 'YXZ')
+          new THREE.Euler(0, orbitYaw, 0, 'YXZ')
         );
         offset.applyQuaternion(orbitQuat);
-        desiredUp.applyQuaternion(orbitQuat);
-        // Smoothly pull look target toward room center (chandelier & ceiling) when pitching upward
-        const pitchUpAmt = Math.max(0, -Math.sin(orbitPitch));
-        dynamicTarget.lerp(new THREE.Vector3(0, 2.35, 1.35), pitchUpAmt * 0.65);
+        desiredUp.set(0, 1, 0);
       }
 
       const desiredCamPos = dynamicTarget.clone().add(offset);

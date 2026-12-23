@@ -265,15 +265,9 @@ function Home() {
   const [isRoomLoaded, setIsRoomLoaded] = useState(false);
 
   useEffect(() => {
-    if (loadProgress >= 100) {
-      const t = window.setTimeout(() => setIsRoomLoaded(true), 600);
-      return () => window.clearTimeout(t);
-    }
-    const fallback = window.setTimeout(() => {
-      setLoadProgress(100);
-      setIsRoomLoaded(true);
-    }, 12000);
-    return () => window.clearTimeout(fallback);
+    if (loadProgress < 100) return undefined;
+    const t = window.setTimeout(() => setIsRoomLoaded(true), 750);
+    return () => window.clearTimeout(t);
   }, [loadProgress]);
 
   useEffect(() => {
