@@ -242,8 +242,8 @@ export function MacMenuBar({
 
   return (
     <>
-      {/* Subtle Top-Left Haris 12 Watermark Badge */}
-      <div className="pointer-events-none absolute top-2.5 left-3 z-30 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/75 backdrop-blur-md select-none">
+      {/* Subtle Top-Left Haris 12 Watermark Badge (stays behind open windows & modals!) */}
+      <div className="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0c0f16]/60 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/75 backdrop-blur-md select-none">
         <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
         <span>Haris 12</span>
         <span className="hidden @[560px]:inline text-white/40">· Definitely Not Windows 12™</span>
@@ -487,16 +487,16 @@ export function DesktopIcon({
       whileHover={{ scale: 1.06, y: -2 }}
       whileTap={{ scale: 0.94 }}
       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-      className="group flex h-[82px] w-[104px] sm:h-[88px] sm:w-[132px] max-w-full flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
+      className="group flex h-[84px] w-[96px] sm:h-[92px] sm:w-[120px] max-w-full flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
     >
-      <div className="relative mb-1 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded transition-transform group-hover:-translate-y-0.5 filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]">
+      <div className="relative mb-1.5 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] shadow-[0_8px_20px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all group-hover:-translate-y-0.5 group-hover:border-[#38bdf8]/50 group-hover:bg-white/[0.14]">
         {getIcon()}
       </div>
       <span
-        className={`max-w-full truncate sm:max-w-none sm:overflow-visible px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap border-2 border-black dark:border-[#3f3f46] ${
+        className={`max-w-full truncate rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight whitespace-nowrap backdrop-blur-md transition-colors ${
           isSelected
-            ? 'bg-black text-[#d8ee57] shadow-[2px_2px_0px_#000000] dark:border-[#d8ee57] dark:shadow-[2px_2px_0px_rgba(216,238,87,0.3)]'
-            : 'bg-white text-black shadow-[2px_2px_0px_rgba(0,0,0,0.85)] group-hover:bg-black group-hover:text-white dark:bg-black dark:text-[#f4f4f5] dark:group-hover:bg-[#d8ee57] dark:group-hover:text-black'
+            ? 'bg-[#38bdf8]/25 text-white ring-1 ring-[#38bdf8]/60'
+            : 'bg-[#0c0f16]/65 text-white/90 group-hover:bg-white/15 group-hover:text-white'
         }`}
       >
         {title}
@@ -634,13 +634,11 @@ export function MacWindow({
         maxHeight: `calc(100% - ${topSafe + bottomDockSafe}px)`,
         touchAction: isCompact || isShort ? 'pan-y' : 'auto',
       }}
-      className={`flex flex-col border-2 border-black bg-[#ededed] text-black mac-window-frame overflow-hidden select-text rounded-none dark:border-[#27272a] dark:bg-[#000000] dark:text-[#e4e4e7] ${
-        isMaxActive ? 'border-x-0 border-b-0 border-t-0 shadow-none' : 'shadow-[4px_4px_0px_#000000] sm:shadow-[6px_6px_0px_#000000] dark:shadow-[6px_6px_0px_#141418]'
-      }`}
+      className="flex flex-col rounded-2xl border border-white/15 bg-[#0d111a]/88 text-white mac-window-frame overflow-hidden select-text shadow-[0_24px_60px_rgba(0,0,0,0.68)] backdrop-blur-2xl"
     >
-      {/* Macintosh Pinstripe Title Bar - ONLY dragging this handle moves the window */}
+      {/* Windows 11 x macOS Glass Title Bar */}
       <div
-        className={`flex h-8 shrink-0 items-center justify-between gap-1.5 border-b-2 border-black bg-[#e2e2e2] px-2 select-none dark:border-[#27272a] dark:bg-[#0d0d10] ${
+        className={`flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3 select-none ${
           !isCompact && !isShort && !isMaxActive ? 'cursor-move' : ''
         }`}
         onPointerDown={(e) => {
@@ -655,31 +653,19 @@ export function MacWindow({
           setMaximized((m) => !m);
         }}
       >
-        {/* Close Button (Classic Square) */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            retroAudio.windowClose();
-            onClose();
-          }}
-          title="Close Window"
-          aria-label={`Close ${title}`}
-          className="flex h-4 w-4 shrink-0 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
-        >
-          <X size={10} strokeWidth={3} />
-        </button>
-
-        {/* Pinstripe with Title Box */}
-        <div className="relative flex flex-1 min-w-0 items-center justify-center h-full overflow-hidden pointer-events-none">
-          <div className="absolute inset-x-0 h-3.5 mac-pinstripes" />
-          <span className="relative z-10 max-w-full truncate bg-[#e2e2e2] px-2 sm:px-3 font-mono text-[11px] sm:text-[12px] font-bold leading-tight text-black border-x-2 border-black/50 dark:bg-[#0d0d10] dark:text-[#f4f4f5] dark:border-[#27272a]">
-            {title}
-          </span>
-        </div>
-
-        {/* Window controls: collapse and zoom */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* macOS-inspired Traffic Light Window Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              retroAudio.windowClose();
+              onClose();
+            }}
+            title="Close Window"
+            aria-label={`Close ${title}`}
+            className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:brightness-110 cursor-pointer"
+          />
           <button
             type="button"
             onClick={(e) => {
@@ -687,11 +673,44 @@ export function MacWindow({
               retroAudio.click();
               setCollapsed((c) => !c);
             }}
-            title={collapsed ? 'Expand Window' : 'Collapse Window'}
+            title={collapsed ? 'Expand Window' : 'Minimize Window'}
             aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
-            className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
+            className="flex h-3 w-3 items-center justify-center rounded-full bg-[#febc2e] hover:brightness-110 cursor-pointer"
+          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              retroAudio.click();
+              dragX.set(0);
+              dragY.set(0);
+              setMaximized((m) => !m);
+            }}
+            title={isMaxActive ? 'Restore Window' : 'Maximize'}
+            aria-label={isMaxActive ? `Restore ${title}` : `Maximize ${title}`}
+            className="flex h-3 w-3 items-center justify-center rounded-full bg-[#28c840] hover:brightness-110 cursor-pointer"
+          />
+        </div>
+
+        {/* Clean Centered Satoshi Title */}
+        <div className="flex flex-1 min-w-0 items-center justify-center px-2 overflow-hidden pointer-events-none">
+          <span className="max-w-full truncate text-[11px] sm:text-[12px] font-semibold tracking-tight text-white/90">
+            {title}
+          </span>
+        </div>
+
+        {/* Right subtle Win11 quick icons */}
+        <div className="flex items-center gap-1 shrink-0 text-white/50">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              retroAudio.click();
+              setCollapsed((c) => !c);
+            }}
+            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white cursor-pointer"
           >
-            <Minus size={10} strokeWidth={3} />
+            <Minus size={11} strokeWidth={2.2} />
           </button>
           <button
             type="button"
@@ -702,11 +721,20 @@ export function MacWindow({
               dragY.set(0);
               setMaximized((m) => !m);
             }}
-            title={isMaxActive ? 'Restore Window' : 'Zoom / Maximize'}
-            aria-label={isMaxActive ? `Restore ${title}` : `Maximize ${title}`}
-            className="flex h-4 w-4 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white active:translate-y-px cursor-pointer dark:border-[#3f3f46] dark:bg-[#18181b] dark:text-[#e4e4e7] dark:shadow-none dark:hover:bg-[#d8ee57] dark:hover:text-black"
+            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white cursor-pointer"
           >
-            <Maximize2 size={10} strokeWidth={2.5} />
+            <Maximize2 size={10} strokeWidth={2.2} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              retroAudio.windowClose();
+              onClose();
+            }}
+            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-[#ff5f57]/80 hover:text-white cursor-pointer"
+          >
+            <X size={11} strokeWidth={2.4} />
           </button>
         </div>
       </div>
@@ -1016,15 +1044,15 @@ export function VolumeKnob({
 
   return (
     <div
-      className={`flex shrink-0 items-center gap-1 rounded-full border border-black bg-[#f4f4f0] px-1.5 py-0.5 select-none ${
+      className={`flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-2 py-1 select-none ${
         vibrating ? 'translate-x-[1px] -translate-y-[1px]' : ''
       } transition-transform`}
-      title="Drag Knob, Scroll, or Click -/+ to Adjust Volume (Haptic Motor)"
+      title="Drag Knob, Scroll, or Click -/+ to Adjust Volume"
     >
       <button
         type="button"
         onClick={() => triggerStep(value - 10)}
-        className="flex h-4 w-4 items-center justify-center rounded-full border border-black bg-white text-[10px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white hover:bg-white/25 cursor-pointer"
         aria-label="Decrease volume"
       >
         −
@@ -1054,7 +1082,7 @@ export function VolumeKnob({
           e.preventDefault();
           triggerStep(value + (e.deltaY < 0 ? 10 : -10));
         }}
-        className={`relative flex items-center justify-center rounded-full border-2 border-black bg-[#222428] shadow-[1px_1px_0px_#000] cursor-ns-resize touch-none ${
+        className={`relative flex items-center justify-center rounded-full border border-white/25 bg-[#111622] cursor-ns-resize touch-none ${
           compact ? 'h-5 w-5' : 'h-6 w-6'
         }`}
       >
@@ -1069,13 +1097,13 @@ export function VolumeKnob({
       <button
         type="button"
         onClick={() => triggerStep(value + 10)}
-        className="flex h-4 w-4 items-center justify-center rounded-full border border-black bg-white text-[10px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white hover:bg-white/25 cursor-pointer"
         aria-label="Increase volume"
       >
         +
       </button>
 
-      <span className="min-w-[26px] text-center font-mono text-[9px] font-bold text-black">
+      <span className="min-w-[28px] text-center text-[10px] font-semibold text-white/90 tabular-nums">
         {value}%
       </span>
     </div>

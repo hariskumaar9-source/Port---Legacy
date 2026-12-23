@@ -633,7 +633,7 @@ export function CaseStudyModal({
 
   return (
     <div
-      className="absolute inset-x-0 top-10 bottom-0 z-50 flex items-center justify-center bg-black/70 p-2.5 sm:p-4 backdrop-blur-sm select-none font-mono"
+      className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-2.5 sm:p-4 backdrop-blur-md select-none"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -643,39 +643,49 @@ export function CaseStudyModal({
         }
       }}
     >
-      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-none border-2 sm:border-4 border-black bg-[#f2f2f2] text-black shadow-[8px_8px_0px_#000000] mac-window-frame animate-in fade-in zoom-in-95 duration-200">
-        {/* Vintage Macintosh Title Bar */}
-        <div className="flex h-8 sm:h-9 items-center justify-between border-b-2 sm:border-b-4 border-black bg-[#e2e2e2] px-2 sm:px-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.windowClose();
-              onClose();
-            }}
-            className="flex h-4 sm:h-5 w-4 sm:w-5 items-center justify-center border-2 border-black bg-white shadow-[1px_1px_0px_#000000] hover:bg-black hover:text-white cursor-pointer shrink-0"
-            title="Close Case Study"
-          >
-            <X size={12} strokeWidth={3} />
-          </button>
-
-          {/* Macintosh Pinstripe Center Header */}
-          <div className="flex flex-1 min-w-0 items-center justify-center px-2 overflow-hidden pointer-events-none">
-            <div className="h-2 flex-1 min-w-[12px] mac-pinstripes opacity-50 mr-2" />
-            <span className="bg-[#e2e2e2] px-2 sm:px-3 text-[10px] sm:text-[12px] font-bold text-black border-x-2 border-black/40 truncate max-w-full">
-              Case_Study_{study.id}.doc — HarisOS System 7.5
-            </span>
-            <div className="h-2 flex-1 min-w-[12px] mac-pinstripes opacity-50 ml-2" />
+      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0d111a]/92 text-white shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
+        {/* Windows 11 x macOS Glass Title Bar */}
+        <div className="flex h-10 items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowClose();
+                onClose();
+              }}
+              className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:brightness-110 cursor-pointer"
+              title="Close Case Study"
+            />
+            <span className="h-3 w-3 rounded-full bg-[#febc2e]/70" />
+            <span className="h-3 w-3 rounded-full bg-[#28c840]/70" />
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="rounded bg-black px-1.5 py-0.5 text-[9px] font-bold text-[#d8ee57]">
+          <div className="flex flex-1 min-w-0 items-center justify-center px-3 overflow-hidden pointer-events-none">
+            <span className="text-[11px] sm:text-[12px] font-semibold text-white/90 truncate max-w-full">
+              {study.title} — Haris 12
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="rounded-full bg-[#d8ee57]/20 border border-[#d8ee57]/40 px-2 py-0.5 text-[10px] font-bold text-[#d8ee57] tabular-nums">
               {study.index}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.windowClose();
+                onClose();
+              }}
+              className="flex h-6 w-6 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white cursor-pointer"
+              title="Close"
+            >
+              <X size={13} strokeWidth={2.4} />
+            </button>
           </div>
         </div>
 
-        {/* 8-Bit Retro Vintage Banner Header */}
-        <div className="border-b-2 border-black bg-black px-4 py-2 text-[#d8ee57] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        {/* Sleek Glassmorphic Banner Header */}
+        <div className="border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-[#d8ee57] flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <span>{study.eightBitTheme?.badgeText || '👾 8-BIT RETRO CASE STUDY'}</span>
             <span className="text-white/40">|</span>

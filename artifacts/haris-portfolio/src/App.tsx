@@ -1006,11 +1006,14 @@ function Home() {
         </div>
 
         {!isRoomLoaded && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0a0a0c] px-8 py-10 text-[#f5f3ef] font-mono select-none sm:px-14 sm:py-12">
-            {/* Minimal editorial top bar (P10 Pesquera Diez inspired) */}
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.26em] text-zinc-400">
+          <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0a0a0c] px-6 py-8 text-[#f5f3ef] select-none sm:px-14 sm:py-12">
+            {/* Minimal editorial single-line top bar */}
+            <div className="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-400 whitespace-nowrap">
               <span>Haris.Room</span>
-              <span>3D Studio Experience · v19</span>
+              <span>
+                <span className="sm:hidden">v19</span>
+                <span className="hidden sm:inline">3D Studio Experience · v19</span>
+              </span>
             </div>
 
             {/* Centerpiece oversized kinetic percentage counter with generous spacing */}
@@ -1033,10 +1036,22 @@ function Home() {
               </div>
             </div>
 
-            {/* Minimal footer caption */}
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-              <span>Loading Interactive Scene</span>
-              <span className="text-[#ffd7a4]">{loadProgress < 100 ? 'Syncing Assets' : 'Ready'}</span>
+            {/* Minimal single-line footer caption */}
+            <div className="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-500 whitespace-nowrap">
+              <span>
+                <span className="sm:hidden">Loading Scene</span>
+                <span className="hidden sm:inline">Loading Interactive Scene</span>
+              </span>
+              <span className="text-[#ffd7a4]">
+                {loadProgress < 100 ? (
+                  <>
+                    <span className="sm:hidden">Syncing</span>
+                    <span className="hidden sm:inline">Syncing Assets</span>
+                  </>
+                ) : (
+                  'Ready'
+                )}
+              </span>
             </div>
           </div>
         )}
@@ -1123,16 +1138,16 @@ function Home() {
           </button>
         </div>
 
-        {/* Bottom Modern Glassmorphic Floating Room Dock */}
-        <div className="mac-room-dock pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 z-30 flex w-full max-w-[calc(100vw-16px)] sm:w-fit sm:max-w-[96vw] -translate-x-1/2 items-center justify-center">
-          <div className="pointer-events-auto flex flex-wrap lg:flex-nowrap items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-[#0c0f16]/85 px-2.5 sm:px-3 py-1.5 text-white shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl max-w-full overflow-hidden">
+        {/* Bottom Modern Glassmorphic Floating Room Dock (Single-Line Horizontal Scroll on Mobile!) */}
+        <div className="mac-room-dock pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 z-30 flex w-full max-w-[calc(100vw-20px)] sm:w-fit sm:max-w-[96vw] -translate-x-1/2 items-center justify-center">
+          <div className="no-scrollbar pointer-events-auto flex flex-nowrap items-center justify-start sm:justify-center gap-2 overflow-x-auto rounded-2xl border border-white/15 bg-[#0c0f16]/85 px-3 py-2 text-white shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl max-w-full">
             <button
               type="button"
               onClick={() => {
                 retroAudio.windowOpen();
                 handleRoomAction({ type: 'enter-os' });
               }}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d8ee57] px-3 py-1.5 text-[10px] sm:text-xs font-bold text-black transition-colors hover:bg-white cursor-pointer whitespace-nowrap"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d8ee57] px-3.5 py-2 text-[11px] sm:text-xs font-bold text-black transition-colors hover:bg-white cursor-pointer whitespace-nowrap"
             >
               <Tv size={12} />
               <span className="sm:hidden">Haris 12</span>
@@ -1145,7 +1160,7 @@ function Home() {
                 retroAudio.click();
                 handleTogglePower();
               }}
-              className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[10px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 powerOn
                   ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
                   : 'border-rose-400/40 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30'
@@ -1161,7 +1176,7 @@ function Home() {
                 handleNextChannel();
               }}
               title="Switch TV Channel & Unmute"
-              className="flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-white/8 px-2.5 py-1.5 text-[10px] sm:text-xs font-semibold text-white/90 transition-colors hover:bg-white/15 cursor-pointer whitespace-nowrap"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/8 px-3 py-2 text-[11px] sm:text-xs font-semibold text-white/90 transition-colors hover:bg-white/15 cursor-pointer whitespace-nowrap"
             >
               <span>📺 {TV_CHANNELS[tvChannel].code}</span>
             </button>
@@ -1199,7 +1214,7 @@ function Home() {
                 showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
               }}
               title="Toggle 9.1.6 Dolby Atmos Audio"
-              className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[10px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 !tvMuted
                   ? 'border-[#38bdf8]/40 bg-[#38bdf8]/20 text-[#38bdf8]'
                   : 'border-white/10 bg-white/8 text-white/75 hover:bg-white/15'
@@ -1215,7 +1230,7 @@ function Home() {
                 setIsModalOpen(true);
               }}
               title="Open Haris AI Studio Agent"
-              className="flex shrink-0 items-center gap-1 rounded-xl border border-indigo-400/35 bg-indigo-500/20 px-2.5 py-1.5 text-[10px] sm:text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/35 cursor-pointer whitespace-nowrap"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-400/35 bg-indigo-500/20 px-3 py-2 text-[11px] sm:text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/35 cursor-pointer whitespace-nowrap"
             >
               <Sparkles size={11} />
               <span>AI Agent</span>

@@ -1049,6 +1049,19 @@ html, body, #root {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+html, body, #root, .font-mono, button, input, textarea, select {
+  font-family: 'Satoshi', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Responsive desktop icon grid across Desktop, Tablet, Mobile, TV, Car Dashboard & AR/VR */
 .mac-os-root,
 .mac-os-root .font-mono {
