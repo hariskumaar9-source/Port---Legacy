@@ -796,8 +796,8 @@ function drawCrtScreenCanvas(
   ctx.fillStyle = '#27272a';
   ctx.fillRect(0, 33, w, 2);
   ctx.fillStyle = '#f4f4f5';
-  ctx.font = 'bold 17px monospace';
-  ctx.fillText('⌘   File   View   Special          HarisOS 7.5', 16, 23);
+  ctx.font = '700 17px Satoshi, Inter, sans-serif';
+  ctx.fillText('H.   File   View   Special          HarisOS', 16, 23);
 
   const icons = ['01_Work', '02_Exp', '03_Skills', '04_About', '05_Mail'];
   icons.forEach((lbl, idx) => {
@@ -894,7 +894,7 @@ function drawCrtScreenCanvas(
   ctx.fillRect(wx + 90, wy + 5, ww - 180, 22);
   ctx.fillStyle = '#f4f4f5';
   ctx.font = 'bold 15px monospace';
-  ctx.fillText(activeWindowTitle || 'HarisOS 7.5 — Portfolio', wx + 104, wy + 21);
+  ctx.fillText(activeWindowTitle || 'HarisOS — Portfolio', wx + 104, wy + 21);
 
   ctx.fillStyle = '#d8ee57';
   ctx.fillRect(wx + 20, wy + 50, ww - 40, 68);
@@ -968,7 +968,7 @@ export function MacintoshRoom3D({
   onCrtBoundsChange,
   onLoadProgress,
   tvOverlayRef,
-  activeWindowTitle = 'HarisOS 7.5 — Portfolio',
+  activeWindowTitle = 'HarisOS — Portfolio',
   felixEnabled = true,
 }: MacintoshRoom3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -2346,7 +2346,7 @@ export function MacintoshRoom3D({
         const rawSz = rawB.getSize(new THREE.Vector3());
         const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
         if (maxDim > 0.0001) {
-          pivot.scale.setScalar(0.95 / maxDim);
+          pivot.scale.setScalar(0.62 / maxDim);
         }
         pivot.updateMatrixWorld(true);
         const fitB = new THREE.Box3().setFromObject(pivot);
@@ -3484,6 +3484,7 @@ export function MacintoshRoom3D({
     let activeCrtH = 0.465;
     let floppyEjectZ = 0.36;
     let floppyInsertZ = 0.19;
+    const mac128kMouseParts: { mesh: THREE.Object3D; baseX: number }[] = [];
     gltfLoader.load(
       '/models/mac_128k.glb',
       (gltf) => {
@@ -3498,6 +3499,8 @@ export function MacintoshRoom3D({
             c.visible = false;
           } else if (nm.includes('computer_computer')) {
             bodyMesh = c as THREE.Mesh;
+          } else if (nm.includes('mouse_') && !nm.includes('chord') && !nm.includes('plug')) {
+            mac128kMouseParts.push({ mesh: c, baseX: c.position.x });
           }
           // Keep authentic keyboard, mouse, cords, vents, ports, and chassis visible!
           c.castShadow = true;
@@ -3556,10 +3559,12 @@ export function MacintoshRoom3D({
           crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.012);
           crtScreenMesh.visible = true;
 
-          // Align floppy disk cleanly inside mac_128k's real horizontal floppy slot
-          floppyEjectZ = localCenter.z + 0.035;
-          floppyInsertZ = localCenter.z - 0.085;
-          floppyGroup.position.set(localCenter.x + activeCrtW * 0.21, 0.24, floppyEjectZ);
+          // Align floppy disk flat, centered, and flush inside mac_128k's real horizontal floppy slot
+          // Measured slot opening in macBodyGroup space: X [0.008..0.159] (center 0.084), Y [0.237..0.256] (center 0.246), front Z 0.324
+          floppyEjectZ = 0.348;
+          floppyInsertZ = 0.270;
+          floppyGroup.rotation.set(0, 0, 0);
+          floppyGroup.position.set(localCenter.x + 0.084, 0.246, floppyEjectZ);
           powerSwitch.visible = false;
           powerLed.visible = false;
         }
@@ -3704,12 +3709,13 @@ export function MacintoshRoom3D({
     macBodyGroup.add(floppyGroup);
     registerInteractive(floppyShell, 'toggle-floppy', 'Floppy Disk (Click to Insert/Eject)');
 
-    // Upgrade procedural floppy disk to real 3.5" High-Density Floppy Disk GLB
+    // Upgrade procedural floppy disk to real 3.5" High-Density Floppy Disk GLB (rotated flat to slide into horizontal slot)
     const floppyModelSlot = new THREE.Group();
     floppyGroup.add(floppyModelSlot);
     loadNormalizedGlb('/models/floppy_disk.glb', floppyModelSlot, {
       fitAxis: 'max',
-      targetSize: 0.135,
+      targetSize: 0.125,
+      rotX: -Math.PI / 2,
       centerY: true,
       actionId: 'toggle-floppy',
       label: '3.5" Floppy Disk (Click to Insert/Eject)',
@@ -4227,9 +4233,19 @@ export function MacintoshRoom3D({
       const isFloppyMoving = Math.abs(anim.floppyProgress - targetFloppy) > 0.02;
       floppyLedMat.color.setHex(isFloppyMoving ? 0xffb830 : propsRef.current.floppyInserted ? 0x39e658 : 0x223322);
 
-      // Mouse glide & click animation
+      // Mouse glide & click animation (drives real mac_128k.glb mouse smoothly left <-> right)
       mouseGroup.position.x = THREE.MathUtils.lerp(mouseGroup.position.x, 0.54 + anim.targetMouseX, dt * 12);
       mouseGroup.position.z = THREE.MathUtils.lerp(mouseGroup.position.z, 0.28 + anim.targetMouseZ, dt * 12);
+      if (mac128kMouseParts.length > 0) {
+        const glideX = THREE.MathUtils.clamp(
+          Math.sin(elapsed * 1.15) * 1.8 + anim.targetMouseX * 42,
+          -3.8,
+          3.2
+        );
+        mac128kMouseParts.forEach(({ mesh, baseX }) => {
+          mesh.position.x = THREE.MathUtils.lerp(mesh.position.x, baseX + glideX, dt * 8);
+        });
+      }
       if (anim.mouseClickProgress > 0.01) {
         anim.mouseClickProgress = THREE.MathUtils.lerp(anim.mouseClickProgress, 0, dt * 14);
         mouseButton.position.y = 0.038 - anim.mouseClickProgress * 0.007;
@@ -4297,7 +4313,7 @@ export function MacintoshRoom3D({
           anim.powerProgress,
           propsRef.current.floppyInserted,
           elapsed,
-          propsRef.current.activeWindowTitle || 'HarisOS 7.5'
+          propsRef.current.activeWindowTitle || 'HarisOS'
         );
         crtTex.needsUpdate = true;
       }

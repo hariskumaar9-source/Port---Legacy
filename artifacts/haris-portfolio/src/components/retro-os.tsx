@@ -222,9 +222,9 @@ export function MacMenuBar({
   const menus = [
     {
       id: 'apple',
-      label: '⌘',
+      label: 'H.',
       items: [
-        { label: 'About HarisOS 7.5', action: () => onOpenWindow('about') },
+        { label: 'About HarisOS', action: () => onOpenWindow('about') },
         { label: 'Selected Work', action: () => onOpenWindow('work') },
         { label: 'Work Experience', action: () => onOpenWindow('experience') },
         { label: 'Toolkit & Skills', action: () => onOpenWindow('skills') },
@@ -284,7 +284,9 @@ export function MacMenuBar({
               onMouseEnter={() => {
                 if (activeMenu) setActiveMenu(menu.id);
               }}
-              className={`px-1.5 sm:px-2 py-1 font-bold transition-colors cursor-pointer text-[11px] sm:text-[12px] leading-none ${
+              className={`px-1.5 sm:px-2 py-1 transition-colors cursor-pointer leading-none ${
+                menu.id === 'apple' ? 'font-black tracking-tight text-[13px]' : 'font-semibold text-[11px] sm:text-[12px]'
+              } ${
                 activeMenu === menu.id
                   ? 'bg-black text-white dark:bg-[#d8ee57] dark:text-black'
                   : 'hover:bg-black hover:text-white dark:hover:bg-[#d8ee57] dark:hover:text-black'

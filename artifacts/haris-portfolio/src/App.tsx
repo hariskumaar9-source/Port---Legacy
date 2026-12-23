@@ -884,7 +884,7 @@ function Home() {
       <div className="fixed inset-0 z-[200] flex h-[100dvh] w-[100dvw] items-center justify-center bg-black p-4 font-mono text-[#f4f4f5] select-none">
         <div className="w-full max-w-md border-2 border-[#27272a] bg-[#09090b] shadow-[6px_6px_0px_#18181b]">
           <div className="flex items-center justify-between border-b-2 border-[#27272a] bg-[#111115] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#d8ee57]">
-            <span>HarisOS 7.5 — Security Gate</span>
+            <span>HarisOS — Security Gate</span>
             <span>LVL 10</span>
           </div>
           <div className="space-y-4 p-6">
@@ -938,7 +938,7 @@ function Home() {
               ? '01_Selected_Work.fldr'
               : windows.about
               ? '04_About_Haris.txt'
-              : 'HarisOS 7.5 — Portfolio'
+              : 'HarisOS — Portfolio'
           }
         />
 
