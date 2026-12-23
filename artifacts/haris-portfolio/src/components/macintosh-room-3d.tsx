@@ -1170,6 +1170,7 @@ export function MacintoshRoom3D({
 
     const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 0.04), baseboardMat);
     backBaseboard.position.set(0, 0.08, -2.48);
+    backBaseboard.visible = false;
     roomGroup.add(backBaseboard);
 
     const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.8), wallMat);
@@ -1192,6 +1193,7 @@ export function MacintoshRoom3D({
 
     const frontBaseboard = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 0.04), baseboardMat);
     frontBaseboard.position.set(0, 0.08, 5.48);
+    frontBaseboard.visible = false;
     roomGroup.add(frontBaseboard);
 
     const posterTextures: THREE.Texture[] = [];
@@ -1955,7 +1957,16 @@ export function MacintoshRoom3D({
         rotY: 0,
         centerY: true,
         zOffset: 0.06,
-        onLoaded: () => {
+        onLoaded: (box) => {
+          // Fit night_sky pane strictly INSIDE the narrower sash window frame (zero black edge overhang)
+          const sz = box.getSize(new THREE.Vector3());
+          const frameW = Math.max(sz.x, sz.z);
+          slot.pane.scale.set(
+            Math.max(0.2, (frameW * 0.76) / slot.w),
+            Math.max(0.2, (sz.y * 0.88) / slot.h),
+            1
+          );
+          slot.pane.position.set(0, 0, 0.02);
           slot.group.traverse((c) => {
             if (!(c as THREE.Mesh).isMesh) return;
             const mesh = c as THREE.Mesh;
@@ -1975,40 +1986,7 @@ export function MacintoshRoom3D({
       });
     });
 
-    // Real 3D outer night sky dome (night_sky_visible_spectrum_monochromatic.glb — no fake moon/stars/buildings)
-    const skyDomeGroup = new THREE.Group();
-    scene.add(skyDomeGroup);
-    gltfLoader.load(
-      '/models/night_sky.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        const pivot = new THREE.Group();
-        pivot.add(model);
-        pivot.updateMatrixWorld(true);
-        const rawB = new THREE.Box3().setFromObject(pivot);
-        const rawSz = rawB.getSize(new THREE.Vector3());
-        const maxD = Math.max(rawSz.x, rawSz.y, rawSz.z);
-        if (maxD > 0.001) {
-          pivot.scale.setScalar(28 / maxD);
-        }
-        pivot.updateMatrixWorld(true);
-        const fitB = new THREE.Box3().setFromObject(pivot);
-        const fitC = fitB.getCenter(new THREE.Vector3());
-        pivot.position.set(-fitC.x, 2.0 - fitC.y, 1.5 - fitC.z);
-        pivot.traverse((c) => {
-          if ((c as THREE.Mesh).isMesh) {
-            const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-            if (m) {
-              m.side = THREE.DoubleSide;
-              m.depthWrite = false;
-            }
-          }
-        });
-        skyDomeGroup.add(pivot);
-      },
-      undefined,
-      () => {}
-    );
+    // Outer night sky dome removed (Object_1/Object_2 created a floating red orb inside room; window panes use exact night_sky_0.png)
 
     // Load exact seamless medieval castle stone texture extracted from dark_castle_wall.glb (199 KB, zero blur!)
     const wallTexLoader = new THREE.TextureLoader();
@@ -2088,9 +2066,9 @@ export function MacintoshRoom3D({
       groundY: true,
     });
 
-    // 3D Queen-Size Studio Bed below the Front Night Window with Live Animated Liquid Wavy Mattress
+    // 3D Bed pulled cleanly inside front stone wall (z = 4.05 prevents headboard from clipping through z = 5.5 wall)
     const bedGroup = new THREE.Group();
-    bedGroup.position.set(1.45, 0, 4.35);
+    bedGroup.position.set(1.45, 0, 4.05);
     bedGroup.rotation.y = Math.PI;
     const bedFrameGroup = new THREE.Group();
     const bedFallback = new THREE.Mesh(
@@ -3451,13 +3429,55 @@ export function MacintoshRoom3D({
     });
     cabGeo.center();
     const macCabinet = new THREE.Mesh(cabGeo, beigeMat);
-    // Keep clean matte putty-beige chassis (removed mac_128k UV texture wrap to avoid stretched rainbow logo artifacts)
+    // Keep clean matte putty-beige chassis fallback while loading real Macintosh 128K (mac_128k.glb)
     beigeMat.color.set('#e4decf');
     beigeMat.roughness = 0.56;
     macCabinet.position.set(0, 0.445, 0);
     macCabinet.castShadow = true;
     macCabinet.receiveShadow = true;
     macBodyGroup.add(macCabinet);
+
+    // Real 3D Macintosh 128K (1984) casing dressed behind the live interactive HarisOS CRT screen
+    const mac128kSlot = new THREE.Group();
+    macBodyGroup.add(mac128kSlot);
+    gltfLoader.load(
+      '/models/mac_128k.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        // Keep ONLY the main Computer chassis, brightness knob, rear ports, and cables — hide static screen & keyboard duplicate
+        model.traverse((c) => {
+          if (!(c as THREE.Mesh).isMesh) return;
+          const nm = (c.name || '').toLowerCase();
+          if (nm.includes('screen') || nm.includes('key') || nm.includes('mouse')) {
+            c.visible = false;
+          }
+        });
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawB = new THREE.Box3().setFromObject(pivot);
+        const rawSz = rawB.getSize(new THREE.Vector3());
+        if (rawSz.y > 0.0001) {
+          // Match cabinet height (0.92m) and slightly widen X to house the existing wide CRT cleanly
+          const sy = 0.92 / rawSz.y;
+          pivot.scale.set(sy * 1.48, sy, sy);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z - 0.04);
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh && c.visible) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+          }
+        });
+        macCabinet.visible = false;
+        mac128kSlot.add(pivot);
+      },
+      undefined,
+      () => {}
+    );
 
     const lowerChin = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 0.03), beigeBevelMat);
     lowerChin.position.set(0, 0.145, 0.245);
