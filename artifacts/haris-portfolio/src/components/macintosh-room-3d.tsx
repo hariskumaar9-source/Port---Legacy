@@ -2863,7 +2863,7 @@ export function MacintoshRoom3D({
 
     // 3D Rolling Ergonomic Studio Chair next to the Macintosh System
     const chairGroup = new THREE.Group();
-    chairGroup.position.set(-0.78, 0, 0.62);
+    chairGroup.position.set(-1.12, 0, 1.05);
     chairGroup.rotation.y = 0.48;
     const chairSwivel = new THREE.Group();
     chairGroup.add(chairSwivel);
@@ -3394,8 +3394,8 @@ export function MacintoshRoom3D({
     // 5. PRISTINE 3D APPLE MACINTOSH + ANIMATED KEYBOARD + MOUSE + REMOTE
     // =========================================================================
     const macStation = new THREE.Group();
-    macStation.position.set(0, 0.815, -0.35);
-    macStation.scale.setScalar(1.16);
+    macStation.position.set(0, 0.815, -0.42);
+    macStation.scale.setScalar(1.0);
     scene.add(macStation);
 
     const beigeMat = new THREE.MeshStandardMaterial({ color: '#e2dbcc', roughness: 0.42, metalness: 0.04 });
@@ -3404,7 +3404,7 @@ export function MacintoshRoom3D({
     const darkPlasticMat = new THREE.MeshStandardMaterial({ color: '#1e2022', roughness: 0.45 });
 
     const macBodyGroup = new THREE.Group();
-    macBodyGroup.position.set(-0.1, 0, -0.14);
+    macBodyGroup.position.set(-0.04, 0, -0.22);
     macStation.add(macBodyGroup);
 
     const macPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.52), beigeDarkMat);
@@ -3513,7 +3513,7 @@ export function MacintoshRoom3D({
         const rawB = new THREE.Box3().setFromObject(measureTarget);
         const rawSz = rawB.getSize(new THREE.Vector3());
         if (rawSz.y > 0.0001) {
-          pivot.scale.setScalar(0.96 / rawSz.y);
+          pivot.scale.setScalar(0.82 / rawSz.y);
         }
         pivot.updateMatrixWorld(true);
 
@@ -3556,10 +3556,10 @@ export function MacintoshRoom3D({
           crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.012);
           crtScreenMesh.visible = true;
 
-          // Align floppy disk directly with mac_128k's real horizontal floppy slot
-          floppyEjectZ = localCenter.z + 0.075;
+          // Align floppy disk cleanly inside mac_128k's real horizontal floppy slot
+          floppyEjectZ = localCenter.z + 0.035;
           floppyInsertZ = localCenter.z - 0.085;
-          floppyGroup.position.set(localCenter.x + activeCrtW * 0.21, 0.275, floppyEjectZ);
+          floppyGroup.position.set(localCenter.x + activeCrtW * 0.21, 0.24, floppyEjectZ);
           powerSwitch.visible = false;
           powerLed.visible = false;
         }
@@ -3709,7 +3709,7 @@ export function MacintoshRoom3D({
     floppyGroup.add(floppyModelSlot);
     loadNormalizedGlb('/models/floppy_disk.glb', floppyModelSlot, {
       fitAxis: 'max',
-      targetSize: 0.168,
+      targetSize: 0.135,
       centerY: true,
       actionId: 'toggle-floppy',
       label: '3.5" Floppy Disk (Click to Insert/Eject)',
