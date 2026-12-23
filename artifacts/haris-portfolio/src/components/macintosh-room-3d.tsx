@@ -2344,6 +2344,12 @@ export function MacintoshRoom3D({
       onLoaded: () => {
         bedRim.visible = false;
         bedPad.visible = false;
+        // Hide the baked static kitty inside cat_bed.glb so our animated cat sits cleanly alone with zero overlap!
+        catBedModelSlot.traverse((c) => {
+          if ((c.name || '').toLowerCase().includes('kitty')) {
+            c.visible = false;
+          }
+        });
       },
     });
 
@@ -3599,12 +3605,12 @@ export function MacintoshRoom3D({
           const sC = sB.getCenter(new THREE.Vector3());
           const sSz = sB.getSize(new THREE.Vector3());
           const tiltRad = 0.1906; // exact 10.92° backward lid angle from Object_7 quaternion
-          activeCrtW = Math.max(0.5, sSz.x * 0.99);
-          activeCrtH = Math.max(0.3, (sSz.y / Math.cos(tiltRad)) * 0.99);
+          activeCrtW = Math.max(0.5, sSz.x * 1.008);
+          activeCrtH = Math.max(0.3, (sSz.y / Math.cos(tiltRad)) * 1.014);
           crtScreenMesh.geometry.dispose();
           crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
           const localCenter = macBodyGroup.worldToLocal(sC.clone());
-          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.006);
+          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.008);
           crtScreenMesh.rotation.set(-tiltRad, 0, 0);
           crtScreenMesh.visible = true;
 
@@ -3727,7 +3733,7 @@ export function MacintoshRoom3D({
     const crtScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(crtWidth, crtHeight), crtMat);
     crtScreenMesh.position.set(0, 0.535, 0.273);
     macBodyGroup.add(crtScreenMesh);
-    registerInteractive(crtScreenMesh, 'enter-os', 'Click Screen to Focus HarisOS');
+    registerInteractive(crtScreenMesh, 'enter-os', 'Click Screen to Open Haris 12');
 
     const appleColors = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'];
     appleColors.forEach((col, idx) => {
@@ -4442,10 +4448,10 @@ export function MacintoshRoom3D({
         catMixer.update(dt * catAnimSpeed);
       }
 
-      // Place cat right inside the cozy cat bed cushion facing straight toward the user/camera!
-      const catRestPos = new THREE.Vector3(3.35, 0.08, 1.35);
+      // Seat animated cat cleanly ON TOP of the cat bed cushion (baked kitty hidden) facing toward the user/camera!
+      const catRestPos = new THREE.Vector3(3.35, 0.145, 1.35);
       catGroup.position.lerp(catRestPos, dt * 6);
-      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, -0.83, dt * 6);
+      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, Math.PI - 0.83, dt * 6);
       if (felixHappyTimer > 0) {
         catGroup.rotation.z = Math.sin(elapsed * 12) * 0.08;
         catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.05;
@@ -4902,13 +4908,17 @@ export function MacintoshRoom3D({
                   style={{
                     transform: `translate3d(${h.x}px, ${h.y}px, 0) translate(-50%, -50%)`,
                   }}
-                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border-2 border-black px-2.5 py-1 font-mono text-[10px] sm:text-[11px] font-bold shadow-[3px_3px_0px_#000000] transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
+                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all hover:scale-105 active:scale-95 cursor-pointer ${
                     h.accent
-                      ? 'bg-[#d8ee57] text-black'
-                      : 'bg-white/95 text-black hover:bg-black hover:text-[#d8ee57]'
+                      ? 'border-[#d8ee57]/50 bg-[#0c0f16]/85 text-[#d8ee57] hover:bg-[#d8ee57] hover:text-black'
+                      : 'border-white/20 bg-[#0c0f16]/75 text-white/95 hover:border-white/40 hover:bg-white/15'
                   }`}
                 >
-                  <span className="h-2 w-2 rounded-full bg-black shrink-0" />
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                      h.accent ? 'bg-[#d8ee57] shadow-[0_0_6px_#d8ee57]' : 'bg-[#38bdf8]'
+                    }`}
+                  />
                   <span>{h.label}</span>
                 </button>
               )
@@ -4917,7 +4927,7 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && hoveredPart && (
-        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded border-2 border-black bg-black px-3 py-1 font-mono text-[11px] font-bold text-[#d8ee57] shadow-[3px_3px_0px_#000000] whitespace-nowrap">
+        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded-full border border-white/15 bg-[#0c0f16]/85 px-3.5 py-1 text-[11px] font-semibold text-white/90 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl whitespace-nowrap">
           {hoveredPart}
         </div>
       )}
