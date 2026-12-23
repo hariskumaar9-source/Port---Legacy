@@ -1150,9 +1150,10 @@ export function MacintoshRoom3D({
     scene.add(roomGroup);
 
     const floorTex = createTileFloorTexture();
+    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.05 });
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 9),
-      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.05 })
+      floorMat
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -1845,6 +1846,36 @@ export function MacintoshRoom3D({
         }
       );
     };
+
+    // Replace floor texture with high-end marble tiled floor GLB material
+    gltfLoader.load(
+      '/models/marble_floor.glb',
+      (gltf) => {
+        let foundMap: THREE.Texture | null = null;
+        gltf.scene.traverse((child) => {
+          if (foundMap || !(child as THREE.Mesh).isMesh) return;
+          const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (m && m.map) {
+            foundMap = m.map.clone();
+          }
+        });
+        if (foundMap) {
+          const marbleTex = foundMap as THREE.Texture;
+          marbleTex.wrapS = THREE.RepeatWrapping;
+          marbleTex.wrapT = THREE.RepeatWrapping;
+          marbleTex.repeat.set(4, 3.6);
+          marbleTex.colorSpace = THREE.SRGBColorSpace;
+          marbleTex.needsUpdate = true;
+          posterTextures.push(marbleTex);
+          floorMat.map = marbleTex;
+          floorMat.roughness = 0.24;
+          floorMat.metalness = 0.08;
+          floorMat.needsUpdate = true;
+        }
+      },
+      undefined,
+      () => {}
+    );
 
     // High-end Wooden Door (replaces procedural door panel/frame/knob)
     loadNormalizedGlb('/models/wooden_door.glb', doorFallbackGroup, {
@@ -2655,12 +2686,13 @@ export function MacintoshRoom3D({
       { title: 'BATMAN: YEAR ONE', author: 'FRANK MILLER & DAVID MAZZUCCHELLI', bg: '#141619', accent: '#f5d938', coverUrl: '/books/batman.jpg', x: 0.34, y: 1.28, z: 0.21 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
+    const bookEntries: { grp: THREE.Group; procedural: THREE.Object3D[]; bk: (typeof booksSpec)[number] }[] = [];
     booksSpec.forEach((bk, idx) => {
       const bookGrp = new THREE.Group();
       const coverTex = textureLoader.load(bk.coverUrl);
       coverTex.colorSpace = THREE.SRGBColorSpace;
       posterTextures.push(coverTex);
-      // Real 3D hardcover book with zero coplanar Z-fighting & pronounced 3D angle
+      // Real 3D hardcover book fallback (replaced by high-end book.glb with same front cover image)
       const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.266, 0.033), pagesMat);
       pageBlock.position.set(0.004, 0, 0);
       const coverMesh = new THREE.Mesh(
@@ -2688,7 +2720,73 @@ export function MacintoshRoom3D({
       shelfGroup.add(bookGrp);
       shelfBooks.push({ mesh: bookGrp, baseY: liftedY });
       registerInteractive(coverMesh, 'focus-rack', `${bk.title} — ${bk.author}`);
+      bookEntries.push({ grp: bookGrp, procedural: [pageBlock, coverMesh, backBoard, spineMesh], bk });
     });
+
+    // Upgrade all 6 books to high-end book.glb while keeping each book's existing front cover image
+    gltfLoader.load(
+      '/models/book.glb',
+      (gltf) => {
+        bookEntries.forEach(({ grp, procedural, bk }) => {
+          const model = gltf.scene.clone(true);
+          const pivot = new THREE.Group();
+          model.rotation.x = Math.PI / 2;
+          pivot.add(model);
+          pivot.updateMatrixWorld(true);
+          const rawB = new THREE.Box3().setFromObject(pivot);
+          const rawSz = rawB.getSize(new THREE.Vector3());
+          if (rawSz.y > 0.0001) {
+            pivot.scale.setScalar(0.28 / rawSz.y);
+          }
+          pivot.updateMatrixWorld(true);
+          const fitB = new THREE.Box3().setFromObject(pivot);
+          const fitC = fitB.getCenter(new THREE.Vector3());
+          pivot.position.sub(fitC);
+
+          const glbCoverTex = textureLoader.load(bk.coverUrl);
+          glbCoverTex.colorSpace = THREE.SRGBColorSpace;
+          glbCoverTex.flipY = false;
+          posterTextures.push(glbCoverTex);
+
+          pivot.traverse((c) => {
+            if (!(c as THREE.Mesh).isMesh) return;
+            const mesh = c as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            const mat = mesh.material as THREE.MeshStandardMaterial;
+            const matName = (mat?.name || '').toLowerCase();
+            if (matName.includes('front')) {
+              mesh.material = new THREE.MeshStandardMaterial({
+                map: glbCoverTex,
+                color: '#ffffff',
+                roughness: 0.36,
+                metalness: 0.05,
+              });
+              registerInteractive(mesh, 'focus-rack', `${bk.title} — ${bk.author}`);
+            } else if (matName.includes('side')) {
+              mesh.material = new THREE.MeshStandardMaterial({
+                color: bk.accent,
+                roughness: 0.45,
+                metalness: 0.05,
+              });
+            } else if (matName.includes('back')) {
+              mesh.material = new THREE.MeshStandardMaterial({
+                color: bk.bg,
+                roughness: 0.5,
+                metalness: 0.04,
+              });
+            } else {
+              mesh.material = mat.clone();
+            }
+          });
+
+          procedural.forEach((p) => { p.visible = false; });
+          grp.add(pivot);
+        });
+      },
+      undefined,
+      () => {}
+    );
 
     // Top Shelf Vinyl Collection: Bully (Kanye West / Ye), Octane (Don Toliver), Iceman (Drake)
     const vinylSpecs: { id: 'bully' | 'octane' | 'iceman'; coverUrl: string; label: string; color: string; x: number }[] = [
@@ -2697,6 +2795,7 @@ export function MacintoshRoom3D({
       { id: 'iceman', coverUrl: '/vinyls/iceman.jpg', label: 'Iceman — Drake (Vinyl LP)', color: '#38bdf8', x: 0.35 },
     ];
     const vinylDiscMat = new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.22, metalness: 0.35 });
+    const vinylEntries: { grp: THREE.Group; proceduralDisc: THREE.Object3D[]; vn: (typeof vinylSpecs)[number] }[] = [];
     vinylSpecs.forEach((vn, idx) => {
       const vnGrp = new THREE.Group();
       const vTex = textureLoader.load(vn.coverUrl);
@@ -2733,7 +2832,67 @@ export function MacintoshRoom3D({
       shelfGroup.add(vnGrp);
       shelfBooks.push({ mesh: vnGrp, baseY: 1.705 });
       registerInteractive(sleeve, 'focus-rack', vn.label);
+      vinylEntries.push({ grp: vnGrp, proceduralDisc: [disc, discLabel], vn });
     });
+
+    // Upgrade vinyl discs to high-end vinyl_record.glb disc geometry while preserving exact album cover sleeves
+    gltfLoader.load(
+      '/models/vinyl_record.glb',
+      (gltf) => {
+        let discTemplate: THREE.Mesh | null = null;
+        gltf.scene.traverse((c) => {
+          if (discTemplate || !(c as THREE.Mesh).isMesh) return;
+          if ((c.name || '').toLowerCase().includes('vinilo')) {
+            discTemplate = c as THREE.Mesh;
+          }
+        });
+        if (!discTemplate) return;
+        const srcDisc = discTemplate as THREE.Mesh;
+        vinylEntries.forEach(({ grp, proceduralDisc, vn }) => {
+          const dClone = srcDisc.clone(true);
+          const pivot = new THREE.Group();
+          pivot.add(dClone);
+          pivot.updateMatrixWorld(true);
+          const rawB = new THREE.Box3().setFromObject(pivot);
+          const rawSz = rawB.getSize(new THREE.Vector3());
+          // Align thin axis along Z so the vinyl record stands flat beside the square sleeve
+          if (rawSz.x <= rawSz.y && rawSz.x <= rawSz.z) {
+            dClone.rotation.y = Math.PI / 2;
+          } else if (rawSz.y <= rawSz.x && rawSz.y <= rawSz.z) {
+            dClone.rotation.x = Math.PI / 2;
+          }
+          pivot.updateMatrixWorld(true);
+          const rotB = new THREE.Box3().setFromObject(pivot);
+          const rotSz = rotB.getSize(new THREE.Vector3());
+          const diam = Math.max(rotSz.x, rotSz.y);
+          if (diam > 0.0001) {
+            pivot.scale.setScalar(0.256 / diam);
+          }
+          pivot.updateMatrixWorld(true);
+          const fitB = new THREE.Box3().setFromObject(pivot);
+          const fitC = fitB.getCenter(new THREE.Vector3());
+          pivot.position.set(0.055 - fitC.x, -fitC.y, -0.002 - fitC.z);
+          dClone.material = new THREE.MeshStandardMaterial({
+            color: '#0e0f12',
+            roughness: 0.18,
+            metalness: 0.42,
+          });
+          dClone.castShadow = true;
+
+          const labelCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.044, 0.044, 0.008, 24),
+            new THREE.MeshStandardMaterial({ color: vn.color, roughness: 0.35 })
+          );
+          labelCap.rotation.x = Math.PI / 2;
+          labelCap.position.set(0.055, 0, -0.001);
+
+          proceduralDisc.forEach((p) => { p.visible = false; });
+          grp.add(pivot, labelCap);
+        });
+      },
+      undefined,
+      () => {}
+    );
 
     // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast (42 meshes, KHR_materials_clearcoat, side-view profile)
     const f40Group = new THREE.Group();
