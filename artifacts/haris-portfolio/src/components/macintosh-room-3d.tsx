@@ -2048,13 +2048,41 @@ export function MacintoshRoom3D({
     liquidBaseGlow.position.set(0, 0.355, 0.02);
     bedGroup.add(liquidBaseGlow);
 
+    const ceilingMat = new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9, side: THREE.DoubleSide });
     const ceiling = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 9),
-      new THREE.MeshStandardMaterial({ color: '#cfd34e', roughness: 0.9, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(12, 12),
+      ceilingMat
     );
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.set(0, 4.6, 1.5);
     roomGroup.add(ceiling);
+    // Apply ceiling_tiles.glb texture onto full ceiling plane
+    gltfLoader.load(
+      '/models/ceiling_tiles.glb',
+      (gltf) => {
+        let foundMap: THREE.Texture | null = null;
+        gltf.scene.traverse((c) => {
+          if (foundMap || !(c as THREE.Mesh).isMesh) return;
+          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (m && m.map) foundMap = m.map.clone();
+        });
+        if (foundMap) {
+          const ct = foundMap as THREE.Texture;
+          ct.wrapS = THREE.RepeatWrapping;
+          ct.wrapT = THREE.RepeatWrapping;
+          ct.repeat.set(5, 5);
+          ct.colorSpace = THREE.SRGBColorSpace;
+          ct.needsUpdate = true;
+          posterTextures.push(ct);
+          ceilingMat.map = ct;
+          ceilingMat.color.set('#f5f5f0');
+          ceilingMat.roughness = 0.78;
+          ceilingMat.needsUpdate = true;
+        }
+      },
+      undefined,
+      () => {}
+    );
 
     // Center Ceiling Chandelier (Brushed brass twin-tier rings, 12 glowing warm bulbs, 16 hanging crystal prisms)
     const chandelierGroup = new THREE.Group();
@@ -2645,6 +2673,26 @@ export function MacintoshRoom3D({
     deskGroup.add(deskRightLeg);
     roomGroup.add(deskGroup);
 
+    // Replace procedural desk with optimized high-end computer_desk.glb (0.86 MB)
+    const deskModelSlot = new THREE.Group();
+    deskModelSlot.position.set(0, 0, -0.35);
+    deskGroup.add(deskModelSlot);
+    loadNormalizedGlb('/models/computer_desk.glb', deskModelSlot, {
+      fitAxis: 'x',
+      targetSize: 2.55,
+      groundY: true,
+      onLoaded: (box) => {
+        deskTop.visible = false;
+        deskFront.visible = false;
+        deskLeftLeg.visible = false;
+        deskRightLeg.visible = false;
+        // Scale vertically if needed so the tabletop matches existing Macintosh workstation height (~0.815)
+        if (box.max.y > 0.1) {
+          deskModelSlot.scale.y = 0.815 / box.max.y;
+        }
+      },
+    });
+
     // 3D Rolling Ergonomic Studio Chair next to the Macintosh System
     const chairGroup = new THREE.Group();
     chairGroup.position.set(-0.78, 0, 0.62);
@@ -2772,12 +2820,12 @@ export function MacintoshRoom3D({
       },
     });
 
-    // 3 Featured Books on middle row of the 3-row rack (American Psycho, Fight Club, Slam Dunk)
+    // 3 Featured Books on middle row of the 3-row rack (seated flush on middle shelf plank)
     const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
     const booksSpec = [
-      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.34, y: 1.04, z: 0.18 },
-      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: 0.0, y: 1.04, z: 0.18 },
-      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.34, y: 1.04, z: 0.18 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.42, y: 0.985, z: 0.20 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: -0.08, y: 0.985, z: 0.20 },
+      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.26, y: 0.985, z: 0.20 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
     const bookEntries: { grp: THREE.Group; procedural: THREE.Object3D[]; bk: (typeof booksSpec)[number] }[] = [];
@@ -2920,11 +2968,11 @@ export function MacintoshRoom3D({
       discLabel.position.set(0.055, 0, -0.001);
 
       vnGrp.add(sleeve, disc, discLabel);
-      vnGrp.position.set(vn.x, 1.705, 0.14);
+      vnGrp.position.set(vn.x - 0.08, 1.90, 0.20);
       vnGrp.rotation.x = -0.10;
       vnGrp.rotation.y = idx === 0 ? 0.14 : idx === 2 ? -0.14 : 0.04;
       shelfGroup.add(vnGrp);
-      shelfBooks.push({ mesh: vnGrp, baseY: 1.705 });
+      shelfBooks.push({ mesh: vnGrp, baseY: 1.90 });
       registerInteractive(sleeve, 'focus-rack', vn.label);
       vinylEntries.push({ grp: vnGrp, proceduralDisc: [disc, discLabel], vn });
     });
@@ -2991,9 +3039,9 @@ export function MacintoshRoom3D({
       () => {}
     );
 
-    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast (42 meshes, KHR_materials_clearcoat, side-view profile)
+    // Bottom Shelf Showpiece: High-End 1:18 Scale Ferrari F40 Diecast seated flush on bottom rack plank
     const f40Group = new THREE.Group();
-    f40Group.position.set(0, 0.24, 0.20);
+    f40Group.position.set(-0.08, 0.11, 0.20);
     const f40Fallback = new THREE.Mesh(
       new THREE.BoxGeometry(0.84, 0.18, 0.34),
       new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.25 })
