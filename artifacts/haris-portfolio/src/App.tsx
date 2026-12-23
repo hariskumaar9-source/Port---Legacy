@@ -1012,81 +1012,37 @@ function Home() {
         </div>
 
         {!isRoomLoaded && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#09090b] text-[#f4f4f5] font-mono select-none">
-            <div className="relative flex h-44 w-44 items-center justify-center" style={{ perspective: '600px' }}>
-              {/* Warm amber studio glass ambient glow */}
-              <motion.div
-                className="absolute h-36 w-36 rounded-full blur-3xl"
-                style={{ background: 'radial-gradient(circle, rgba(255,148,12,0.52) 0%, rgba(255,215,164,0.18) 45%, transparent 72%)' }}
-                animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.55, 0.95, 0.55] }}
-                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-              />
+          <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0a0a0c] px-8 py-10 text-[#f5f3ef] font-mono select-none sm:px-14 sm:py-12">
+            {/* Minimal editorial top bar (P10 Pesquera Diez inspired) */}
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.26em] text-zinc-400">
+              <span>Haris.Room</span>
+              <span>3D Studio Experience</span>
+            </div>
 
-              {/* Orizon-inspired Amber Glass Cushion 3D Ring */}
-              <motion.div
-                className="relative flex h-32 w-32 items-center justify-center rounded-full"
-                style={{
-                  background: 'conic-gradient(from 0deg, #ffd7a4 0deg, #ff940c 95deg, #4d464f 205deg, #2a242b 270deg, #ff940c 320deg, #ffd7a4 360deg)',
-                  padding: '14px',
-                  boxShadow: '0 0 38px rgba(255,148,12,0.45), inset 0 2px 14px rgba(255,215,164,0.75), inset 0 -6px 16px rgba(77,70,79,0.85)',
-                }}
-                animate={{ rotate: 360, rotateX: [18, 28, 18], rotateY: [-14, 14, -14] }}
-                transition={{
-                  rotate: { duration: 2.8, repeat: Infinity, ease: 'linear' },
-                  rotateX: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
-                  rotateY: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
-                }}
-              >
-                <div
-                  className="h-full w-full rounded-full"
-                  style={{
-                    background: 'radial-gradient(circle at 35% 30%, #1c191f 0%, #09090b 78%)',
-                    boxShadow: 'inset 0 4px 18px rgba(0,0,0,0.9), 0 0 12px rgba(255,215,164,0.22)',
-                  }}
-                />
-              </motion.div>
-
-              {/* Specular amber rim highlight */}
-              <motion.div
-                className="pointer-events-none absolute h-32 w-32 rounded-full"
-                style={{
-                  border: '1.5px solid transparent',
-                  borderTopColor: 'rgba(255,215,164,0.9)',
-                  borderRightColor: 'rgba(255,148,12,0.45)',
-                }}
-                animate={{ rotate: -360 }}
-                transition={{ duration: 1.9, repeat: Infinity, ease: 'linear' }}
-              />
-
-              {/* Live progress percentage */}
-              <div className="absolute z-10 flex flex-col items-center">
-                <span className="text-2xl font-bold tracking-tight" style={{ color: '#ffd7a4', textShadow: '0 0 14px rgba(255,148,12,0.6)' }}>
-                  {loadProgress}%
+            {/* Centerpiece oversized kinetic percentage counter */}
+            <div className="flex flex-col items-start gap-5 sm:gap-6">
+              <div className="flex items-baseline gap-2 leading-none">
+                <span className="text-[76px] font-bold tracking-tighter text-[#f5f3ef] sm:text-[136px] tabular-nums">
+                  {String(loadProgress).padStart(2, '0')}
                 </span>
+                <span className="text-2xl font-medium text-[#ff940c] sm:text-4xl">%</span>
+              </div>
+
+              {/* Crisp full-width sweeping hairline progress rail */}
+              <div className="relative h-[2px] w-full overflow-hidden bg-white/10">
+                <motion.div
+                  className="absolute inset-y-0 left-0 bg-[#f5f3ef]"
+                  initial={{ width: '0%' }}
+                  animate={{ width: `${Math.max(2, loadProgress)}%` }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                />
               </div>
             </div>
 
-            {/* Minimal label + bouncing wave dots */}
-            <div className="mt-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-300">
-              <span>Loading Studio</span>
-              <span className="inline-flex items-center gap-1">
-                {[0, 1, 2].map((i) => (
-                  <motion.span
-                    key={i}
-                    className="h-1.5 w-1.5 rounded-full bg-[#d8ee57]"
-                    animate={{ y: [0, -5, 0], opacity: [0.35, 1, 0.35] }}
-                    transition={{
-                      duration: 0.9,
-                      repeat: Infinity,
-                      delay: i * 0.16,
-                      ease: 'easeInOut',
-                    }}
-                  />
-                ))}
-              </span>
-            </div>
-            <div className="mt-2 text-[10px] tracking-wider text-zinc-500">
-              HARIS.ROOM // 3D ASSETS &amp; HARISOS 7.5
+            {/* Minimal footer caption */}
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+              <span>Loading Interactive Scene</span>
+              <span className="text-[#ffd7a4]">{loadProgress < 100 ? 'Syncing Assets' : 'Ready'}</span>
             </div>
           </div>
         )}

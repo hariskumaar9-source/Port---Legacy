@@ -1161,7 +1161,7 @@ export function MacintoshRoom3D({
     roomGroup.add(floor);
 
     const wallMat = new THREE.MeshStandardMaterial({ color: '#dfe35c', roughness: 0.85, side: THREE.DoubleSide });
-    const baseboardMat = new THREE.MeshStandardMaterial({ color: '#c4c845', roughness: 0.7 });
+    const baseboardMat = new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.65, metalness: 0.1 });
 
     const backWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.8), wallMat);
     backWall.position.set(0, 2.4, -2.5);
@@ -1708,6 +1708,8 @@ export function MacintoshRoom3D({
     bedPad.position.y = 0.03;
     catBedGroup.add(bedRim, bedPad);
     roomGroup.add(catBedGroup);
+    const catBedModelSlot = new THREE.Group();
+    catBedGroup.add(catBedModelSlot);
 
     let riggedCatLegs: THREE.Object3D[] = catLegs;
     let riggedCatTail: THREE.Object3D = catTailGroup;
@@ -1965,33 +1967,39 @@ export function MacintoshRoom3D({
       });
     });
 
-    // Apply dark_castle_wall.glb texture across room walls (optimized to 7.33 MB)
-    gltfLoader.load(
-      '/models/dark_castle_wall.glb',
-      (gltf) => {
-        let foundMap: THREE.Texture | null = null;
-        gltf.scene.traverse((c) => {
-          if (foundMap || !(c as THREE.Mesh).isMesh) return;
-          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (m && m.map) foundMap = m.map.clone();
-        });
-        if (foundMap) {
-          const wt = foundMap as THREE.Texture;
-          wt.wrapS = THREE.RepeatWrapping;
-          wt.wrapT = THREE.RepeatWrapping;
-          wt.repeat.set(3, 1.5);
-          wt.colorSpace = THREE.SRGBColorSpace;
-          wt.needsUpdate = true;
-          posterTextures.push(wt);
-          wallMat.map = wt;
-          wallMat.color.set('#d8d6cf');
-          wallMat.roughness = 0.88;
-          wallMat.needsUpdate = true;
-        }
-      },
-      undefined,
-      () => {}
-    );
+    // Replace blurred photogrammetry wall atlas with crisp seamless dark charcoal architectural plaster/stone texture
+    const wallCanvas = document.createElement('canvas');
+    wallCanvas.width = 512;
+    wallCanvas.height = 512;
+    const wCtx = wallCanvas.getContext('2d')!;
+    wCtx.fillStyle = '#26282e';
+    wCtx.fillRect(0, 0, 512, 512);
+    // Subtle seamless micro-grain & stone block tonal variation (zero blurred atlas patches)
+    for (let by = 0; by < 8; by++) {
+      const offsetX = (by % 2) * 64;
+      for (let bx = -1; bx < 5; bx++) {
+        const shade = 34 + ((bx * 7 + by * 13) & 7);
+        wCtx.fillStyle = `rgb(${shade}, ${shade + 1}, ${shade + 5})`;
+        wCtx.fillRect(bx * 128 + offsetX + 2, by * 64 + 2, 124, 60);
+      }
+    }
+    for (let n = 0; n < 3200; n++) {
+      const nx = (n * 73) % 512;
+      const ny = (n * 197) % 512;
+      wCtx.fillStyle = n % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)';
+      wCtx.fillRect(nx, ny, 2, 2);
+    }
+    const cleanWallTex = new THREE.CanvasTexture(wallCanvas);
+    cleanWallTex.wrapS = THREE.RepeatWrapping;
+    cleanWallTex.wrapT = THREE.RepeatWrapping;
+    cleanWallTex.repeat.set(4, 2);
+    cleanWallTex.colorSpace = THREE.SRGBColorSpace;
+    cleanWallTex.needsUpdate = true;
+    posterTextures.push(cleanWallTex);
+    wallMat.map = cleanWallTex;
+    wallMat.color.set('#ffffff');
+    wallMat.roughness = 0.88;
+    wallMat.needsUpdate = true;
 
     // High-end Sakura Cherry Blossom Tree seated directly inside the High-End Plant Pot
     sakuraPotSlot.position.set(0, 0, 0);
@@ -2037,7 +2045,7 @@ export function MacintoshRoom3D({
     loadNormalizedGlb('/models/cushion_sofa.glb', sofaGroup, {
       fitAxis: 'max',
       targetSize: 2.38,
-      rotY: Math.PI / 2,
+      rotY: -Math.PI / 2,
       groundY: true,
     });
 
@@ -2239,13 +2247,11 @@ export function MacintoshRoom3D({
       g.position.set(x, y, z);
       g.rotation.y = ry;
       roomGroup.add(g);
-      loadNormalizedGlb('/models/tube_light.glb', g, {
+      loadNormalizedGlb('/models/ceiling_light.glb', g, {
         fitAxis: 'max',
         targetSize: 1.52,
         centerY: true,
         zOffset: 0.06,
-        emissiveHex: 0xf8fafc,
-        emissiveIntensity: 0.75,
       });
     };
     addFluorescent(0, 3.85, -2.45, 0);
@@ -2265,10 +2271,20 @@ export function MacintoshRoom3D({
         registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
       }
     });
+    loadNormalizedGlb('/models/cat_bed.glb', catBedModelSlot, {
+      fitAxis: 'max',
+      targetSize: 0.78,
+      groundY: true,
+      onLoaded: () => {
+        bedRim.visible = false;
+        bedPad.visible = false;
+      },
+    });
+
     let catMixer: THREE.AnimationMixer | null = null;
     let catAnimSpeed = 1.0;
     gltfLoader.load(
-      '/models/bicolor_cat.glb',
+      '/models/animated_cat.glb',
       (gltf) => {
         const model = gltf.scene;
         const pivot = new THREE.Group();
@@ -2278,7 +2294,7 @@ export function MacintoshRoom3D({
         const rawSz = rawB.getSize(new THREE.Vector3());
         const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
         if (maxDim > 0.0001) {
-          pivot.scale.setScalar(0.92 / maxDim);
+          pivot.scale.setScalar(0.95 / maxDim);
         }
         pivot.updateMatrixWorld(true);
         const fitB = new THREE.Box3().setFromObject(pivot);
@@ -2291,7 +2307,7 @@ export function MacintoshRoom3D({
             const mesh = c as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
-            registerInteractive(mesh, 'pet-felix', 'Bicolor Cat (Click to Pet / Play!)');
+            registerInteractive(mesh, 'pet-felix', 'Animated Cat (Click to Pet / Play!)');
           }
         });
         catGroup.clear();
@@ -2621,9 +2637,9 @@ export function MacintoshRoom3D({
       speakerModelSlots.push({ grp: spk, procedural: [box, ring, woofer, dustCap, tweeterRing, tweeter, led], scale, label });
     };
 
-    // Use monitor_speaker.glb ONLY for the 2 desk monitor speakers next to the Mac; wall speakers stay vertical
+    // Use microlab_speakers.glb ONLY for the 2 desk monitor speakers flanking the Mac; wall speakers stay vertical
     gltfLoader.load(
-      '/models/monitor_speaker.glb',
+      '/models/microlab_speakers.glb',
       (gltf) => {
         speakerModelSlots
           .filter((slot) => slot.label.includes('Front-Left Monitor') || slot.label.includes('Front-Right Monitor'))
@@ -2635,7 +2651,7 @@ export function MacintoshRoom3D({
             const rawB = new THREE.Box3().setFromObject(pivot);
             const rawSz = rawB.getSize(new THREE.Vector3());
             if (rawSz.y > 0.0001) {
-              pivot.scale.setScalar((0.36 * scale) / rawSz.y);
+              pivot.scale.setScalar((0.42 * scale) / rawSz.y);
             }
             pivot.updateMatrixWorld(true);
             const fitB = new THREE.Box3().setFromObject(pivot);
@@ -2646,7 +2662,7 @@ export function MacintoshRoom3D({
                 const mesh = c as THREE.Mesh;
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
-                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for Microlab Solo 5C)`);
               }
             });
             procedural.forEach((p) => { p.visible = false; });
@@ -2684,8 +2700,8 @@ export function MacintoshRoom3D({
     addSurroundSpeaker(-3.45, 2.25, 5.28, Math.PI - 0.35, 0.95, '9.1.6 Rear-Left Surround');
     addSurroundSpeaker(3.45, 2.25, 5.28, -Math.PI + 0.35, 0.95, '9.1.6 Rear-Right Surround');
 
-    // 1 LFE Floor Subwoofer beside the desk
-    addSurroundSpeaker(1.52, 0.24, -0.35, -0.18, 1.45, '9.1.6 Dolby Atmos LFE Subwoofer');
+    // 1 LFE Floor Subwoofer cleanly beside the desk (no overlap with desk leg)
+    addSurroundSpeaker(1.72, 0.22, -0.25, -0.18, 1.25, '9.1.6 Dolby Atmos LFE Subwoofer');
 
     // 6 Overhead Dolby Atmos Ceiling Height Channels (TFL, TFR, TML, TMR, TRL, TRR)
     addCeilingAtmosSpeaker(-1.65, -0.65, 'Atmos Top-Front Left');
@@ -2871,12 +2887,12 @@ export function MacintoshRoom3D({
       },
     });
 
-    // 3 Featured Books on middle row of the 3-row rack (seated flush on middle shelf plank)
+    // 3 Featured Books on middle row of the 3-row rack (lifted cleanly above yellow slab, larger portrait scale)
     const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
     const booksSpec = [
-      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.42, y: 0.985, z: 0.20 },
-      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: -0.08, y: 0.985, z: 0.20 },
-      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.26, y: 0.985, z: 0.20 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.44, y: 1.15, z: 0.20 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: -0.08, y: 1.15, z: 0.20 },
+      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.28, y: 1.15, z: 0.20 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
     const bookEntries: { grp: THREE.Group; procedural: THREE.Object3D[]; bk: (typeof booksSpec)[number] }[] = [];
@@ -2929,7 +2945,7 @@ export function MacintoshRoom3D({
           const rawB = new THREE.Box3().setFromObject(pivot);
           const rawSz = rawB.getSize(new THREE.Vector3());
           if (rawSz.y > 0.0001) {
-            pivot.scale.setScalar(0.28 / rawSz.y);
+            pivot.scale.setScalar(0.35 / rawSz.y);
           }
           pivot.updateMatrixWorld(true);
           const fitB = new THREE.Box3().setFromObject(pivot);
@@ -4053,9 +4069,9 @@ export function MacintoshRoom3D({
         cone.scale.set(bassBeat, bassBeat, 1);
       });
 
-      // Floating Books Loop on Projects Shelf
+      // Floating Books & Vinyls Loop on Projects Shelf — ONLY bounces upward so items never dip into the yellow rack slab
       shelfBooks.forEach((sb, idx) => {
-        sb.mesh.position.y = sb.baseY + Math.sin(elapsed * 2.6 + idx * 0.85) * 0.045;
+        sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 2.6 + idx * 0.85)) * 0.055;
       });
 
       // Jumping Retro Tech Loop on Left Studio Deck (Walkman, CD, Game Boy, Cassette, Memory Card, VCR)
