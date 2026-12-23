@@ -1922,11 +1922,11 @@ export function MacintoshRoom3D({
           // Account for side-wall window rotated ±90° around Y: horizontal span is max(sz.x, sz.z)
           const frameW = Math.max(sz.x, sz.z);
           slot.pane.scale.set(
-            Math.max(0.2, (frameW * 0.74) / slot.w),
-            Math.max(0.2, (sz.y * 0.76) / slot.h),
+            Math.max(0.2, (frameW * 0.76) / slot.w),
+            Math.max(0.2, (sz.y * 0.86) / slot.h),
             1
           );
-          slot.pane.position.set(0, 0.01, 0.02);
+          slot.pane.position.set(0, 0.04, 0.02);
         },
       });
     });
@@ -2174,13 +2174,46 @@ export function MacintoshRoom3D({
         registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
       }
     });
-    loadNormalizedGlb('/models/munchkin_cat.glb', catGroup, {
-      fitAxis: 'max',
-      targetSize: 0.56,
-      groundY: true,
-      actionId: 'pet-felix',
-      label: 'Munchkin Cat (Click to Pet / Play!)',
-    });
+    let catMixer: THREE.AnimationMixer | null = null;
+    let catAnimSpeed = 1.0;
+    gltfLoader.load(
+      '/models/bicolor_cat.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawB = new THREE.Box3().setFromObject(pivot);
+        const rawSz = rawB.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
+        if (maxDim > 0.0001) {
+          pivot.scale.setScalar(0.58 / maxDim);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        pivot.position.x -= fitC.x;
+        pivot.position.z -= fitC.z;
+        pivot.position.y -= fitB.min.y;
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            const mesh = c as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            registerInteractive(mesh, 'pet-felix', 'Bicolor Cat (Click to Pet / Play!)');
+          }
+        });
+        catGroup.clear();
+        catGroup.add(pivot);
+        if (gltf.animations && gltf.animations.length > 0) {
+          catMixer = new THREE.AnimationMixer(model);
+          const action = catMixer.clipAction(gltf.animations[0]);
+          action.play();
+        }
+      },
+      undefined,
+      () => {}
+    );
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
         registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
@@ -2193,7 +2226,7 @@ export function MacintoshRoom3D({
     });
 
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(0, 2.95, -2.36);
+    tvGroup.position.set(0, 3.12, -2.36);
     roomGroup.add(tvGroup);
 
     const tvFrameMat = new THREE.MeshStandardMaterial({ color: '#14171d', roughness: 0.25, metalness: 0.62 });
@@ -2500,6 +2533,7 @@ export function MacintoshRoom3D({
     const speakerLedMat = new THREE.MeshBasicMaterial({ color: '#333333' });
     const wooferCones: THREE.Mesh[] = [];
 
+    const speakerModelSlots: { grp: THREE.Group; procedural: THREE.Object3D[]; scale: number; label: string }[] = [];
     const addSurroundSpeaker = (x: number, y: number, z: number, ry: number, scale = 1, label = '7.1 Surround Speaker') => {
       const spk = new THREE.Group();
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.22 * scale, 0.34 * scale, 0.2 * scale), speakerCabinetMat);
@@ -2536,7 +2570,42 @@ export function MacintoshRoom3D({
       spk.rotation.y = ry;
       roomGroup.add(spk);
       registerInteractive(box, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+      speakerModelSlots.push({ grp: spk, procedural: [box, ring, woofer, dustCap, tweeterRing, tweeter, led], scale, label });
     };
+
+    // Upgrade desk & wall-mounted speakers to high-end monitor_speaker.glb
+    gltfLoader.load(
+      '/models/monitor_speaker.glb',
+      (gltf) => {
+        speakerModelSlots.forEach(({ grp, procedural, scale, label }) => {
+          const model = gltf.scene.clone(true);
+          const pivot = new THREE.Group();
+          pivot.add(model);
+          pivot.updateMatrixWorld(true);
+          const rawB = new THREE.Box3().setFromObject(pivot);
+          const rawSz = rawB.getSize(new THREE.Vector3());
+          if (rawSz.y > 0.0001) {
+            pivot.scale.setScalar((0.36 * scale) / rawSz.y);
+          }
+          pivot.updateMatrixWorld(true);
+          const fitB = new THREE.Box3().setFromObject(pivot);
+          const fitC = fitB.getCenter(new THREE.Vector3());
+          pivot.position.sub(fitC);
+          pivot.traverse((c) => {
+            if ((c as THREE.Mesh).isMesh) {
+              const mesh = c as THREE.Mesh;
+              mesh.castShadow = true;
+              mesh.receiveShadow = true;
+              registerInteractive(mesh, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
+            }
+          });
+          procedural.forEach((p) => { p.visible = false; });
+          grp.add(pivot);
+        });
+      },
+      undefined,
+      () => {}
+    );
 
     const addCeilingAtmosSpeaker = (x: number, z: number, label: string) => {
       const atmos = new THREE.Group();
@@ -2708,22 +2777,36 @@ export function MacintoshRoom3D({
     shelfBack.position.set(0, 0.875, 0);
     shelfBack.castShadow = true;
     shelfGroup.add(shelfBack);
+    const shelfPlanks: THREE.Mesh[] = [];
     for (let s = 0; s < 4; s++) {
       const plank = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.04, 0.42), shelfMetal);
       plank.position.set(0, 0.22 + s * 0.44, 0.19);
       plank.castShadow = true;
       shelfGroup.add(plank);
+      shelfPlanks.push(plank);
     }
 
-    // 6 Floating Books on Projects Shelf with Official Book Cover Images
+    // Replace white backing/planks with the 3-row high-end storage_racks.glb
+    const rightRackSlot = new THREE.Group();
+    shelfGroup.add(rightRackSlot);
+    loadNormalizedGlb('/models/storage_racks.glb', rightRackSlot, {
+      fitAxis: 'y',
+      targetSize: 1.82,
+      groundY: true,
+      actionId: 'focus-rack',
+      label: 'Projects & Collectibles Rack (Click to Zoom)',
+      onLoaded: () => {
+        shelfBack.visible = false;
+        shelfPlanks.forEach((p) => { p.visible = false; });
+      },
+    });
+
+    // 3 Featured Books on middle row of the 3-row rack (American Psycho, Fight Club, Slam Dunk)
     const shelfBooks: { mesh: THREE.Group; baseY: number }[] = [];
     const booksSpec = [
-      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: -0.34, y: 0.84, z: 0.21 },
-      { title: 'THE INTERPRETATION OF DREAMS', author: 'SIGMUND FREUD', bg: '#1e2c3a', accent: '#d8ee57', coverUrl: '/books/freud.jpg', x: 0.0, y: 0.84, z: 0.21 },
-      { title: 'THE GODFATHER', author: 'MARIO PUZO', bg: '#111111', accent: '#c9a227', coverUrl: '/books/godfather.png', x: 0.34, y: 0.84, z: 0.21 },
-      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.34, y: 1.28, z: 0.21 },
-      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: 0.0, y: 1.28, z: 0.21 },
-      { title: 'BATMAN: YEAR ONE', author: 'FRANK MILLER & DAVID MAZZUCCHELLI', bg: '#141619', accent: '#f5d938', coverUrl: '/books/batman.jpg', x: 0.34, y: 1.28, z: 0.21 },
+      { title: 'AMERICAN PSYCHO', author: 'BRET EASTON ELLIS', bg: '#ffffff', accent: '#d93829', coverUrl: '/books/american-psycho.jpg', x: -0.34, y: 1.04, z: 0.18 },
+      { title: 'FIGHT CLUB', author: 'CHUCK PALAHNIUK', bg: '#f28ca6', accent: '#ffffff', coverUrl: '/books/fight-club.jpg', x: 0.0, y: 1.04, z: 0.18 },
+      { title: 'SLAM DUNK VOL. 1', author: 'TAKEHIKO INOUE', bg: '#f7f4eb', accent: '#e03a3e', coverUrl: '/books/manga.png', x: 0.34, y: 1.04, z: 0.18 },
     ];
     const pagesMat = new THREE.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.7 });
     const bookEntries: { grp: THREE.Group; procedural: THREE.Object3D[]; bk: (typeof booksSpec)[number] }[] = [];
@@ -3159,6 +3242,32 @@ export function MacintoshRoom3D({
     });
     cabGeo.center();
     const macCabinet = new THREE.Mesh(cabGeo, beigeMat);
+    // Apply vintage 1984 Macintosh 128K texture from mac_128k.glb while preserving exact existing CRT screen size & proportions
+    gltfLoader.load(
+      '/models/mac_128k.glb',
+      (gltf) => {
+        let macTex: THREE.Texture | null = null;
+        gltf.scene.traverse((c) => {
+          if (macTex || !(c as THREE.Mesh).isMesh) return;
+          const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (m && (m.name || '').toLowerCase() === 'computer' && m.map) {
+            macTex = m.map.clone();
+          }
+        });
+        if (macTex) {
+          const t = macTex as THREE.Texture;
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.needsUpdate = true;
+          posterTextures.push(t);
+          beigeMat.map = t;
+          beigeMat.color.set('#f1ede3');
+          beigeMat.roughness = 0.52;
+          beigeMat.needsUpdate = true;
+        }
+      },
+      undefined,
+      () => {}
+    );
     macCabinet.position.set(0, 0.445, 0);
     macCabinet.castShadow = true;
     macCabinet.receiveShadow = true;
@@ -3936,6 +4045,10 @@ export function MacintoshRoom3D({
       const catCycle = elapsed % 1200;
       const playPhase = elapsed % 44;
       const isChasingYarn = felixChaseTimer > 0;
+      if (catMixer) {
+        catAnimSpeed = felixHappyTimer > 0 ? 1.65 : isChasingYarn ? 1.85 : catCycle < 600 && playPhase >= 24 && playPhase < 31 ? 0.35 : catCycle < 600 ? 1.15 : 0.12;
+        catMixer.update(dt * catAnimSpeed);
+      }
       if (felixHappyTimer > 0) {
         // Petted / Happy reaction: grounded playful bounce + side wiggle + look up
         const hop = Math.abs(Math.sin(elapsed * 12)) * 0.06;
@@ -4130,9 +4243,22 @@ export function MacintoshRoom3D({
       const tvDist = currentCamPos.distanceTo(tvCenterWorld);
       const tvDir = tvCenterWorld.clone().sub(currentCamPos).normalize();
       tvWorldRay.set(currentCamPos, tvDir);
-      const macBlockHits = tvWorldRay.intersectObject(macCabinet, false);
-      const tvOccludedByMac =
-        macBlockHits.length > 0 && macBlockHits[0].distance < tvDist - 0.15;
+      const tvOccludedByMac = (() => {
+        const testPts = [
+          tvCenterWorld,
+          new THREE.Vector3(-1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+        ];
+        for (const pt of testPts) {
+          const d = currentCamPos.distanceTo(pt);
+          tvWorldRay.set(currentCamPos, pt.clone().sub(currentCamPos).normalize());
+          const hits = tvWorldRay.intersectObject(macCabinet, false);
+          if (hits.length > 0 && hits[0].distance < d - 0.12) return true;
+        }
+        return false;
+      })();
 
       const tvEl = propsRef.current.tvOverlayRef?.current;
       if (container && tvEl) {
@@ -4146,11 +4272,11 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Exact 16:9 viewport (1.58 x 0.88875) centered cleanly inside 1.62 x 0.90 screen bezel
-          tvTopLeft.set(-1.58 / 2, 0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(1.58 / 2, 0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-1.58 / 2, -0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(1.58 / 2, -0.88875 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Exact 16:9 viewport (1.56 x 0.8775) centered cleanly inside tv_display.glb bezel
+          tvTopLeft.set(-1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
