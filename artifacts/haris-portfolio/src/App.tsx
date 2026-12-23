@@ -1471,7 +1471,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="sysinfo"
-          title="YourOS 7.5.3 — Macintosh Environment"
+          title="HarisOS — System Info"
           isOpen={windows.sysinfo}
           onClose={() => closeWindow('sysinfo')}
           zIndex={zIndices.sysinfo}

@@ -2852,19 +2852,21 @@ export function MacintoshRoom3D({
     deskGroup.add(deskRightLeg);
     roomGroup.add(deskGroup);
 
-    // Replace procedural desk with optimized high-end computer_desk.glb (0.86 MB)
+    // Replace procedural desk with optimized high-end computer_desk.glb — widened & deepened so full Mac 128K, keyboard, mouse & speakers sit completely inside tabletop!
     const deskModelSlot = new THREE.Group();
     deskModelSlot.position.set(0, 0, -0.35);
     deskGroup.add(deskModelSlot);
     loadNormalizedGlb('/models/computer_desk.glb', deskModelSlot, {
       fitAxis: 'x',
-      targetSize: 2.55,
+      targetSize: 2.85,
       groundY: true,
       onLoaded: (box) => {
         deskTop.visible = false;
         deskFront.visible = false;
         deskLeftLeg.visible = false;
         deskRightLeg.visible = false;
+        // Increase desk depth along Z so back of Macintosh & front of keyboard/mouse sit comfortably inside the tabletop
+        deskModelSlot.scale.z = 1.48;
         // Scale vertically if needed so the tabletop matches existing Macintosh workstation height (~0.815)
         if (box.max.y > 0.1) {
           deskModelSlot.scale.y = 0.815 / box.max.y;
@@ -2872,9 +2874,9 @@ export function MacintoshRoom3D({
       },
     });
 
-    // 3D Rolling Ergonomic Studio Chair next to the Macintosh System
+    // 3D Rolling Ergonomic Studio Chair next to the Macintosh System (shifted clear of deeper desk)
     const chairGroup = new THREE.Group();
-    chairGroup.position.set(-1.12, 0, 1.05);
+    chairGroup.position.set(-1.12, 0, 1.32);
     chairGroup.rotation.y = 0.48;
     const chairSwivel = new THREE.Group();
     chairGroup.add(chairSwivel);
@@ -3419,7 +3421,7 @@ export function MacintoshRoom3D({
     const darkPlasticMat = new THREE.MeshStandardMaterial({ color: '#1e2022', roughness: 0.45 });
 
     const macBodyGroup = new THREE.Group();
-    macBodyGroup.position.set(-0.04, 0, -0.22);
+    macBodyGroup.position.set(-0.04, 0, -0.26);
     macStation.add(macBodyGroup);
 
     const macPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.52), beigeDarkMat);
@@ -3560,26 +3562,26 @@ export function MacintoshRoom3D({
         mac128kSlot.add(pivot);
         macBodyGroup.updateMatrixWorld(true);
 
-        // Snap live interactive 4:3 CRT screen (HarisOS) EXACTLY into mac_128k.glb's real screen opening
+        // Snap live interactive 4:3 CRT screen (HarisOS) flush edge-to-edge inside mac_128k.glb's real screen opening (no vents peeking!)
         if (screenMesh) {
           const sB = new THREE.Box3().setFromObject(screenMesh);
           const sC = sB.getCenter(new THREE.Vector3());
           const sSz = sB.getSize(new THREE.Vector3());
           const invStation = 1 / macStation.scale.x;
-          activeCrtW = Math.max(0.25, sSz.x * invStation * 0.96);
-          activeCrtH = Math.max(0.20, sSz.y * invStation * 0.96);
+          activeCrtW = Math.max(0.25, sSz.x * invStation * 1.01);
+          activeCrtH = Math.max(0.20, sSz.y * invStation * 1.01);
           crtScreenMesh.geometry.dispose();
           crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
           const localCenter = macBodyGroup.worldToLocal(sC.clone());
-          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.012);
+          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.015);
           crtScreenMesh.visible = true;
 
-          // Align floppy disk flat, centered, and flush inside mac_128k's real horizontal floppy slot
-          // Measured slot opening in macBodyGroup space: X [0.008..0.159] (center 0.084), Y [0.237..0.256] (center 0.246), front Z 0.324
-          floppyEjectZ = 0.348;
-          floppyInsertZ = 0.270;
+          // Align floppy disk flat, level, and dead-center inside mac_128k's horizontal floppy slot
+          // Measured slot opening in macBodyGroup space: X [0.008..0.159] (center 0.084), Y [0.237..0.256] (center 0.249), front Z 0.324
+          floppyEjectZ = 0.326;
+          floppyInsertZ = 0.262;
           floppyGroup.rotation.set(0, 0, 0);
-          floppyGroup.position.set(localCenter.x + 0.084, 0.246, floppyEjectZ);
+          floppyGroup.position.set(localCenter.x + 0.082, 0.249, floppyEjectZ);
           powerSwitch.visible = false;
           powerLed.visible = false;
         }
@@ -3729,7 +3731,7 @@ export function MacintoshRoom3D({
     floppyGroup.add(floppyModelSlot);
     loadNormalizedGlb('/models/floppy_disk.glb', floppyModelSlot, {
       fitAxis: 'max',
-      targetSize: 0.125,
+      targetSize: 0.118,
       rotX: -Math.PI / 2,
       centerY: true,
       actionId: 'toggle-floppy',
@@ -4569,9 +4571,11 @@ export function MacintoshRoom3D({
 
         if (isFocused && propsRef.current.onCrtBoundsChange) {
           crtScreenMesh.updateWorldMatrix(true, false);
-          // Project slightly wider (0.795 x 0.48) to sit 100% flush inside bezelInner with zero gap
-          crtTopLeftWorld.set(-activeCrtW / 2, activeCrtH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
-          crtBotRightWorld.set(activeCrtW / 2, -activeCrtH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+          // Inset HTML overlay slightly inside curved CRT bevel so menu bar & desktop icons stay 100% inside bezel
+          const safeW = activeCrtW * 0.92;
+          const safeH = activeCrtH * 0.90;
+          crtTopLeftWorld.set(-safeW / 2, safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+          crtBotRightWorld.set(safeW / 2, -safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
 
           const x1 = (crtTopLeftWorld.x * 0.5 + 0.5) * cw;
           const y1 = (-crtTopLeftWorld.y * 0.5 + 0.5) * ch;
