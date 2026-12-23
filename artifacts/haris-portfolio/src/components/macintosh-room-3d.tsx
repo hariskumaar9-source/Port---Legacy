@@ -4268,7 +4268,7 @@ export function MacintoshRoom3D({
     const hotspotAnchors = [
       { id: 'mac-os', label: 'Haris 12 (Gaming Laptop)', pos: new THREE.Vector3(0, 1.56, -0.58), accent: true },
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
-      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.23, -2.28) },
+      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.60, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
     ];
 
