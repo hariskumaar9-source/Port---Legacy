@@ -1063,16 +1063,15 @@ function Home() {
           <>
             {/* Top-Left Studio Brand Badge */}
             <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-40 flex items-center gap-2">
-              <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0c0f16]/80 px-3.5 py-2 text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-                <span className="h-2 w-2 rounded-full bg-[#d8ee57] shadow-[0_0_8px_#d8ee57]" />
-                <div className="leading-tight">
-                  <div className="text-[11px] sm:text-xs font-bold tracking-tight text-white">
-                    Haris.Room
-                  </div>
-                  <div className="text-[8px] sm:text-[9px] font-medium tracking-wider uppercase text-white/50">
-                    3D Studio · v19
-                  </div>
-                </div>
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-[#0c0f16]/80 px-3.5 py-2 text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl whitespace-nowrap">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#d8ee57] shadow-[0_0_8px_#d8ee57]" />
+                <span className="text-[11px] sm:text-xs font-bold tracking-tight text-white">
+                  Haris.Room
+                </span>
+                <span className="text-white/30">·</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-white/60">
+                  v19
+                </span>
               </div>
 
               <button

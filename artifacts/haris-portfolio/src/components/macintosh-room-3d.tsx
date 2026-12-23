@@ -4462,8 +4462,8 @@ export function MacintoshRoom3D({
         catMixer.update(dt * catAnimSpeed);
       }
 
-      // Seat animated cat cleanly ON TOP of the cat bed cushion (baked kitty hidden) facing toward the user/camera!
-      const catRestPos = new THREE.Vector3(3.35, 0.145, 1.35);
+      // Seat animated cat cleanly ABOVE the inner gray cushion bump (measured p90 = 0.262m) so paws & tail never clip
+      const catRestPos = new THREE.Vector3(3.35, 0.268, 1.35);
       catGroup.position.lerp(catRestPos, dt * 6);
       catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, Math.PI - 0.83, dt * 6);
       if (felixHappyTimer > 0) {
