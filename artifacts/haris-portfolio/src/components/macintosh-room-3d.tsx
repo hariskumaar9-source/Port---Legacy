@@ -751,30 +751,48 @@ function drawAnimeTvCanvas(ctx: CanvasRenderingContext2D, channel: number, time:
   }
 }
 
-// Classic iridescent soap-bubbles screensaver bouncing smoothly off all 4 screen edges
-const BUBBLE_SPECS: { x0: number; y0: number; vx: number; vy: number; r: number; hue: number }[] = [
-  { x0: 120, y0: 90, vx: 68, vy: 51, r: 58, hue: 195 },
-  { x0: 340, y0: 210, vx: -54, vy: 62, r: 46, hue: 285 },
-  { x0: 560, y0: 120, vx: 49, vy: -58, r: 66, hue: 155 },
-  { x0: 780, y0: 320, vx: -63, vy: -44, r: 52, hue: 330 },
-  { x0: 210, y0: 410, vx: 76, vy: -39, r: 40, hue: 210 },
-  { x0: 480, y0: 370, vx: -47, vy: -67, r: 54, hue: 55 },
-  { x0: 690, y0: 180, vx: -72, vy: 46, r: 38, hue: 175 },
-  { x0: 840, y0: 110, vx: -44, vy: 70, r: 44, hue: 260 },
-  { x0: 150, y0: 270, vx: 58, vy: -52, r: 34, hue: 35 },
-  { x0: 410, y0: 100, vx: 61, vy: 49, r: 42, hue: 310 },
-  { x0: 620, y0: 430, vx: -55, vy: -48, r: 62, hue: 200 },
-  { x0: 880, y0: 420, vx: -66, vy: -55, r: 36, hue: 130 },
-  { x0: 290, y0: 140, vx: -42, vy: 60, r: 30, hue: 240 },
-  { x0: 520, y0: 270, vx: 52, vy: 58, r: 48, hue: 10 },
-];
+// Precomputed deterministic starfield & galactic sky-search points for the pulsar/celestial-sphere screensaver (zero text!)
+const STAR_SPECS: { x: number; y: number; r: number; phase: number }[] = Array.from({ length: 72 }, (_, i) => {
+  const s1 = Math.sin(i * 12.9898) * 43758.5453;
+  const s2 = Math.sin(i * 78.233 + 1.3) * 24634.6345;
+  return {
+    x: s1 - Math.floor(s1),
+    y: s2 - Math.floor(s2),
+    r: 0.7 + (i % 5) * 0.32,
+    phase: i * 0.73,
+  };
+});
 
-function reflectCoord(val: number, min: number, max: number): number {
-  const span = max - min;
-  if (span <= 0) return min;
-  const period = span * 2;
-  const m = (((val - min) % period) + period) % period;
-  return m <= span ? min + m : max - (m - span);
+const PULSAR_SKY_POINTS: { lat: number; lon: number; band: number }[] = Array.from({ length: 140 }, (_, i) => {
+  const s1 = Math.sin(i * 45.164 + 0.7) * 18493.29;
+  const s2 = Math.sin(i * 93.713 + 2.1) * 31947.57;
+  const u = s1 - Math.floor(s1);
+  const v = s2 - Math.floor(s2);
+  // Concentrate warmly along galactic equator band like the BOINC Einstein@Home sky map
+  const isBand = i < 84;
+  const lat = isBand ? (u - 0.5) * 0.42 : Math.asin(2 * u - 1);
+  const lon = v * Math.PI * 2;
+  return { lat, lon, band: isBand ? 1 : 0 };
+});
+
+function projectCelestial(
+  lat: number,
+  lon: number,
+  rotY: number,
+  tiltX: number,
+  radius: number,
+  cx: number,
+  cy: number
+): { x: number; y: number; z: number } {
+  const cosLat = Math.cos(lat);
+  const x0 = radius * cosLat * Math.sin(lon + rotY);
+  const y0 = radius * Math.sin(lat);
+  const z0 = radius * cosLat * Math.cos(lon + rotY);
+  const cosT = Math.cos(tiltX);
+  const sinT = Math.sin(tiltX);
+  const y1 = y0 * cosT - z0 * sinT;
+  const z1 = y0 * sinT + z0 * cosT;
+  return { x: cx + x0, y: cy - y1, z: z1 / Math.max(1, radius) };
 }
 
 function drawCrtScreenCanvas(
@@ -788,7 +806,7 @@ function drawCrtScreenCanvas(
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
 
-  // Solid deep slate backdrop when live Haris 12 HTML overlay is active (zero bleed or overlap!)
+  // Solid deep slate backdrop when live OS overlay is active (zero bleed or overlap!)
   if (focusedMode) {
     ctx.fillStyle = '#070b14';
     ctx.fillRect(0, 0, w, h);
@@ -808,68 +826,175 @@ function drawCrtScreenCanvas(
   ctx.scale(scaleX, scaleY);
   ctx.translate(-w / 2, -h / 2);
 
-  // Glossy dark midnight backdrop matching Windows Vista/XP Bubbles screensaver feel
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#04060d');
-  bg.addColorStop(0.5, '#080e1c');
-  bg.addColorStop(1, '#050711');
+  // Deep-space cosmic backdrop
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.05, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+  bg.addColorStop(0, '#071124');
+  bg.addColorStop(0.55, '#03060f');
+  bg.addColorStop(1, '#010206');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Render iridescent glass soap bubbles bouncing smoothly off ALL 4 edges (lighter count on mobile/tablet)
-  const bubbleCount = w <= 700 ? 9 : BUBBLE_SPECS.length;
-  for (let i = 0; i < bubbleCount; i++) {
-    const b = BUBBLE_SPECS[i];
-    const cx = reflectCoord(b.x0 + b.vx * time, b.r + 4, w - b.r - 4);
-    const cy = reflectCoord(b.y0 + b.vy * time, b.r + 4, h - b.r - 4);
-    const hShift = (b.hue + time * 18) % 360;
-    const hOpp = (hShift + 125) % 360;
-
-    // Outer iridescent thin-film fill
-    const fill = ctx.createRadialGradient(
-      cx - b.r * 0.28,
-      cy - b.r * 0.28,
-      b.r * 0.08,
-      cx,
-      cy,
-      b.r
-    );
-    fill.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
-    fill.addColorStop(0.62, `hsla(${hShift}, 85%, 65%, 0.12)`);
-    fill.addColorStop(0.84, `hsla(${hOpp}, 92%, 70%, 0.42)`);
-    fill.addColorStop(0.96, `hsla(${hShift}, 95%, 78%, 0.78)`);
-    fill.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
-    ctx.fillStyle = fill;
+  // Subtle twinkling field stars
+  for (let i = 0; i < STAR_SPECS.length; i++) {
+    const st = STAR_SPECS[i];
+    const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 1.8 + st.phase));
+    ctx.fillStyle = `rgba(210, 232, 255, ${alpha.toFixed(2)})`;
     ctx.beginPath();
-    ctx.arc(cx, cy, b.r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Crisp soap-film rim ring
-    ctx.strokeStyle = `hsla(${hShift}, 90%, 78%, 0.65)`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(cx, cy, b.r * 0.94, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Upper-left glossy specular reflection highlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.beginPath();
-    ctx.ellipse(cx - b.r * 0.34, cy - b.r * 0.36, b.r * 0.24, b.r * 0.13, -0.68, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tiny crisp pinpoint glint
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.beginPath();
-    ctx.arc(cx - b.r * 0.14, cy - b.r * 0.56, Math.max(1.8, b.r * 0.055), 0, Math.PI * 2);
-    ctx.fill();
-
-    // Lower-right iridescent bounce caustic
-    ctx.fillStyle = `hsla(${hOpp}, 92%, 72%, 0.36)`;
-    ctx.beginPath();
-    ctx.ellipse(cx + b.r * 0.32, cy + b.r * 0.38, b.r * 0.26, b.r * 0.11, -0.68, 0, Math.PI * 2);
+    ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const R = Math.min(w, h) * 0.39;
+  const rotY = time * 0.32;
+  const tiltX = 0.38 + Math.sin(time * 0.22) * 0.08;
+
+  // Soft glowing atmosphere halo behind the rotating celestial sphere
+  const halo = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.24);
+  halo.addColorStop(0, 'rgba(30, 144, 255, 0.20)');
+  halo.addColorStop(0.65, 'rgba(14, 165, 233, 0.09)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Translucent dark-blue sphere body
+  const sphereFill = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.05, cx, cy, R);
+  sphereFill.addColorStop(0, 'rgba(18, 52, 98, 0.62)');
+  sphereFill.addColorStop(0.65, 'rgba(6, 20, 44, 0.78)');
+  sphereFill.addColorStop(1, 'rgba(2, 8, 22, 0.92)');
+  ctx.fillStyle = sphereFill;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rotating outer orbital ring (gravitational-wave detector sweep)
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.34);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, R * 1.28, R * 0.30, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // Orbiting glowing detector satellite dot
+  const satAng = time * 0.75;
+  const sx = Math.cos(satAng) * R * 1.28;
+  const sy = Math.sin(satAng) * R * 0.30;
+  ctx.fillStyle = '#fde047';
+  ctx.shadowColor = '#f59e0b';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // Celestial sphere latitude parallels
+  const latDegs = [-60, -30, 0, 30, 60];
+  const segs = w <= 700 ? 36 : 52;
+  for (let li = 0; li < latDegs.length; li++) {
+    const lat = (latDegs[li] * Math.PI) / 180;
+    const isEq = latDegs[li] === 0;
+    for (let s = 0; s < segs; s++) {
+      const lon0 = (s / segs) * Math.PI * 2;
+      const lon1 = ((s + 1) / segs) * Math.PI * 2;
+      const p0 = projectCelestial(lat, lon0, rotY, tiltX, R, cx, cy);
+      const p1 = projectCelestial(lat, lon1, rotY, tiltX, R, cx, cy);
+      const front = (p0.z + p1.z) * 0.5;
+      const alpha = front > 0 ? (isEq ? 0.65 : 0.36) * (0.45 + 0.55 * front) : 0.08;
+      ctx.strokeStyle = isEq
+        ? `rgba(250, 204, 21, ${alpha.toFixed(2)})`
+        : `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
+      ctx.lineWidth = isEq && front > 0 ? 1.8 : 1.0;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+  }
+
+  // Celestial sphere longitude meridians
+  const lonCount = 12;
+  for (let mi = 0; mi < lonCount; mi++) {
+    const lon = (mi / lonCount) * Math.PI * 2;
+    for (let s = 0; s < segs / 2; s++) {
+      const lat0 = -Math.PI / 2 + (s / (segs / 2)) * Math.PI;
+      const lat1 = -Math.PI / 2 + ((s + 1) / (segs / 2)) * Math.PI;
+      const p0 = projectCelestial(lat0, lon, rotY, tiltX, R, cx, cy);
+      const p1 = projectCelestial(lat1, lon, rotY, tiltX, R, cx, cy);
+      const front = (p0.z + p1.z) * 0.5;
+      const alpha = front > 0 ? 0.32 * (0.35 + 0.65 * front) : 0.07;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+  }
+
+  // Color-mapped sky-search heatmap points wrapped around the 3D sphere (cyan -> green -> yellow -> orange/red)
+  for (let i = 0; i < PULSAR_SKY_POINTS.length; i++) {
+    const sp = PULSAR_SKY_POINTS[i];
+    const p = projectCelestial(sp.lat, sp.lon, rotY, tiltX, R, cx, cy);
+    if (p.z < -0.15) continue;
+    const depthAlpha = Math.max(0.12, Math.min(1, (p.z + 0.2) * 0.95));
+    const hue = sp.band ? 18 + (i % 55) : 165 + (i % 65); // Warm gold/red galactic band + cool cyan/emerald sky
+    const size = sp.band ? 2.2 + p.z * 1.8 : 1.5 + p.z * 1.3;
+    ctx.fillStyle = `hsla(${hue}, 95%, ${sp.band ? 64 : 68}%, ${(depthAlpha * 0.88).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Active rotating search-cone crosshair & pulsing gravitational-wave ripple markers on the front hemisphere
+  const targets = [
+    { lat: 0.26, lon: time * 0.48, color: 'rgba(253, 224, 71, 0.95)', glow: 'rgba(245, 158, 11, 0.5)' },
+    { lat: -0.34, lon: time * 0.48 + 2.2, color: 'rgba(52, 211, 153, 0.95)', glow: 'rgba(16, 185, 129, 0.5)' },
+    { lat: 0.12, lon: time * 0.48 + 4.1, color: 'rgba(248, 113, 113, 0.95)', glow: 'rgba(239, 68, 68, 0.5)' },
+  ];
+  for (let ti = 0; ti < targets.length; ti++) {
+    const t = targets[ti];
+    const p = projectCelestial(t.lat, t.lon, rotY, tiltX, R, cx, cy);
+    if (p.z <= 0.05) continue;
+    const pulse = (time * 1.15 + ti * 0.35) % 1;
+    // Expanding gravitational wave pulse ring
+    ctx.strokeStyle = t.glow.replace('0.5', (1 - pulse).toFixed(2));
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4 + pulse * 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crisp target marker core & minimal crosshair ticks
+    ctx.fillStyle = t.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(p.x - 10, p.y);
+    ctx.lineTo(p.x - 5, p.y);
+    ctx.moveTo(p.x + 5, p.y);
+    ctx.lineTo(p.x + 10, p.y);
+    ctx.moveTo(p.x, p.y - 10);
+    ctx.lineTo(p.x, p.y - 5);
+    ctx.moveTo(p.x, p.y + 5);
+    ctx.lineTo(p.x, p.y + 10);
+    ctx.stroke();
+  }
+
+  // Crisp glowing rim outline around the celestial sphere
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // ZERO text overlay (all labels removed per user request)
   ctx.restore();
 }
 
@@ -3461,19 +3586,20 @@ export function MacintoshRoom3D({
       label: 'Vegeta Ultra Ego Figure',
     });
 
-    // Reprised ASUS TUF Dash F15 Laptop (2.05 MB WebP) locked open — click to enter OS smoothly
-    let laptopMixer: THREE.AnimationMixer | null = null;
-    let laptopLidAction: THREE.AnimationAction | null = null;
-
+    // ROG Strix G16 Gaming Laptop (3.53 MB) — exact 4-vertex LCD quad (Object_512) tilted -18.00°
     gltfLoader.load(
-      '/models/asus_tuf_laptop.glb',
+      '/models/rog_strix_g16.glb',
       (gltf) => {
         const model = gltf.scene;
-        // Native keyboard/screen front faces +X; rotate -90° around Y to face straight toward viewer (+Z)
-        model.rotation.y = -Math.PI / 2;
+        // Native keyboard/screen already faces straight toward viewer (+Z)!
         model.traverse((c) => {
           if (!(c as THREE.Mesh).isMesh) return;
           const mesh = c as THREE.Mesh;
+          if (mesh.name === 'Object_512') {
+            // Hide the baked static wallpaper quad — our live canvas + OS overlay replaces it millimeter-exact!
+            mesh.visible = false;
+            return;
+          }
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           registerInteractive(mesh, 'enter-os', 'Laptop — Click to Enter');
@@ -3498,38 +3624,34 @@ export function MacintoshRoom3D({
         mac128kSlot.add(pivot);
         macBodyGroup.updateMatrixWorld(true);
 
-        if (gltf.animations && gltf.animations.length > 0) {
-          laptopMixer = new THREE.AnimationMixer(model);
-          laptopLidAction = laptopMixer.clipAction(gltf.animations[0]);
-          laptopLidAction.play();
-          laptopLidAction.paused = true;
-          laptopLidAction.time = 0;
-          laptopMixer.update(0);
-        }
-
-        // Fit live widescreen bubbles screensaver display cleanly INSIDE the ASUS TUF Dash F15 bezel frame
-        activeCrtW = 1.235;
-        activeCrtH = 0.832;
+        // Seat live LCD display plane millimeter-exact onto Object_512 (tilted -18.00° backward, aspect 1.5648)
+        activeCrtW = 1.2297;
+        activeCrtH = 0.7859;
         crtScreenMesh.geometry.dispose();
         crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
-        const lidCenterLocal = new THREE.Vector3(0, 0.494, -0.398);
+        const lidCenterLocal = new THREE.Vector3(0, 0.5040, -0.4285);
         crtScreenMesh.position.copy(lidCenterLocal);
-        crtScreenMesh.rotation.set(0, 0, 0);
+        crtScreenMesh.rotation.set(-0.31416, 0, 0);
         crtScreenMesh.visible = true;
+        crtScreenMesh.updateWorldMatrix(true, false);
 
         const screenWorld = new THREE.Vector3();
+        const screenQuat = new THREE.Quaternion();
         crtScreenMesh.getWorldPosition(screenWorld);
+        crtScreenMesh.getWorldQuaternion(screenQuat);
+        const screenNormal = new THREE.Vector3(0, 0, 1).applyQuaternion(screenQuat).normalize();
         const initAspect = container.clientWidth / Math.max(1, container.clientHeight);
         const tanV = Math.tan(THREE.MathUtils.degToRad(42) / 2);
         const dist = Math.max((activeCrtH * 0.60) / tanV, (activeCrtW * 0.60) / (tanV * Math.max(0.5, initAspect)));
         macPose = {
-          pos: new THREE.Vector3(screenWorld.x, screenWorld.y, screenWorld.z + dist),
+          pos: screenWorld.clone().addScaledVector(screenNormal, dist),
           target: screenWorld.clone(),
           fov: 42,
         };
         const osAnchor = hotspotAnchors.find((h) => h.id === 'mac-os');
         if (osAnchor) {
-          osAnchor.pos.set(screenWorld.x, screenWorld.y + activeCrtH * 0.68, screenWorld.z);
+          const topEdge = new THREE.Vector3(0, activeCrtH * 0.64, 0).applyMatrix4(crtScreenMesh.matrixWorld);
+          osAnchor.pos.copy(topEdge);
         }
       },
       undefined,
@@ -4423,11 +4545,7 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // Keep ASUS TUF F15 laptop locked cleanly open at time 0 (double-click flip disabled)
-      if (laptopMixer && laptopLidAction) {
-        laptopLidAction.time = 0;
-        laptopMixer.update(0);
-      }
+      // ROG Strix G16 laptop screen is always open and visible
       crtScreenMesh.visible = true;
 
       // Drive animated Jaguar skeletal clip smoothly on floor (cat & cat bed permanently hidden)
@@ -4513,15 +4631,19 @@ export function MacintoshRoom3D({
         fov: 44,
       };
       const liveScreenWorld = new THREE.Vector3();
+      const liveScreenQuat = new THREE.Quaternion();
       crtScreenMesh.updateWorldMatrix(true, false);
       crtScreenMesh.getWorldPosition(liveScreenWorld);
+      crtScreenMesh.getWorldQuaternion(liveScreenQuat);
+      const liveScreenNormal = new THREE.Vector3(0, 0, 1).applyQuaternion(liveScreenQuat).normalize();
+      const liveScreenUp = new THREE.Vector3(0, 1, 0).applyQuaternion(liveScreenQuat).normalize();
       const macTanV = Math.tan(THREE.MathUtils.degToRad(42) / 2);
       const macDist = Math.max(
         (activeCrtH * 0.60) / macTanV,
         (activeCrtW * 0.60) / (macTanV * Math.max(0.5, tvAspect))
       );
       const liveMacPose = {
-        pos: new THREE.Vector3(liveScreenWorld.x, liveScreenWorld.y, liveScreenWorld.z + macDist),
+        pos: liveScreenWorld.clone().addScaledVector(liveScreenNormal, macDist),
         target: liveScreenWorld,
         fov: 42,
       };
@@ -4541,7 +4663,7 @@ export function MacintoshRoom3D({
       const isRoomOverview = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
       const dynamicTarget = goalPose.target.clone();
-      const desiredUp = new THREE.Vector3(0, 1, 0);
+      const desiredUp = isFocused ? liveScreenUp : new THREE.Vector3(0, 1, 0);
 
       if (isFreeRoomOrbit) {
         // Full 360° X & Y sphere orbit around the active room OR any zoomed object!
