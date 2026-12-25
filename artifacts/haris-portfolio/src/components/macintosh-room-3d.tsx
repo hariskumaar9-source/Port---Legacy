@@ -463,7 +463,7 @@ function createThemedPosterTexture(theme: PosterTheme): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -584,7 +584,7 @@ function createTileFloorTexture(): THREE.CanvasTexture {
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(6, 6);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -1134,7 +1134,7 @@ export function MacintoshRoom3D({
       powerPreference: 'high-performance',
     });
     const isMobileOrTablet = window.innerWidth <= 1024 || window.matchMedia?.('(pointer: coarse)').matches;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.75 : 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2329,14 +2329,18 @@ export function MacintoshRoom3D({
     chandelierGroup.visible = false;
     roomGroup.add(chandelierGroup);
 
-    // Single centered modern ceiling light mounted flush to ceiling at (0, 4.6, 1.5)
-    const ceilingLightSlot = new THREE.Group();
-    ceilingLightSlot.position.set(0, 4.6, 1.5);
-    roomGroup.add(ceilingLightSlot);
+    // Single centered animated Ceiling Fan (PBR 214 KB) mounted flush to ceiling at (0, 4.6, 1.5) — blades spin COUNTERCLOCKWISE viewed from below!
+    let ceilingFanBlades: THREE.Object3D | null = null;
+    let fanSpinOn = true;
+    let fanCurrentSpeed = 3.8;
+    const ceilingFanSlot = new THREE.Group();
+    ceilingFanSlot.position.set(0, 4.6, 1.5);
+    roomGroup.add(ceilingFanSlot);
     gltfLoader.load(
-      '/models/ceiling_light.glb',
+      '/models/ceiling_fan.glb',
       (gltf) => {
         const model = gltf.scene;
+        ceilingFanBlades = model.getObjectByName('Ceiling_Fan_Blades') || null;
         const pivot = new THREE.Group();
         pivot.add(model);
         pivot.updateMatrixWorld(true);
@@ -2344,27 +2348,26 @@ export function MacintoshRoom3D({
         const rawSz = rawB.getSize(new THREE.Vector3());
         const horiz = Math.max(rawSz.x, rawSz.z);
         if (horiz > 0.0001) {
-          pivot.scale.setScalar(1.48 / horiz);
+          pivot.scale.setScalar(2.15 / horiz);
         }
         pivot.updateMatrixWorld(true);
         const fitB = new THREE.Box3().setFromObject(pivot);
         const fitC = fitB.getCenter(new THREE.Vector3());
-        // Flush TOP of light directly against ceiling plane (local y = 0 => world y = 4.6)
+        // Flush canopy directly against ceiling plane (local y = 0 => world y = 4.6)
         pivot.position.set(-fitC.x, -fitB.max.y, -fitC.z);
         pivot.traverse((c) => {
           if ((c as THREE.Mesh).isMesh) {
-            const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-            if (m && (m.name || '').includes('015')) {
-              m.emissive.set('#fff8eb');
-              m.emissiveIntensity = 1.6;
-            }
+            const mesh = c as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            registerInteractive(mesh, 'toggle-chandelier', 'Ceiling Fan (Click to Toggle Spin)');
           }
         });
-        ceilingLightSlot.add(pivot);
+        ceilingFanSlot.add(pivot);
       },
       undefined,
       (err) => {
-        console.warn('GLB load failed:', err);
+        console.warn('Ceiling fan GLB load failed:', err);
       }
     );
 
@@ -3739,11 +3742,16 @@ export function MacintoshRoom3D({
     macBodyGroup.add(bezelInner);
 
     const crtCanvas = document.createElement('canvas');
-    crtCanvas.width = isMobileOrTablet ? 640 : 960;
-    crtCanvas.height = isMobileOrTablet ? 360 : 540;
+    // Match exact ROG Strix G16 LCD aspect ratio (1.5648) at crisp high resolution
+    crtCanvas.width = isMobileOrTablet ? 960 : 1280;
+    crtCanvas.height = isMobileOrTablet ? 614 : 818;
     const crtCtx = crtCanvas.getContext('2d')!;
     const crtTex = new THREE.CanvasTexture(crtCanvas);
     crtTex.colorSpace = THREE.SRGBColorSpace;
+    crtTex.generateMipmaps = true;
+    crtTex.minFilter = THREE.LinearMipmapLinearFilter;
+    crtTex.magFilter = THREE.LinearFilter;
+    crtTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const crtMat = new THREE.MeshPhysicalMaterial({
       map: crtTex,
       emissiveMap: crtTex,
@@ -4170,11 +4178,8 @@ export function MacintoshRoom3D({
           setHoveredPart('🧶 Felix: *Follows the yarn!*');
         } else if (actionId === 'toggle-chandelier') {
           retroAudio.click();
-          chandelierOn = !chandelierOn;
-          chandelierLight.intensity = chandelierOn ? 1.6 : 0;
-          bulbMat.emissiveIntensity = chandelierOn ? 1.65 : 0;
-          crystalMat.emissiveIntensity = chandelierOn ? 0.35 : 0;
-          setHoveredPart(chandelierOn ? '💡 Chandelier: ON' : '🌙 Chandelier: OFF');
+          fanSpinOn = !fanSpinOn;
+          setHoveredPart(fanSpinOn ? 'Ceiling Fan: ON (Counterclockwise)' : 'Ceiling Fan: OFF');
         } else if (actionId === 'enter-os') {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os' });
@@ -4426,9 +4431,12 @@ export function MacintoshRoom3D({
         k.mesh.position.y = k.baseY - dip;
       });
 
-      // Subtle gentle chandelier sway in center ceiling
-      chandelierGroup.rotation.z = Math.sin(elapsed * 0.55) * 0.014;
-      chandelierGroup.rotation.x = Math.cos(elapsed * 0.42) * 0.010;
+      // Smooth counterclockwise ceiling fan rotation (local +Z points straight UP into world +Y => +ΔZ is CCW from below!)
+      const targetFanSpeed = fanSpinOn ? 3.8 : 0;
+      fanCurrentSpeed = THREE.MathUtils.lerp(fanCurrentSpeed, targetFanSpeed, 1 - Math.exp(-2.4 * dt));
+      if (ceilingFanBlades && fanCurrentSpeed > 0.005) {
+        ceilingFanBlades.rotation.z += dt * fanCurrentSpeed;
+      }
 
       // Smooth animated royal blue curtains draw in/out on click
       const targetCurtain = curtainsOpen ? 1 : 0;
