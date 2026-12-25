@@ -2636,9 +2636,9 @@ export function MacintoshRoom3D({
     const tvHousingSlot = new THREE.Group();
     tvGroup.add(tvHousingSlot);
 
-    // Exact inner LCD glass of wall_tv.glb (4 vertices): W=2.6436, H=1.3881, centerY=+0.012, recessed inside outer bezel!
-    const TV_LCD_W = 2.6436;
-    const TV_LCD_H = 1.3881;
+    // Exact inner LCD glass opening of wall_tv.glb (cleanly inside all 4 bezels, zero overflow!)
+    const TV_LCD_W = 2.616;
+    const TV_LCD_H = 1.372;
     const TV_LCD_OFFSET_Y = 0.012;
     const tvScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(TV_LCD_W, TV_LCD_H),

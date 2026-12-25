@@ -1038,6 +1038,9 @@ function Home() {
             width: '640px',
             height: '336px',
             transformOrigin: '0 0',
+            clipPath: 'inset(0px)',
+            WebkitClipPath: 'inset(0px)',
+            contain: 'strict',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             opacity: 0,
@@ -1067,7 +1070,7 @@ function Home() {
             title={TV_CHANNELS[tvChannel].title}
             referrerPolicy="strict-origin-when-cross-origin"
             allow="autoplay; encrypted-media"
-            className="pointer-events-none absolute inset-0 h-full w-full border-0 origin-[50%_82%] scale-[1.34]"
+            className="pointer-events-none absolute inset-0 h-full w-full border-0"
           />
         </div>
 
