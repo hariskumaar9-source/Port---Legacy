@@ -1157,9 +1157,9 @@ export function MacintoshRoom3D({
       // so zero 3D overlaps, floating models, or camera-blocking props can ever slip into view!
       try {
         scene.updateMatrixWorld(true);
-        // 1. Keep Sakura tree out of central camera corridor (|x| < 1.8 && z > 3.2)
+        // 1. Keep Sakura tree tucked cleanly into front-left corner out of central camera corridor (|x| < 1.8 && z > 3.2)
         if (Math.abs(sakuraGroup.position.x) < 1.8 && sakuraGroup.position.z > 3.2) {
-          sakuraGroup.position.set(-3.38, 0, 4.18);
+          sakuraGroup.position.set(-3.68, 0, 4.92);
         }
         // 2. Ensure Vegeta sits cleanly right of the right desk speaker with >= 6cm gap and stays on tabletop
         const rightDeskSpk = speakerModelSlots.find((s) => s.label.includes('Front-Right Monitor'))?.grp;
@@ -1616,9 +1616,9 @@ export function MacintoshRoom3D({
     lanternGroup.add(lanternBase, lanternPole, lanternShade, lanternCap, lanternLight);
     roomGroup.add(lanternGroup);
 
-    // Sakura Cherry Blossom Tree Pot parked cleanly in front-left corner — never blocks central camera sightlines!
+    // Sakura Cherry Blossom Tree Pot tucked cleanly into deep front-left corner
     const sakuraGroup = new THREE.Group();
-    sakuraGroup.position.set(-3.38, 0, 4.18);
+    sakuraGroup.position.set(-3.68, 0, 4.92);
     const sakuraPot = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.17, 0.38, 16),
       new THREE.MeshStandardMaterial({ color: '#2c303a', roughness: 0.65 })
