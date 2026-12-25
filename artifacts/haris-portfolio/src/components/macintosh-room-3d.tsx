@@ -3508,11 +3508,11 @@ export function MacintoshRoom3D({
         }
 
         // Fit live widescreen bubbles screensaver display cleanly INSIDE the ASUS TUF Dash F15 bezel frame
-        activeCrtW = 1.205;
-        activeCrtH = 0.785;
+        activeCrtW = 1.235;
+        activeCrtH = 0.832;
         crtScreenMesh.geometry.dispose();
         crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
-        const lidCenterLocal = new THREE.Vector3(0, 0.470, -0.398);
+        const lidCenterLocal = new THREE.Vector3(0, 0.494, -0.398);
         crtScreenMesh.position.copy(lidCenterLocal);
         crtScreenMesh.rotation.set(0, 0, 0);
         crtScreenMesh.visible = true;
@@ -4508,7 +4508,7 @@ export function MacintoshRoom3D({
         fov: tvAspect < 1.15 ? 54 : 46,
       };
       const catPose = {
-        pos: new THREE.Vector3(0.85, 0.95, 3.35),
+        pos: new THREE.Vector3(2.95, 1.02, 3.55),
         target: new THREE.Vector3(2.35, 0.42, 1.90),
         fov: 44,
       };
