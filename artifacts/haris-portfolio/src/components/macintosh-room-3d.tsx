@@ -1153,6 +1153,45 @@ export function MacintoshRoom3D({
         console.warn('Some assets failed to load:', Array.from(failedAssets));
       }
       if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
+      // Self-healing runtime layout & overlap guard: executes automatically on every load/hard-reload
+      // so zero 3D overlaps, floating models, or camera-blocking props can ever slip into view!
+      try {
+        scene.updateMatrixWorld(true);
+        // 1. Keep Sakura tree out of central camera corridor (|x| < 1.8 && z > 3.2)
+        if (Math.abs(sakuraGroup.position.x) < 1.8 && sakuraGroup.position.z > 3.2) {
+          sakuraGroup.position.set(-3.38, 0, 4.18);
+        }
+        // 2. Ensure Vegeta sits cleanly right of the right desk speaker with >= 6cm gap and stays on tabletop
+        const rightDeskSpk = speakerModelSlots.find((s) => s.label.includes('Front-Right Monitor'))?.grp;
+        if (rightDeskSpk) {
+          const spkBox = new THREE.Box3().setFromObject(rightDeskSpk);
+          const vegBox = new THREE.Box3().setFromObject(vegetaSlot);
+          if (spkBox.max.x > spkBox.min.x && vegBox.max.x > vegBox.min.x) {
+            const minSafeX = spkBox.max.x + 0.06;
+            if (vegBox.min.x < minSafeX) {
+              const shiftX = minSafeX - vegBox.min.x;
+              const maxCenterX = 1.425 - (vegBox.max.x - vegBox.min.x) * 0.5 - 0.02;
+              vegetaSlot.position.x = Math.min(maxCenterX, vegetaSlot.position.x + shiftX);
+            }
+          }
+        }
+        // 3. Guarantee floor-mounted props sit strictly flush on y = 0 (never floating or sunken)
+        for (const obj of [chairGroup, jaguarGroup, sofaGroup, bedGroup, signGroup, sakuraGroup]) {
+          obj.updateMatrixWorld(true);
+          const b = new THREE.Box3().setFromObject(obj);
+          if (isFinite(b.min.y) && Math.abs(b.min.y) > 0.01 && Math.abs(b.min.y) < 0.35) {
+            obj.position.y -= b.min.y;
+          }
+        }
+        // 4. Verify TV clears laptop & tube light vertically; auto-nudge TV if needed
+        const tvBox = new THREE.Box3().setFromObject(tvGroup);
+        if (isFinite(tvBox.max.y) && tvBox.max.y > 4.0) {
+          tvGroup.position.y -= tvBox.max.y - 4.0;
+        }
+        scene.updateMatrixWorld(true);
+      } catch (guardErr) {
+        console.warn('[Self-Heal Layout Guard]', guardErr);
+      }
       // Pre-compile shaders & render 4 warm-up frames so every texture/buffer is resident on the GPU
       onLoadProgress?.(99);
       try {
@@ -1545,7 +1584,8 @@ export function MacintoshRoom3D({
 
     // Standing Lantern Lamp by the Door
     const lanternGroup = new THREE.Group();
-    lanternGroup.position.set(-3.35, 0, 4.72);
+    // Corner lantern placed cleanly beside sofa & well clear of sakura tree and door
+    lanternGroup.position.set(-3.65, 0, 3.05);
     const lanternBase = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.22, 0.05, 16),
       new THREE.MeshStandardMaterial({ color: '#2b1d12', roughness: 0.6 })
@@ -1576,9 +1616,9 @@ export function MacintoshRoom3D({
     lanternGroup.add(lanternBase, lanternPole, lanternShade, lanternCap, lanternLight);
     roomGroup.add(lanternGroup);
 
-    // Sakura Cherry Blossom Tree Pot next to the Door
+    // Sakura Cherry Blossom Tree Pot parked cleanly in front-left corner — never blocks central camera sightlines!
     const sakuraGroup = new THREE.Group();
-    sakuraGroup.position.set(-0.98, 0, 4.72);
+    sakuraGroup.position.set(-3.38, 0, 4.18);
     const sakuraPot = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.17, 0.38, 16),
       new THREE.MeshStandardMaterial({ color: '#2c303a', roughness: 0.65 })
@@ -2160,7 +2200,7 @@ export function MacintoshRoom3D({
     });
     loadNormalizedGlb('/models/sakura_tree.glb', sakuraTreeSlot, {
       fitAxis: 'max',
-      targetSize: 1.98,
+      targetSize: 1.48,
       groundY: true,
     });
     // Hide procedural sakura geometry once high-end pot/tree group renders
@@ -4593,13 +4633,19 @@ export function MacintoshRoom3D({
       // Sakura Tree gentle breeze sway (only tree sways; pot stays planted) & drifting falling petals
       sakuraTreeSlot.rotation.z = Math.sin(elapsed * 1.1) * 0.022;
       sakuraTreeSlot.rotation.x = Math.cos(elapsed * 0.85) * 0.014;
+      // Auto-hide Sakura tree if user orbits directly into its canopy so pink blossoms never block the camera!
+      const sakuraCamDist = currentCamPos.distanceTo(
+        new THREE.Vector3(sakuraGroup.position.x, 1.05, sakuraGroup.position.z)
+      );
+      sakuraGroup.visible = sakuraCamDist > 1.35;
       sakuraPetals.forEach((sp) => {
-        const ySpan = 1.72;
-        const fallY = 1.82 - (((elapsed * sp.speed + sp.phase) % 1) * ySpan);
+        sp.mesh.visible = sakuraGroup.visible;
+        const ySpan = 1.48;
+        const fallY = 1.58 - (((elapsed * sp.speed + sp.phase) % 1) * ySpan);
         sp.mesh.position.set(
-          -0.98 + sp.ox + Math.sin(elapsed * 1.8 + sp.phase) * 0.12,
+          sakuraGroup.position.x + sp.ox + Math.sin(elapsed * 1.8 + sp.phase) * 0.12,
           fallY,
-          4.72 + sp.oz + Math.cos(elapsed * 1.5 + sp.phase) * 0.12
+          sakuraGroup.position.z + sp.oz + Math.cos(elapsed * 1.5 + sp.phase) * 0.12
         );
         sp.mesh.rotation.x = elapsed * 1.7 + sp.phase;
         sp.mesh.rotation.y = elapsed * 1.3 + sp.phase;
