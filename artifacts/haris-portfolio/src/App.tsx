@@ -18,7 +18,6 @@ import {
 } from '@/components/macintosh-room-3d';
 import {
   MacMenuBar,
-  DesktopIcon,
   MacWindow,
   CrtOverlay,
   SlamDunkBackground,
@@ -1469,72 +1468,7 @@ function Home() {
               <div className="win12-wallpaper relative h-full w-full overflow-hidden">
                 <main className={`relative h-full w-full overflow-hidden pt-11 px-3 sm:px-5 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-18'}`}>
 
-        {/* Desktop Icons Array (Responsive across Desktop, Tablet, Mobile, TV, Car Dashboard & AR/VR) */}
-        <div className="mac-desktop-icons relative z-10 h-full gap-x-3 sm:gap-x-6 gap-y-1.5 sm:gap-y-2 select-none">
-          <DesktopIcon
-            id="work"
-            title="01_Work.fldr"
-            icon="folder"
-            onClick={() => openWindow('work')}
-            isSelected={windows.work}
-          />
-          <DesktopIcon
-            id="experience"
-            title="02_Exp.log"
-            icon="terminal"
-            onClick={() => openWindow('experience')}
-            isSelected={windows.experience}
-          />
-          <DesktopIcon
-            id="skills"
-            title="03_Skills.sys"
-            icon="document"
-            onClick={() => openWindow('skills')}
-            isSelected={windows.skills}
-          />
-          <DesktopIcon
-            id="about"
-            title="04_About.txt"
-            icon="document"
-            onClick={() => openWindow('about')}
-            isSelected={windows.about}
-          />
-          <DesktopIcon
-            id="contact"
-            title="05_Mail.app"
-            icon="mail"
-            onClick={() => openWindow('contact')}
-            isSelected={windows.contact}
-          />
-          <DesktopIcon
-            id="brief"
-            title="Brief.app"
-            icon="sparkles"
-            onClick={() => openWindow('project-modal')}
-            isSelected={isModalOpen}
-          />
-          <DesktopIcon
-            id="trash"
-            title="Trash"
-            icon="trash"
-            onClick={() => openWindow('trash')}
-            isSelected={windows.trash}
-          />
-          <DesktopIcon
-            id="games"
-            title="Games.app"
-            icon="games"
-            onClick={() => openWindow('games')}
-            isSelected={windows.games}
-          />
-          <DesktopIcon
-            id="disclaimer"
-            title="Disclaimer.fldr"
-            icon="folder"
-            onClick={() => openWindow('disclaimer')}
-            isSelected={windows.disclaimer}
-          />
-        </div>
+        {/* Clean minimal desktop canvas — all apps live inside the Start Menu */}
 
         {/* =========================================================================
             WINDOW: System Info Widget (Top Right)
