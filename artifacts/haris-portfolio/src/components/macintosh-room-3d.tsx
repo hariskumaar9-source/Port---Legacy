@@ -2597,7 +2597,7 @@ export function MacintoshRoom3D({
     tvGroup.add(tvHousingSlot);
 
     const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.58, 1.45),
+      new THREE.PlaneGeometry(2.68, 1.55),
       new THREE.MeshBasicMaterial({ color: '#050608' })
     );
     tvScreen.position.set(0, 0, 0.055);
@@ -4811,10 +4811,10 @@ export function MacintoshRoom3D({
       const tvOccludedByMac = (() => {
         const testPts = [
           tvCenterWorld,
-          new THREE.Vector3(-2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(-2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
         ];
         for (const pt of testPts) {
           const d = currentCamPos.distanceTo(pt);
@@ -4837,11 +4837,11 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Exact 16:9 viewport (2.58 x 1.45) spanning cleanly inside bigger wall_tv.glb bezel
-          tvTopLeft.set(-2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Full edge-to-edge viewport (2.68 x 1.55) spanning right to the outer edges of wall_tv.glb
+          tvTopLeft.set(-2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,

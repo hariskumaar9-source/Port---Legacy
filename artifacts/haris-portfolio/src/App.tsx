@@ -1067,7 +1067,7 @@ function Home() {
             title={TV_CHANNELS[tvChannel].title}
             referrerPolicy="strict-origin-when-cross-origin"
             allow="autoplay; encrypted-media"
-            className="pointer-events-none absolute inset-0 h-full w-full border-0"
+            className="pointer-events-none absolute inset-0 h-full w-full border-0 origin-[50%_82%] scale-[1.34]"
           />
         </div>
 
