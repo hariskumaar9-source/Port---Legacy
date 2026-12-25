@@ -633,7 +633,7 @@ export function CaseStudyModal({
 
   return (
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 p-2.5 sm:p-5 backdrop-blur-md select-none"
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/30 p-2.5 sm:p-5 backdrop-blur-md select-none transition-opacity duration-300"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => e.stopPropagation()}
@@ -671,12 +671,12 @@ export function CaseStudyModal({
           </div>
         </div>
 
-        {/* Sleek Glassmorphic Banner Header */}
-        <div className="border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-[#d8ee57] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        {/* Airy Light Frosted-Glass Banner Header */}
+        <div className="border-b border-slate-900/10 bg-white/55 px-4 py-2.5 text-slate-900 flex flex-wrap items-center justify-between gap-2 shrink-0 backdrop-blur-xl">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <span>{study.eightBitTheme?.badgeText || '👾 8-BIT RETRO CASE STUDY'}</span>
-            <span className="text-white/40">|</span>
-            <span className="text-white text-[11px]">{study.client}</span>
+            <span className="text-blue-700">{study.eightBitTheme?.badgeText || '👾 8-BIT RETRO CASE STUDY'}</span>
+            <span className="text-slate-400">|</span>
+            <span className="text-slate-800 text-[11px]">{study.client}</span>
           </div>
           <div className="flex items-center gap-2">
             {study.liveUrl && (
@@ -684,7 +684,7 @@ export function CaseStudyModal({
                 href={study.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded border border-[#d8ee57] bg-[#d8ee57] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-white hover:border-white transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-900/10 bg-slate-900 px-3 py-1 text-[10px] font-semibold text-white hover:bg-blue-600 transition-colors"
               >
                 <Globe size={11} /> Live Site <ArrowUpRight size={10} />
               </a>
@@ -694,7 +694,7 @@ export function CaseStudyModal({
                 href={study.userResearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded border border-white bg-black px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#d8ee57] hover:text-black transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-900/12 bg-white/80 px-3 py-1 text-[10px] font-semibold text-slate-800 hover:bg-white transition-colors"
               >
                 <FileText size={11} /> Notion Research <ArrowUpRight size={10} />
               </a>
@@ -704,7 +704,7 @@ export function CaseStudyModal({
                 href={study.presentationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded border border-[#d8ee57] bg-[#d8ee57] px-2.5 py-0.5 text-[10px] font-bold text-black hover:bg-white hover:border-white transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-blue-500/25 bg-blue-500/15 px-3 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-600 hover:text-white transition-colors"
               >
                 <FileText size={11} /> Show Presentation <ArrowUpRight size={10} />
               </a>

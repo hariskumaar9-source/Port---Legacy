@@ -467,14 +467,14 @@ export function RetroGamesArcade({
 
   return (
     <div className="space-y-4 text-[#111111]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 pb-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded border-2 border-black bg-black text-[#d8ee57]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-slate-900 shadow-sm">
             <Gamepad2 size={18} />
           </div>
           <div>
-            <h2 className="font-bold text-base uppercase tracking-tight text-white">Arcade</h2>
-            <p className="font-mono text-[10px] font-semibold text-white/65">
+            <h2 className="font-bold text-base uppercase tracking-tight text-slate-900">Arcade</h2>
+            <p className="font-mono text-[10px] font-semibold text-slate-600">
               High scores &amp; wins saved automatically to localStorage
             </p>
           </div>
@@ -487,8 +487,10 @@ export function RetroGamesArcade({
               retroAudio.click();
               setTab('dino');
             }}
-            className={`rounded border-2 border-black px-2.5 py-1 font-mono text-xs font-bold cursor-pointer ${
-              tab === 'dino' ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-[#f0f0f0]'
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+              tab === 'dino'
+                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                : 'border-slate-900/10 bg-white/75 text-slate-800 hover:bg-white'
             }`}
           >
             🦖 Dino Runner
@@ -499,8 +501,10 @@ export function RetroGamesArcade({
               retroAudio.click();
               setTab('snakes');
             }}
-            className={`rounded border-2 border-black px-2.5 py-1 font-mono text-xs font-bold cursor-pointer ${
-              tab === 'snakes' ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-[#f0f0f0]'
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+              tab === 'snakes'
+                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                : 'border-slate-900/10 bg-white/75 text-slate-800 hover:bg-white'
             }`}
           >
             🐍 Snakes &amp; Ladders

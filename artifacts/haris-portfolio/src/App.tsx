@@ -245,7 +245,7 @@ const experience = [
 ];
 
 function Home() {
-  const dark = true;
+  const dark = false;
   const [crtEnabled, setCrtEnabled] = useState(false);
   const [animeEnabled, setAnimeEnabled] = useState(false);
   const [lowLatency, setLowLatency] = useState(false);
@@ -734,8 +734,8 @@ function Home() {
   } | null>(null);
 
   useEffect(() => {
-    document.documentElement.classList.add('dark');
-    window.localStorage.setItem('haris-theme', 'dark');
+    document.documentElement.classList.remove('dark');
+    window.localStorage.setItem('haris-theme', 'light');
   }, []);
 
   useEffect(() => {
@@ -799,8 +799,8 @@ function Home() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.add('dark');
-    window.localStorage.setItem('haris-theme', 'dark');
+    document.documentElement.classList.remove('dark');
+    window.localStorage.setItem('haris-theme', 'light');
   }, []);
 
   const toggleSound = () => {
@@ -1124,15 +1124,15 @@ function Home() {
         {/* Room Mode HUD */}
         {viewMode === 'room' && (
           <>
-            {/* Top-Left Studio Brand Badge */}
+            {/* Top-Left Studio Brand Badge (Fluid Light Frosted Glass) */}
             <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-40 flex items-center gap-2">
-              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-[#0c0f16]/80 px-3.5 py-2 text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl whitespace-nowrap">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#d8ee57] shadow-[0_0_8px_#d8ee57]" />
-                <span className="text-[11px] sm:text-xs font-bold tracking-tight text-white">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-2 text-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
+                <span className="text-[11px] sm:text-xs font-bold tracking-tight text-slate-900">
                   Haris.Room
                 </span>
-                <span className="text-white/30">·</span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-white/60">
+                <span className="text-slate-400">·</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-600">
                   v19
                 </span>
               </div>
@@ -1141,13 +1141,13 @@ function Home() {
                 type="button"
                 onClick={() => handleRoomAction({ type: 'enter-os', windowId: 'disclaimer' })}
                 title="Dark Comedy, Parody & Fair-Use Legal Notice"
-                className="pointer-events-auto hidden sm:flex items-center gap-1.5 rounded-full border border-[#d8ee57]/35 bg-[#0c0f16]/75 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[#d8ee57] shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors hover:bg-[#d8ee57] hover:text-black cursor-pointer"
+                className="pointer-events-auto hidden sm:flex items-center gap-1.5 rounded-full border border-white/80 bg-white/65 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 hover:text-slate-900 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
               >
                 <span>⚖ Parody &amp; Dark Comedy</span>
               </button>
             </div>
 
-            {/* Top-Right Modern Glassmorphic MENU + Laptop OS Trigger */}
+            {/* Top-Right Fluid Light Glass MENU + Laptop OS Trigger */}
             <div className="absolute right-3 top-3 sm:right-5 sm:top-5 z-40 flex items-center gap-2">
           <div className="relative">
             <button
@@ -1156,13 +1156,13 @@ function Home() {
                 retroAudio.click();
                 setRoomMenuOpen((v) => !v);
               }}
-              className="flex h-9 sm:h-10 items-center gap-2 rounded-full border border-white/15 bg-[#0c0f16]/80 px-4 text-[11px] sm:text-xs font-semibold tracking-wide text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-colors hover:bg-white/15 cursor-pointer"
+              className="flex h-9 sm:h-10 items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 text-[11px] sm:text-xs font-semibold tracking-wide text-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 hover:scale-[1.03] active:scale-[0.97] cursor-pointer"
             >
               <span>Menu</span>
             </button>
 
             {roomMenuOpen && (
-              <div className="absolute right-0 top-11 sm:top-12 z-40 w-52 overflow-hidden rounded-2xl border border-white/15 bg-[#0c0f16]/95 p-1.5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+              <div className="absolute right-0 top-11 sm:top-12 z-40 w-52 overflow-hidden rounded-2xl border border-white/80 bg-white/78 p-1.5 text-slate-900 shadow-[0_20px_50px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl">
                 {[
                   { label: 'Works', id: 'work' },
                   { label: 'Experience', id: 'experience' },
@@ -1179,7 +1179,7 @@ function Home() {
                       setRoomMenuOpen(false);
                       handleRoomAction({ type: 'enter-os', windowId: item.id });
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-[11px] font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-[#d8ee57] cursor-pointer"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-[11px] font-semibold text-slate-800 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85 hover:text-slate-950 cursor-pointer"
                   >
                     {item.label}
                   </button>
@@ -1196,22 +1196,22 @@ function Home() {
               handleRoomAction({ type: 'enter-os' });
             }}
             title="Enter Laptop"
-            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-[#38bdf8]/90 text-black shadow-[0_10px_28px_rgba(56,189,248,0.3)] backdrop-blur-xl transition-colors hover:bg-[#d8ee57] cursor-pointer"
+            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/80 bg-white/75 text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-500 hover:text-white hover:scale-105 active:scale-95 cursor-pointer"
           >
-            <Tv size={16} strokeWidth={2.3} />
+            <Tv size={16} strokeWidth={2.2} />
           </button>
         </div>
 
-        {/* Bottom Modern Glassmorphic Floating Room Dock (Single-Line Horizontal Scroll on Mobile!) */}
+        {/* Bottom Fluid Light Glass Floating Room Dock (Single-Line Horizontal Scroll on Mobile!) */}
         <div className="mac-room-dock pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 z-30 flex w-full max-w-[calc(100vw-20px)] sm:w-fit sm:max-w-[96vw] -translate-x-1/2 items-center justify-center">
-          <div className="no-scrollbar pointer-events-auto flex flex-nowrap items-center justify-start sm:justify-center gap-2 overflow-x-auto rounded-2xl border border-white/15 bg-[#0c0f16]/85 px-3 py-2 text-white shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl max-w-full">
+          <div className="no-scrollbar pointer-events-auto flex flex-nowrap items-center justify-start sm:justify-center gap-1.5 overflow-x-auto rounded-full border border-white/80 bg-white/70 px-2.5 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl max-w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
             <button
               type="button"
               onClick={() => {
                 retroAudio.windowOpen();
                 handleRoomAction({ type: 'enter-os' });
               }}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d8ee57] px-3.5 py-2 text-[11px] sm:text-xs font-bold text-black transition-colors hover:bg-white cursor-pointer whitespace-nowrap"
+              className="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold text-white shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-600 hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Tv size={12} />
               <span className="sm:hidden">Laptop</span>
@@ -1224,10 +1224,10 @@ function Home() {
                 retroAudio.click();
                 handleTogglePower();
               }}
-              className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap ${
                 powerOn
-                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
-                  : 'border-rose-400/40 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30'
+                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25'
+                  : 'border-rose-500/30 bg-rose-500/15 text-rose-700 hover:bg-rose-500/25'
               }`}
             >
               <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
@@ -1240,12 +1240,12 @@ function Home() {
                 handleNextChannel();
               }}
               title="Switch TV Channel & Unmute"
-              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/8 px-3 py-2 text-[11px] sm:text-xs font-semibold text-white/90 transition-colors hover:bg-white/15 cursor-pointer whitespace-nowrap"
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-slate-900/8 bg-white/70 px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-800 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <span>📺 {TV_CHANNELS[tvChannel].code}</span>
             </button>
 
-            <div className="flex shrink-0 items-center rounded-xl border border-white/10 bg-white/8 overflow-hidden">
+            <div className="flex shrink-0 items-center rounded-full border border-slate-900/8 bg-white/70 overflow-hidden">
               <button
                 type="button"
                 onClick={() => {
@@ -1253,7 +1253,7 @@ function Home() {
                   handlePrevChannel();
                 }}
                 title="Previous Channel"
-                className="px-2 py-1.5 text-[10px] sm:text-xs font-semibold text-white/85 hover:bg-white/15 border-r border-white/10 cursor-pointer"
+                className="px-2.5 py-1.5 text-[10px] sm:text-xs font-semibold text-slate-700 transition-colors hover:bg-white border-r border-slate-900/8 cursor-pointer"
               >
                 ◀
               </button>
@@ -1264,7 +1264,7 @@ function Home() {
                   handleNextChannel();
                 }}
                 title="Next Channel"
-                className="px-2 py-1.5 text-[10px] sm:text-xs font-semibold text-white/85 hover:bg-white/15 cursor-pointer"
+                className="px-2.5 py-1.5 text-[10px] sm:text-xs font-semibold text-slate-700 transition-colors hover:bg-white cursor-pointer"
               >
                 ▶
               </button>
@@ -1278,10 +1278,10 @@ function Home() {
                 showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
               }}
               title="Toggle 9.1.6 Dolby Atmos Audio"
-              className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap ${
                 !tvMuted
-                  ? 'border-[#38bdf8]/40 bg-[#38bdf8]/20 text-[#38bdf8]'
-                  : 'border-white/10 bg-white/8 text-white/75 hover:bg-white/15'
+                  ? 'border-blue-500/30 bg-blue-500/15 text-blue-700 hover:bg-blue-500/25'
+                  : 'border-slate-900/8 bg-white/70 text-slate-700 hover:bg-white'
               }`}
             >
               <span>{tvMuted ? '🔇 Atmos' : '🔊 Atmos'}</span>
@@ -1294,7 +1294,7 @@ function Home() {
                 setIsModalOpen(true);
               }}
               title="Open Haris AI Studio Agent"
-              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-400/35 bg-indigo-500/20 px-3 py-2 text-[11px] sm:text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/35 cursor-pointer whitespace-nowrap"
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/12 px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-indigo-700 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-indigo-500/22 hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Sparkles size={11} />
               <span>AI Agent</span>
@@ -1331,18 +1331,18 @@ function Home() {
           ===================================================================== */}
       {viewMode === 'os' && (
         <>
-          {/* Desktop Floating Step-Back & Hardware Strip (only when CRT is inset inside the 3D Room; fullscreen/mobile/car-dashboard uses dedicated non-overlapping bottom dock) */}
+          {/* Desktop Floating Fluid Light Frosted-Glass Pill Bar */}
           {!isFullscreenOs && (
-          <div className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5">
+          <div className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5 rounded-full border border-white/80 bg-white/72 px-2 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85">
             <button
               type="button"
               onClick={() => {
                 retroAudio.windowClose();
                 setViewMode('room');
               }}
-              className="flex items-center gap-1.5 rounded border-2 border-black bg-[#d8ee57] px-3 py-1.5 font-mono text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+              className="flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-600 hover:scale-[1.03] active:scale-95 cursor-pointer"
             >
-              <span>↩ Step Back to Room</span>
+              <span>↩ Room</span>
             </button>
             <button
               type="button"
@@ -1350,9 +1350,9 @@ function Home() {
                 retroAudio.windowOpen();
                 handleToggleFloppy();
               }}
-              className="flex items-center gap-1 rounded border-2 border-black bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer"
+              className="flex items-center gap-1 rounded-full border border-slate-900/8 bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-slate-800 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white hover:scale-[1.03] active:scale-95 cursor-pointer"
             >
-              <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
+              <span>💾 {floppyInserted ? 'Eject' : 'Disk'}</span>
             </button>
             <button
               type="button"
@@ -1361,8 +1361,10 @@ function Home() {
                 setTvMuted((m) => !m);
                 showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
               }}
-              className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
-                !tvMuted ? 'bg-black text-[#d8ee57]' : 'bg-white text-black hover:bg-black hover:text-white'
+              className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] active:scale-95 cursor-pointer ${
+                !tvMuted
+                  ? 'border-blue-500/30 bg-blue-500/15 text-blue-700 hover:bg-blue-500/25'
+                  : 'border-slate-900/8 bg-white/75 text-slate-700 hover:bg-white'
               }`}
             >
               <span>{tvMuted ? '🔇 9.1.6' : '🔊 9.1.6'}</span>
@@ -1376,8 +1378,10 @@ function Home() {
                 retroAudio.click();
                 handleTogglePower();
               }}
-              className={`flex items-center gap-1 rounded border-2 border-black px-2.5 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_#000000] cursor-pointer ${
-                powerOn ? 'bg-[#39e658] text-black' : 'bg-[#e03a3e] text-white'
+              className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] active:scale-95 cursor-pointer ${
+                powerOn
+                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25'
+                  : 'border-rose-500/30 bg-rose-500/15 text-rose-700 hover:bg-rose-500/25'
               }`}
             >
               <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>

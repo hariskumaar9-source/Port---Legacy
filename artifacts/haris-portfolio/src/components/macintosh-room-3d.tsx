@@ -4920,7 +4920,7 @@ export function MacintoshRoom3D({
               setFocusedPoster(null);
               onAction({ type: 'enter-os', windowId: wid });
             }}
-            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             Open →
           </button>
@@ -4935,7 +4935,7 @@ export function MacintoshRoom3D({
               retroAudio.click();
               setFocusedOnTv(false);
             }}
-            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -4950,7 +4950,7 @@ export function MacintoshRoom3D({
               retroAudio.click();
               setFocusedOnCat(false);
             }}
-            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -4966,7 +4966,7 @@ export function MacintoshRoom3D({
               setFocusedOnBed(false);
               setFocusedOnSofa(false);
             }}
-            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -4985,15 +4985,15 @@ export function MacintoshRoom3D({
                   style={{
                     transform: `translate3d(${h.x}px, ${h.y}px, 0) translate(-50%, -50%)`,
                   }}
-                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-[0_10px_26px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 cursor-pointer ${
                     h.accent
-                      ? 'border-[#d8ee57]/50 bg-[#0c0f16]/85 text-[#d8ee57] hover:bg-[#d8ee57] hover:text-black'
-                      : 'border-white/20 bg-[#0c0f16]/75 text-white/95 hover:border-white/40 hover:bg-white/15'
+                      ? 'border-white/90 bg-white/85 text-slate-950 hover:bg-slate-900 hover:text-white'
+                      : 'border-white/80 bg-white/74 text-slate-800 hover:bg-white/95 hover:text-slate-950'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                      h.accent ? 'bg-[#d8ee57] shadow-[0_0_6px_#d8ee57]' : 'bg-[#38bdf8]'
+                      h.accent ? 'bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.75)]' : 'bg-emerald-500'
                     }`}
                   />
                   <span>{h.label}</span>
@@ -5004,7 +5004,7 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && hoveredPart && (
-        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded-full border border-white/15 bg-[#0c0f16]/85 px-3.5 py-1 text-[11px] font-semibold text-white/90 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl whitespace-nowrap">
+        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded-full border border-white/80 bg-white/78 px-3.5 py-1 text-[11px] font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl whitespace-nowrap">
           {hoveredPart}
         </div>
       )}

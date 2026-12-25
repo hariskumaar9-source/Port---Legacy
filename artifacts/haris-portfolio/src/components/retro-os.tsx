@@ -245,13 +245,13 @@ export function MacMenuBar({
     <>
       {/* Top-Center Floating Clock Pill */}
       <div className="pointer-events-none absolute top-2.5 left-1/2 z-30 -translate-x-1/2 select-none">
-        <div className="rounded-full border border-white/75 bg-white/75 px-4 py-1 text-[11px] font-bold tracking-tight text-slate-900 shadow-[0_6px_22px_rgba(15,23,42,0.08)] backdrop-blur-xl tabular-nums">
+        <div className="rounded-full border border-white/85 bg-white/72 px-4 py-1 text-[11px] font-bold tracking-tight text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl tabular-nums transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
           {shortTime}
         </div>
       </div>
 
       {/* Top-Right Floating System Status Pill */}
-      <div className="pointer-events-auto absolute top-2.5 right-2.5 z-30 flex items-center gap-1 rounded-full border border-white/75 bg-white/75 px-2.5 py-1 text-slate-800 shadow-[0_6px_22px_rgba(15,23,42,0.08)] backdrop-blur-xl select-none">
+      <div className="pointer-events-auto absolute top-2.5 right-2.5 z-30 flex items-center gap-1 rounded-full border border-white/85 bg-white/72 px-2.5 py-1 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl select-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <button
           type="button"
           onClick={() => {
@@ -294,7 +294,7 @@ export function MacMenuBar({
       {/* Centered Airy Light Frosted-Glass Start Menu (Matches Reference Image!) */}
       {startOpen && (
         <div
-          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,470px)] -translate-x-1/2 overflow-hidden rounded-[26px] border border-white/75 bg-white/62 p-4 sm:p-5 text-slate-900 shadow-[0_24px_64px_rgba(15,23,42,0.18)] backdrop-blur-2xl select-none"
+          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,470px)] -translate-x-1/2 overflow-hidden rounded-[26px] border border-white/85 bg-white/72 p-4 sm:p-5 text-slate-900 shadow-[0_24px_64px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl select-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         >
           <div className="grid grid-cols-1 @[460px]:grid-cols-[1.15fr_1fr] gap-4">
             {/* Left Column: All apps + Search Pill */}
@@ -708,7 +708,7 @@ export function MacWindow({
         maxHeight: `calc(100% - ${topSafe + bottomDockSafe}px)`,
         touchAction: isCompact || isShort ? 'pan-y' : 'auto',
       }}
-      className="flex flex-col rounded-2xl border border-white/75 bg-white/82 text-slate-900 mac-window-frame overflow-hidden select-text shadow-[0_24px_60px_rgba(15,23,42,0.18)] backdrop-blur-2xl"
+      className="flex flex-col rounded-2xl border border-white/85 bg-white/76 text-slate-900 mac-window-frame overflow-hidden select-text shadow-[0_24px_60px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
       {/* Airy Light Frosted-Glass Title Bar */}
       <div
