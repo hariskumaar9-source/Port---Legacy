@@ -473,8 +473,8 @@ export function RetroGamesArcade({
             <Gamepad2 size={18} />
           </div>
           <div>
-            <h2 className="font-mono text-base font-bold uppercase text-black">HarisOS Arcade</h2>
-            <p className="font-mono text-[10px] font-semibold text-black/65">
+            <h2 className="font-bold text-base uppercase tracking-tight text-white">Arcade</h2>
+            <p className="font-mono text-[10px] font-semibold text-white/65">
               High scores &amp; wins saved automatically to localStorage
             </p>
           </div>

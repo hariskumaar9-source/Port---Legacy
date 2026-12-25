@@ -1011,6 +1011,7 @@ export function MacintoshRoom3D({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
+    renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
 
     const camera = new THREE.PerspectiveCamera(
@@ -3439,8 +3440,8 @@ export function MacintoshRoom3D({
     let floppyEjectZ = 0.36;
     let floppyInsertZ = 0.19;
     const mac128kMouseParts: { mesh: THREE.Object3D; baseX: number }[] = [];
-    const laptopRgbLight = new THREE.PointLight('#38bdf8', 0.55, 2.2);
-    laptopRgbLight.position.set(0, 0.24, 0.18);
+    const laptopRgbLight = new THREE.PointLight('#38bdf8', 0, 2.2);
+    laptopRgbLight.position.set(0, 0.08, 0.45);
     macBodyGroup.add(laptopRgbLight);
 
     // Legacy procedural Mac parts are hidden synchronously below once all groups are created
@@ -3458,13 +3459,9 @@ export function MacintoshRoom3D({
       label: 'Vegeta Ultra Ego Figure',
     });
 
-    // Reprised ASUS TUF Dash F15 Laptop (2.05 MB WebP) with real built-in folding lid animation!
+    // Reprised ASUS TUF Dash F15 Laptop (2.05 MB WebP) locked open — click to enter OS smoothly
     let laptopMixer: THREE.AnimationMixer | null = null;
     let laptopLidAction: THREE.AnimationAction | null = null;
-    let laptopFolded = false;
-    let laptopAnimTime = 0;
-    let laptopClickTimer: number | null = null;
-    const laptopFoldClosedTime = 4.4;
 
     gltfLoader.load(
       '/models/asus_tuf_laptop.glb',
@@ -3477,7 +3474,7 @@ export function MacintoshRoom3D({
           const mesh = c as THREE.Mesh;
           mesh.castShadow = true;
           mesh.receiveShadow = true;
-          registerInteractive(mesh, 'enter-os', 'Laptop — Click to Open · Double-Click to Fold');
+          registerInteractive(mesh, 'enter-os', 'Laptop — Click to Enter');
         });
 
         const pivot = new THREE.Group();
@@ -3508,12 +3505,12 @@ export function MacintoshRoom3D({
           laptopMixer.update(0);
         }
 
-        // Fit live widescreen bubbles screensaver display cleanly inside the ASUS TUF Dash F15 screen lid
-        activeCrtW = 1.18;
-        activeCrtH = 0.675;
+        // Fit live widescreen bubbles screensaver display edge-to-edge over 100% of the ASUS TUF Dash F15 wallpaper
+        activeCrtW = 1.26;
+        activeCrtH = 0.855;
         crtScreenMesh.geometry.dispose();
         crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
-        const lidCenterLocal = new THREE.Vector3(0, 0.445, -0.355);
+        const lidCenterLocal = new THREE.Vector3(0, 0.488, -0.395);
         crtScreenMesh.position.copy(lidCenterLocal);
         crtScreenMesh.rotation.set(0, 0, 0);
         crtScreenMesh.visible = true;
@@ -3621,10 +3618,11 @@ export function MacintoshRoom3D({
       map: crtTex,
       emissiveMap: crtTex,
       emissive: new THREE.Color('#ffffff'),
-      emissiveIntensity: 0.35,
-      roughness: 0.14,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.1,
+      emissiveIntensity: 0.85,
+      roughness: 0.88,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      clearcoatRoughness: 1.0,
     });
     const crtWidth = 0.775;
     const crtHeight = 0.465;
@@ -4048,13 +4046,8 @@ export function MacintoshRoom3D({
           crystalMat.emissiveIntensity = chandelierOn ? 0.35 : 0;
           setHoveredPart(chandelierOn ? '💡 Chandelier: ON' : '🌙 Chandelier: OFF');
         } else if (actionId === 'enter-os') {
-          if (laptopClickTimer !== null) window.clearTimeout(laptopClickTimer);
-          laptopClickTimer = window.setTimeout(() => {
-            laptopClickTimer = null;
-            laptopFolded = false;
-            retroAudio.windowOpen();
-            propsRef.current.onAction({ type: 'enter-os' });
-          }, 220);
+          retroAudio.windowOpen();
+          propsRef.current.onAction({ type: 'enter-os' });
         } else if (actionId.startsWith('enter-')) {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os', windowId: actionId.replace('enter-', '') });
@@ -4079,14 +4072,6 @@ export function MacintoshRoom3D({
         setFocusedOnBed(false);
         setFocusedOnSofa(false);
         setFocusedOnCat((prev) => !prev);
-      } else if (hits.length > 0 && hits[0].object.userData.actionId === 'enter-os') {
-        // Double-click laptop to fold / unfold the lid smoothly (cancel pending single-click OS open!)
-        if (laptopClickTimer !== null) {
-          window.clearTimeout(laptopClickTimer);
-          laptopClickTimer = null;
-        }
-        retroAudio.click();
-        laptopFolded = !laptopFolded;
       } else if (hits.length > 0 && hits[0].object.userData.actionId === 'spin-chair') {
         retroAudio.click();
         const ang = Math.random() * Math.PI * 2;
@@ -4383,9 +4368,8 @@ export function MacintoshRoom3D({
       shelfBooks.forEach((sb, idx) => {
         sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 2.5 + idx * 0.85)) * 0.052;
       });
-      // Subtle animated RGB keyboard accent underglow on the gaming laptop
-      laptopRgbLight.color.setHSL((elapsed * 0.08) % 1, 0.85, 0.58);
-      laptopRgbLight.intensity = propsRef.current.powerOn ? 0.65 + Math.sin(elapsed * 2.4) * 0.15 : 0.05;
+      // Keep laptop screen free of glare orbs
+      laptopRgbLight.intensity = 0;
 
       // Jumping Retro Tech Loop on Left Studio Deck (Walkman, CD, Game Boy, Cassette, Memory Card, VCR)
       jumpingTech.forEach((jt, idx) => {
@@ -4434,14 +4418,12 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // Smoothly drive ASUS TUF F15 laptop lid folding / unfolding animation
-      const goalLidTime = laptopFolded && !propsRef.current.focusedOnMac ? laptopFoldClosedTime : 0;
-      laptopAnimTime = THREE.MathUtils.lerp(laptopAnimTime, goalLidTime, damp(5.0));
+      // Keep ASUS TUF F15 laptop locked cleanly open at time 0 (double-click flip disabled)
       if (laptopMixer && laptopLidAction) {
-        laptopLidAction.time = laptopAnimTime;
+        laptopLidAction.time = 0;
         laptopMixer.update(0);
       }
-      crtScreenMesh.visible = laptopAnimTime < 0.35;
+      crtScreenMesh.visible = true;
 
       // Drive animated Jaguar skeletal clip smoothly on floor (cat & cat bed permanently hidden)
       catGroup.visible = false;
@@ -4490,7 +4472,7 @@ export function MacintoshRoom3D({
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, focusDamp);
         orbitPitch = THREE.MathUtils.lerp(orbitPitch, 0, focusDamp);
       } else {
-        const orbitDamp = damp(7.2);
+        const orbitDamp = damp(8.5);
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw, orbitDamp);
         orbitPitch = THREE.MathUtils.lerp(orbitPitch, targetPitch, orbitDamp);
       }
@@ -4563,10 +4545,10 @@ export function MacintoshRoom3D({
         desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.15, 5.05);
       }
 
-      const camDamp = damp(5.2);
+      const camDamp = damp(5.8);
       currentCamPos.lerp(desiredCamPos, camDamp);
       currentLookTarget.lerp(dynamicTarget, camDamp);
-      camera.up.lerp(desiredUp, damp(7.0)).normalize();
+      camera.up.lerp(desiredUp, damp(7.5)).normalize();
       camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, camDamp);
       camera.updateProjectionMatrix();
       camera.position.copy(currentCamPos);

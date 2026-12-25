@@ -219,7 +219,7 @@ export function MacMenuBar({
     return () => clearInterval(interval);
   }, []);
 
-  const [startOpen, setStartOpen] = useState(true);
+  const [startOpen, setStartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const allApps = [
@@ -645,7 +645,7 @@ export function MacWindow({
 
   if (!isOpen) return null;
 
-  const topSafe = 12;
+  const topSafe = 44;
   const bottomDockSafe = 68;
   const isCompact = viewport.width < 640;
   const isShort = viewport.height < 520;
