@@ -2260,12 +2260,12 @@ export function MacintoshRoom3D({
       mesh.userData = { actionId, label };
       interactiveMeshes.push(mesh);
     };
-    // Animated Jaguar (1.95 MB WebP, skeletal animation) — replaces old cat & cat bed!
+    // Animated Jaguar (1.95 MB WebP, skeletal animation) — placed clearly in open floor space!
     catBedGroup.visible = false;
     catGroup.visible = false;
     const jaguarGroup = new THREE.Group();
-    jaguarGroup.position.set(3.05, 0, 1.35);
-    jaguarGroup.rotation.y = -0.78;
+    jaguarGroup.position.set(2.35, 0, 1.90);
+    jaguarGroup.rotation.y = -0.95;
     roomGroup.add(jaguarGroup);
     let jaguarMixer: THREE.AnimationMixer | null = null;
     gltfLoader.load(
@@ -2290,6 +2290,8 @@ export function MacintoshRoom3D({
             const mesh = c as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
+            // Critical: 301-bone SkinnedMesh rest-pose boundingSphere is only 0.077m (10× smaller than scaled mesh) — disable culling so it never vanishes!
+            mesh.frustumCulled = false;
             registerInteractive(mesh, 'pet-felix', 'Jaguar (Double-Click to Zoom · 360°)');
           }
         });
@@ -2742,7 +2744,7 @@ export function MacintoshRoom3D({
 
     // 2 Desk Monitor Speakers (seated flush on tabletop, facing STRAIGHT toward viewer)
     addSurroundSpeaker(-1.04, 0.815, -0.45, 0, 0.92, '9.1.6 Front-Left Monitor');
-    addSurroundSpeaker(1.04, 0.815, -0.45, 0, 0.92, '9.1.6 Front-Right Monitor');
+    addSurroundSpeaker(0.89, 0.815, -0.45, 0, 0.92, '9.1.6 Front-Right Monitor');
     // All 6 Wall-Mounted Atmos Surround Speakers tucked cleanly into the HIGH UPPER CORNER EDGES of the room
     addSurroundSpeaker(-4.02, 4.18, -2.32, Math.PI / 4, 0.9, '9.1.6 Front-Wide Left');
     addSurroundSpeaker(4.02, 4.18, -2.32, -Math.PI / 4, 0.9, '9.1.6 Front-Wide Right');
@@ -3447,13 +3449,13 @@ export function MacintoshRoom3D({
     // Legacy procedural Mac parts are hidden synchronously below once all groups are created
     macCabinet.visible = false;
 
-    // Vegeta Ultra Ego Action Figure placed right on the desk beside the laptop & right speaker!
+    // Vegeta Ultra Ego Action Figure placed cleanly to the RIGHT of the right speaker with generous gap inside desk edge
     const vegetaSlot = new THREE.Group();
-    vegetaSlot.position.set(0.84, 0.815, -0.35);
+    vegetaSlot.position.set(1.24, 0.815, -0.35);
     roomGroup.add(vegetaSlot);
     loadNormalizedGlb('/models/vegeta_ultra_ego.glb', vegetaSlot, {
       fitAxis: 'y',
-      targetSize: 0.44,
+      targetSize: 0.40,
       groundY: true,
       actionId: 'enter-about',
       label: 'Vegeta Ultra Ego Figure',
@@ -3505,19 +3507,21 @@ export function MacintoshRoom3D({
           laptopMixer.update(0);
         }
 
-        // Fit live widescreen bubbles screensaver display edge-to-edge over 100% of the ASUS TUF Dash F15 wallpaper
-        activeCrtW = 1.26;
-        activeCrtH = 0.855;
+        // Fit live widescreen bubbles screensaver display cleanly INSIDE the ASUS TUF Dash F15 bezel frame
+        activeCrtW = 1.205;
+        activeCrtH = 0.785;
         crtScreenMesh.geometry.dispose();
         crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
-        const lidCenterLocal = new THREE.Vector3(0, 0.488, -0.395);
+        const lidCenterLocal = new THREE.Vector3(0, 0.470, -0.398);
         crtScreenMesh.position.copy(lidCenterLocal);
         crtScreenMesh.rotation.set(0, 0, 0);
         crtScreenMesh.visible = true;
 
         const screenWorld = new THREE.Vector3();
         crtScreenMesh.getWorldPosition(screenWorld);
-        const dist = Math.max(activeCrtW * 1.12, activeCrtH * 1.65);
+        const initAspect = container.clientWidth / Math.max(1, container.clientHeight);
+        const tanV = Math.tan(THREE.MathUtils.degToRad(42) / 2);
+        const dist = Math.max((activeCrtH * 0.60) / tanV, (activeCrtW * 0.60) / (tanV * Math.max(0.5, initAspect)));
         macPose = {
           pos: new THREE.Vector3(screenWorld.x, screenWorld.y, screenWorld.z + dist),
           target: screenWorld.clone(),
@@ -3525,7 +3529,7 @@ export function MacintoshRoom3D({
         };
         const osAnchor = hotspotAnchors.find((h) => h.id === 'mac-os');
         if (osAnchor) {
-          osAnchor.pos.set(screenWorld.x, screenWorld.y + activeCrtH * 0.66, screenWorld.z);
+          osAnchor.pos.set(screenWorld.x, screenWorld.y + activeCrtH * 0.68, screenWorld.z);
         }
       },
       undefined,
@@ -4235,6 +4239,7 @@ export function MacintoshRoom3D({
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.60, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
+      { id: 'jaguar', label: 'Jaguar', pos: new THREE.Vector3(2.35, 1.05, 1.90) },
     ];
 
     let frameCount = 0;
@@ -4503,9 +4508,22 @@ export function MacintoshRoom3D({
         fov: tvAspect < 1.15 ? 54 : 46,
       };
       const catPose = {
-        pos: new THREE.Vector3(1.45, 0.95, 2.75),
-        target: new THREE.Vector3(3.05, 0.42, 1.35),
+        pos: new THREE.Vector3(0.85, 0.95, 3.35),
+        target: new THREE.Vector3(2.35, 0.42, 1.90),
         fov: 44,
+      };
+      const liveScreenWorld = new THREE.Vector3();
+      crtScreenMesh.updateWorldMatrix(true, false);
+      crtScreenMesh.getWorldPosition(liveScreenWorld);
+      const macTanV = Math.tan(THREE.MathUtils.degToRad(42) / 2);
+      const macDist = Math.max(
+        (activeCrtH * 0.60) / macTanV,
+        (activeCrtW * 0.60) / (macTanV * Math.max(0.5, tvAspect))
+      );
+      const liveMacPose = {
+        pos: new THREE.Vector3(liveScreenWorld.x, liveScreenWorld.y, liveScreenWorld.z + macDist),
+        target: liveScreenWorld,
+        fov: 42,
       };
       const bedPose = {
         pos: new THREE.Vector3(0.05, 1.55, 2.25),
@@ -4518,7 +4536,7 @@ export function MacintoshRoom3D({
         fov: 46,
       };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
-      const goalPose = isFocused ? macPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : posterPose ? posterPose : roomPose;
+      const goalPose = isFocused ? liveMacPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : posterPose ? posterPose : roomPose;
       const isFreeRoomOrbit = !isFocused;
       const isRoomOverview = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
@@ -4783,6 +4801,15 @@ export function MacintoshRoom3D({
     } else if (id === 'projects-shelf') {
       retroAudio.windowOpen();
       setFocusedOnRack(true);
+    } else if (id === 'jaguar') {
+      retroAudio.windowOpen();
+      setFocusedPoster(null);
+      setFocusedOnRack(false);
+      setFocusedOnDeck(false);
+      setFocusedOnTv(false);
+      setFocusedOnBed(false);
+      setFocusedOnSofa(false);
+      setFocusedOnCat((prev) => !prev);
     }
   };
 

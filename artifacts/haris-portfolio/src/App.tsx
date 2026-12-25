@@ -1401,7 +1401,7 @@ function Home() {
             }
             className={
               crtBounds && !isFullscreenOs
-                ? 'fixed z-30 flex flex-col overflow-hidden rounded-[4px] bg-black'
+                ? 'fixed z-30 flex flex-col overflow-hidden rounded-[8px] bg-black'
                 : 'fixed inset-0 z-30 flex flex-col overflow-hidden bg-black'
             }
           >
