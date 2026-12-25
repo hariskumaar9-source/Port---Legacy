@@ -1245,18 +1245,6 @@ function Home() {
               <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                retroAudio.click();
-                handleNextChannel();
-              }}
-              title="Switch TV Channel & Unmute"
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-slate-900/8 bg-white/70 px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-800 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <span>📺 {TV_CHANNELS[tvChannel].code}</span>
-            </button>
-
             <div className="flex shrink-0 items-center rounded-full border border-slate-900/8 bg-white/70 overflow-hidden">
               <button
                 type="button"
