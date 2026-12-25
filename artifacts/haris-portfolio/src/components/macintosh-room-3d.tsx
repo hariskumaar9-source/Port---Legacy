@@ -4392,10 +4392,13 @@ export function MacintoshRoom3D({
         jt.mesh.position.y = jt.baseY + Math.abs(Math.sin(elapsed * 3.4 + idx * 0.75)) * 0.095;
       });
 
+      // Frame-rate-independent exponential damping (silky smooth across 30/60/120Hz screens!)
+      const damp = (rate: number) => 1 - Math.exp(-rate * dt);
+
       // Rolling chair swivel spin + multi-directional floor glide bounded inside the room
       if (Math.abs(chairSpinVel) > 0.01) {
         chairSwivel.rotation.y += chairSpinVel * dt;
-        chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, dt * 3.0);
+        chairSpinVel = THREE.MathUtils.lerp(chairSpinVel, 0, damp(2.8));
       }
       if (Math.abs(chairVelX) > 0.01 || Math.abs(chairVelZ) > 0.01) {
         chairGroup.position.x += chairVelX * dt;
@@ -4408,8 +4411,9 @@ export function MacintoshRoom3D({
           chairVelZ *= -0.7;
           chairGroup.position.z = THREE.MathUtils.clamp(chairGroup.position.z, 1.05, 3.25);
         }
-        chairVelX = THREE.MathUtils.lerp(chairVelX, 0, dt * 2.1);
-        chairVelZ = THREE.MathUtils.lerp(chairVelZ, 0, dt * 2.1);
+        const chairDamp = damp(2.1);
+        chairVelX = THREE.MathUtils.lerp(chairVelX, 0, chairDamp);
+        chairVelZ = THREE.MathUtils.lerp(chairVelZ, 0, chairDamp);
       }
 
       // Sakura Tree gentle breeze sway (only tree sways; pot stays planted) & drifting falling petals
@@ -4432,7 +4436,7 @@ export function MacintoshRoom3D({
 
       // Smoothly drive ASUS TUF F15 laptop lid folding / unfolding animation
       const goalLidTime = laptopFolded && !propsRef.current.focusedOnMac ? laptopFoldClosedTime : 0;
-      laptopAnimTime = THREE.MathUtils.lerp(laptopAnimTime, goalLidTime, dt * 4.5);
+      laptopAnimTime = THREE.MathUtils.lerp(laptopAnimTime, goalLidTime, damp(5.0));
       if (laptopMixer && laptopLidAction) {
         laptopLidAction.time = laptopAnimTime;
         laptopMixer.update(0);
@@ -4443,8 +4447,9 @@ export function MacintoshRoom3D({
       catGroup.visible = false;
       catBedGroup.visible = false;
       yarnGroup.visible = false;
+      if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
       if (jaguarMixer) {
-        jaguarMixer.update(dt * (felixHappyTimer > 0 ? 1.45 : 0.85));
+        jaguarMixer.update(dt * (felixHappyTimer > 0 ? 1.25 : 0.9));
       }
 
       // Track focus transitions so every zoomed object opens straight-on, THEN unlocks full 360° X & Y orbit around it!
@@ -4481,11 +4486,13 @@ export function MacintoshRoom3D({
       if (isFocused) {
         targetYaw = 0;
         targetPitch = 0;
-        orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, dt * 10);
-        orbitPitch = THREE.MathUtils.lerp(orbitPitch, 0, dt * 10);
+        const focusDamp = damp(9.0);
+        orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, focusDamp);
+        orbitPitch = THREE.MathUtils.lerp(orbitPitch, 0, focusDamp);
       } else {
-        orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw, dt * 6);
-        orbitPitch = THREE.MathUtils.lerp(orbitPitch, targetPitch, dt * 6);
+        const orbitDamp = damp(7.2);
+        orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw, orbitDamp);
+        orbitPitch = THREE.MathUtils.lerp(orbitPitch, targetPitch, orbitDamp);
       }
       if (isPlayingBgm) {
         kanyeStrongerPlayer.setListenerYaw(orbitYaw);
@@ -4556,10 +4563,11 @@ export function MacintoshRoom3D({
         desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.15, 5.05);
       }
 
-      currentCamPos.lerp(desiredCamPos, dt * 4.8);
-      currentLookTarget.lerp(dynamicTarget, dt * 4.8);
-      camera.up.lerp(desiredUp, dt * 6.5).normalize();
-      camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, dt * 4.8);
+      const camDamp = damp(5.2);
+      currentCamPos.lerp(desiredCamPos, camDamp);
+      currentLookTarget.lerp(dynamicTarget, camDamp);
+      camera.up.lerp(desiredUp, damp(7.0)).normalize();
+      camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, camDamp);
       camera.updateProjectionMatrix();
       camera.position.copy(currentCamPos);
       camera.lookAt(currentLookTarget);
