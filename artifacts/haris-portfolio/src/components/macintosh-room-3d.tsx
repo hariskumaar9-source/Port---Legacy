@@ -128,6 +128,7 @@ interface MacintoshRoom3DProps {
   crtEnabled: boolean;
   onAction: (action: RoomAction) => void;
   onCrtBoundsChange?: (bounds: CrtScreenBounds | null) => void;
+  onCrtReadyChange?: (ready: boolean) => void;
   onLoadProgress?: (pct: number) => void;
   tvOverlayRef?: React.RefObject<HTMLDivElement | null>;
   activeWindowTitle?: string;
@@ -1007,6 +1008,7 @@ export function MacintoshRoom3D({
   bgmPlaying,
   onAction,
   onCrtBoundsChange,
+  onCrtReadyChange,
   onLoadProgress,
   tvOverlayRef,
   activeWindowTitle = 'HarisOS — Portfolio',
@@ -1087,6 +1089,7 @@ export function MacintoshRoom3D({
     bgmPlaying,
     onAction,
     onCrtBoundsChange,
+    onCrtReadyChange,
     tvOverlayRef,
     activeWindowTitle,
     felixEnabled,
@@ -1100,6 +1103,7 @@ export function MacintoshRoom3D({
     bgmPlaying,
     onAction,
     onCrtBoundsChange,
+    onCrtReadyChange,
     tvOverlayRef,
     activeWindowTitle,
     felixEnabled,
@@ -3755,7 +3759,7 @@ export function MacintoshRoom3D({
     const crtScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(crtWidth, crtHeight), crtMat);
     crtScreenMesh.position.set(0, 0.535, 0.273);
     macBodyGroup.add(crtScreenMesh);
-    registerInteractive(crtScreenMesh, 'enter-os', 'Click Screen to Open Haris 12');
+    registerInteractive(crtScreenMesh, 'enter-os', 'Click Screen to Enter');
 
     const appleColors = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'];
     appleColors.forEach((col, idx) => {
@@ -4365,6 +4369,8 @@ export function MacintoshRoom3D({
     ];
 
     let frameCount = 0;
+    let lastCrtReady = false;
+    let lastCrtBounds = { left: -999, top: -999, width: -999, height: -999 };
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       if (!propsRef.current.active) return;
@@ -4471,8 +4477,8 @@ export function MacintoshRoom3D({
           anim.powerProgress,
           propsRef.current.floppyInserted,
           elapsed,
-          propsRef.current.activeWindowTitle || 'Haris 12',
-          propsRef.current.focusedOnMac
+          propsRef.current.activeWindowTitle || 'Workspace',
+          propsRef.current.focusedOnMac && lastCrtReady
         );
         crtTex.needsUpdate = true;
       }
@@ -4685,16 +4691,55 @@ export function MacintoshRoom3D({
         desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.15, 5.05);
       }
 
-      const camDamp = damp(5.8);
+      const camDamp = damp(isFocused ? 6.2 : 5.6);
       currentCamPos.lerp(desiredCamPos, camDamp);
       currentLookTarget.lerp(dynamicTarget, camDamp);
-      camera.up.lerp(desiredUp, damp(7.5)).normalize();
+      camera.up.lerp(desiredUp, damp(isFocused ? 8.2 : 7.5)).normalize();
       camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, camDamp);
       camera.updateProjectionMatrix();
       camera.position.copy(currentCamPos);
       camera.lookAt(currentLookTarget);
 
       renderer.render(scene, camera);
+
+      // Update laptop OS bounds & readiness EVERY frame for butter-smooth zero-jitter transition!
+      if (container) {
+        if (isFocused) {
+          const cw = container.clientWidth;
+          const ch = Math.max(1, container.clientHeight);
+          crtScreenMesh.updateWorldMatrix(true, false);
+          const safeW = activeCrtW * 1.00;
+          const safeH = activeCrtH * 1.00;
+          crtTopLeftWorld.set(-safeW / 2, safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+          crtBotRightWorld.set(safeW / 2, -safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
+
+          const nextLeft = Math.max(0, (crtTopLeftWorld.x * 0.5 + 0.5) * cw);
+          const nextTop = Math.max(0, (-crtTopLeftWorld.y * 0.5 + 0.5) * ch);
+          const nextWidth = Math.max(240, (crtBotRightWorld.x * 0.5 + 0.5) * cw - nextLeft);
+          const nextHeight = Math.max(180, (-crtBotRightWorld.y * 0.5 + 0.5) * ch - nextTop);
+
+          if (
+            propsRef.current.onCrtBoundsChange &&
+            (Math.abs(nextLeft - lastCrtBounds.left) >= 0.25 ||
+              Math.abs(nextTop - lastCrtBounds.top) >= 0.25 ||
+              Math.abs(nextWidth - lastCrtBounds.width) >= 0.25 ||
+              Math.abs(nextHeight - lastCrtBounds.height) >= 0.25)
+          ) {
+            lastCrtBounds = { left: nextLeft, top: nextTop, width: nextWidth, height: nextHeight };
+            propsRef.current.onCrtBoundsChange(lastCrtBounds);
+          }
+
+          const camGap = currentCamPos.distanceTo(desiredCamPos);
+          const upAligned = camera.up.dot(desiredUp) > 0.992;
+          if (!lastCrtReady && camGap < 0.42 && upAligned) {
+            lastCrtReady = true;
+            propsRef.current.onCrtReadyChange?.(true);
+          }
+        } else if (lastCrtReady) {
+          lastCrtReady = false;
+          propsRef.current.onCrtReadyChange?.(false);
+        }
+      }
 
       // Project CRT Screen bounds when focused so HarisOS sits INSIDE the 3D Macintosh bezel!
       // Synchronously update TV overlay transform in the exact same RAF frame as WebGL render (0-frame lag!)
@@ -4785,27 +4830,6 @@ export function MacintoshRoom3D({
       if (frameCount % 2 === 0 && container) {
         const cw = container.clientWidth;
         const ch = Math.max(1, container.clientHeight);
-
-        if (isFocused && propsRef.current.onCrtBoundsChange) {
-          crtScreenMesh.updateWorldMatrix(true, false);
-          // Match 100% edge-to-edge of the laptop widescreen display so zero background text/icons peek behind Haris 12
-          const safeW = activeCrtW * 1.00;
-          const safeH = activeCrtH * 1.00;
-          crtTopLeftWorld.set(-safeW / 2, safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
-          crtBotRightWorld.set(safeW / 2, -safeH / 2, 0).applyMatrix4(crtScreenMesh.matrixWorld).project(camera);
-
-          const x1 = (crtTopLeftWorld.x * 0.5 + 0.5) * cw;
-          const y1 = (-crtTopLeftWorld.y * 0.5 + 0.5) * ch;
-          const x2 = (crtBotRightWorld.x * 0.5 + 0.5) * cw;
-          const y2 = (-crtBotRightWorld.y * 0.5 + 0.5) * ch;
-
-          propsRef.current.onCrtBoundsChange({
-            left: Math.max(0, x1),
-            top: Math.max(0, y1),
-            width: Math.max(240, x2 - x1),
-            height: Math.max(180, y2 - y1),
-          });
-        }
 
         if (!isFocused) {
           const camDir = new THREE.Vector3();

@@ -316,6 +316,7 @@ function Home() {
     }
   });
   const [crtBounds, setCrtBounds] = useState<CrtScreenBounds | null>(null);
+  const [osReady, setOsReady] = useState(false);
   const [isFullscreenOs, setIsFullscreenOs] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 || window.innerHeight < 580 : false
   );
@@ -988,6 +989,7 @@ function Home() {
           crtEnabled={crtEnabled}
           onAction={handleRoomAction}
           onCrtBoundsChange={setCrtBounds}
+          onCrtReadyChange={setOsReady}
           onLoadProgress={setLoadProgress}
           tvOverlayRef={tvOverlayRef}
           activeWindowTitle={
@@ -1329,11 +1331,18 @@ function Home() {
       {/* =====================================================================
           SYSTEM-INSIDE-SYSTEM: LIVE HARISOS INSIDE THE 3D MACINTOSH CRT SCREEN
           ===================================================================== */}
+      <AnimatePresence>
       {viewMode === 'os' && (
-        <>
+        <React.Fragment key="laptop-os-layer">
           {/* Desktop Floating Fluid Light Frosted-Glass Pill Bar */}
           {!isFullscreenOs && (
-          <div className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5 rounded-full border border-white/80 bg-white/72 px-2 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5 rounded-full border border-white/80 bg-white/72 px-2 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85"
+          >
             <button
               type="button"
               onClick={() => {
@@ -1386,13 +1395,16 @@ function Home() {
             >
               <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
             </button>
-          </div>
+          </motion.div>
           )}
 
+          {(isFullscreenOs || osReady) && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            key="laptop-os-screen"
+            initial={{ opacity: 0, scale: 0.96, filter: 'blur(8px)' }}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.965, filter: 'blur(6px)' }}
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
             style={
               crtBounds && !isFullscreenOs
                 ? {
@@ -1405,8 +1417,8 @@ function Home() {
             }
             className={
               crtBounds && !isFullscreenOs
-                ? 'fixed z-30 flex flex-col overflow-hidden rounded-[3px] bg-black'
-                : 'fixed inset-0 z-30 flex flex-col overflow-hidden bg-black'
+                ? 'fixed z-30 flex flex-col overflow-hidden rounded-[3px] bg-black will-change-transform'
+                : 'fixed inset-0 z-30 flex flex-col overflow-hidden bg-black will-change-transform'
             }
           >
             <motion.div
@@ -2444,8 +2456,10 @@ function Home() {
             </div>
             )}
           </motion.div>
-        </>
+          )}
+        </React.Fragment>
       )}
+      </AnimatePresence>
     </div>
   );
 }
