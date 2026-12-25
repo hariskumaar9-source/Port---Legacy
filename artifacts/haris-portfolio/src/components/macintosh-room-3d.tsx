@@ -2259,11 +2259,51 @@ export function MacintoshRoom3D({
       mesh.userData = { actionId, label };
       interactiveMeshes.push(mesh);
     };
-    // Cat bed & cat removed cleanly (awaiting upcoming Jaguar model!)
+    // Animated Jaguar (1.95 MB WebP, skeletal animation) — replaces old cat & cat bed!
     catBedGroup.visible = false;
     catGroup.visible = false;
-    let catMixer: THREE.AnimationMixer | null = null;
-    let catAnimSpeed = 1.0;
+    const jaguarGroup = new THREE.Group();
+    jaguarGroup.position.set(3.05, 0, 1.35);
+    jaguarGroup.rotation.y = -0.78;
+    roomGroup.add(jaguarGroup);
+    let jaguarMixer: THREE.AnimationMixer | null = null;
+    gltfLoader.load(
+      '/models/jaguar.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawB = new THREE.Box3().setFromObject(pivot);
+        const rawSz = rawB.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
+        if (maxDim > 0.0001) {
+          pivot.scale.setScalar(1.55 / maxDim);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitB = new THREE.Box3().setFromObject(pivot);
+        const fitC = fitB.getCenter(new THREE.Vector3());
+        pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z);
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            const mesh = c as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            registerInteractive(mesh, 'pet-felix', 'Jaguar (Double-Click to Zoom · 360°)');
+          }
+        });
+        jaguarGroup.add(pivot);
+        if (gltf.animations && gltf.animations.length > 0) {
+          jaguarMixer = new THREE.AnimationMixer(model);
+          const action = jaguarMixer.clipAction(gltf.animations[0]);
+          action.play();
+        }
+      },
+      undefined,
+      (err) => {
+        console.warn('Failed to load jaguar.glb:', err);
+      }
+    );
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
         registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
@@ -4399,27 +4439,12 @@ export function MacintoshRoom3D({
       }
       crtScreenMesh.visible = laptopAnimTime < 0.35;
 
-      // Keep cat & cat bed hidden until Jaguar GLB is added
+      // Drive animated Jaguar skeletal clip smoothly on floor (cat & cat bed permanently hidden)
       catGroup.visible = false;
       catBedGroup.visible = false;
       yarnGroup.visible = false;
-
-      if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
-      if (felixActionBubbleTimer > 0) felixActionBubbleTimer = Math.max(0, felixActionBubbleTimer - dt);
-
-      // Seat animated cat cleanly ABOVE the inner gray cushion bump (measured p90 = 0.262m) so paws & tail never clip
-      const catRestPos = new THREE.Vector3(3.35, 0.268, 1.35);
-      catGroup.position.lerp(catRestPos, dt * 6);
-      catGroup.rotation.y = THREE.MathUtils.lerp(catGroup.rotation.y, Math.PI - 0.83, dt * 6);
-      if (felixHappyTimer > 0) {
-        catGroup.rotation.z = Math.sin(elapsed * 12) * 0.08;
-        catGroup.scale.y = 1 + Math.sin(elapsed * 12) * 0.05;
-        catGroup.scale.x = 1 - Math.sin(elapsed * 12) * 0.025;
-      } else {
-        catGroup.rotation.z = THREE.MathUtils.lerp(catGroup.rotation.z, 0, dt * 6);
-        catGroup.rotation.x = THREE.MathUtils.lerp(catGroup.rotation.x, 0, dt * 6);
-        catGroup.scale.y = 1 + Math.sin(elapsed * 2.1) * 0.02;
-        catGroup.scale.x = 1 - Math.sin(elapsed * 2.1) * 0.01;
+      if (jaguarMixer) {
+        jaguarMixer.update(dt * (felixHappyTimer > 0 ? 1.45 : 0.85));
       }
 
       // Track focus transitions so every zoomed object opens straight-on, THEN unlocks full 360° X & Y orbit around it!
@@ -4489,8 +4514,8 @@ export function MacintoshRoom3D({
         fov: tvAspect < 1.15 ? 54 : 46,
       };
       const catPose = {
-        pos: new THREE.Vector3(2.05, 0.92, 2.65),
-        target: new THREE.Vector3(3.35, 0.24, 1.35),
+        pos: new THREE.Vector3(1.45, 0.95, 2.75),
+        target: new THREE.Vector3(3.05, 0.42, 1.35),
         fov: 44,
       };
       const bedPose = {
