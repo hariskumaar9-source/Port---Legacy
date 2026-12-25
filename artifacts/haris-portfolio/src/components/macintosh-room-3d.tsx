@@ -4431,11 +4431,11 @@ export function MacintoshRoom3D({
         k.mesh.position.y = k.baseY - dip;
       });
 
-      // Smooth counterclockwise ceiling fan rotation (local +Z points straight UP into world +Y => +ΔZ is CCW from below!)
+      // Smooth counterclockwise ceiling fan rotation viewed from below looking up at the ceiling
       const targetFanSpeed = fanSpinOn ? 3.8 : 0;
       fanCurrentSpeed = THREE.MathUtils.lerp(fanCurrentSpeed, targetFanSpeed, 1 - Math.exp(-2.4 * dt));
       if (ceilingFanBlades && fanCurrentSpeed > 0.005) {
-        ceilingFanBlades.rotation.z += dt * fanCurrentSpeed;
+        ceilingFanBlades.rotation.z -= dt * fanCurrentSpeed;
       }
 
       // Smooth animated royal blue curtains draw in/out on click
