@@ -182,6 +182,13 @@ export function MacMenuBar({
   bgmPlaying,
   onToggleBgm,
   onEnterRoom,
+  tvChannelCode,
+  tvPlaying,
+  tvMuted,
+  onToggleTvPlay,
+  onPrevTvChannel,
+  onNextTvChannel,
+  onToggleTvMute,
 }: {
   onOpenWindow: (id: string) => void;
   crtEnabled: boolean;
@@ -201,6 +208,13 @@ export function MacMenuBar({
   bgmPlaying?: boolean;
   onToggleBgm?: () => void;
   onEnterRoom?: () => void;
+  tvChannelCode?: string;
+  tvPlaying?: boolean;
+  tvMuted?: boolean;
+  onToggleTvPlay?: () => void;
+  onPrevTvChannel?: () => void;
+  onNextTvChannel?: () => void;
+  onToggleTvMute?: () => void;
 }) {
   const [time, setTime] = useState<string>('');
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -389,24 +403,73 @@ export function MacMenuBar({
 
       {/* Bottom Floating Tri-Pill Bar (Left Music, Center Dock, Right Quick Actions) */}
       <div className="mac-safe-bottom pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-40 flex items-center justify-between gap-2 select-none">
-        {/* Bottom-Left Music Control Pill */}
-        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-2 rounded-full border border-white/75 bg-white/75 px-2.5 py-1.5 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur-xl">
-          <div className="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-fuchsia-500 via-indigo-500 to-cyan-400 shadow-sm" />
-          <div className="leading-tight pr-1">
-            <div className="text-[10px] font-bold text-slate-900">Stronger</div>
-            <div className="text-[9px] text-slate-500">8-Bit Mix</div>
+        {/* Bottom-Left Live Room TV Control Pill */}
+        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-1.5 rounded-full border border-white/85 bg-white/75 px-2.5 py-1.5 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <div className="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-fuchsia-500 via-indigo-500 to-cyan-400 shadow-sm flex items-center justify-center text-[11px] text-white font-bold">
+            {(tvChannelCode || 'CH-01').replace('CH-', '')}
           </div>
+          <div className="leading-tight pr-0.5 min-w-[44px]">
+            <div className="text-[10px] font-bold text-slate-900 whitespace-nowrap">
+              {tvChannelCode || 'CH-01'}
+            </div>
+            <div className="text-[9px] text-slate-500 whitespace-nowrap">
+              {tvPlaying ? (tvMuted ? 'Muted' : 'Playing') : 'Paused'}
+            </div>
+          </div>
+          {onPrevTvChannel && (
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                onPrevTvChannel();
+              }}
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[9px] font-bold text-slate-700 cursor-pointer transition-colors"
+              title="Previous TV Channel"
+            >
+              ‹
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
-              onToggleBgm && onToggleBgm();
+              if (onToggleTvPlay) {
+                onToggleTvPlay();
+              } else if (onToggleBgm) {
+                onToggleBgm();
+              }
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[10px] font-bold cursor-pointer"
-            title={bgmPlaying ? 'Pause Music' : 'Play Music'}
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/8 hover:bg-slate-900/15 text-[10px] font-bold text-slate-900 cursor-pointer transition-colors"
+            title={tvPlaying ? 'Pause TV Video' : 'Play TV Video'}
           >
-            {bgmPlaying ? '❚❚' : '▶'}
+            {tvPlaying ?? bgmPlaying ? '❚❚' : '▶'}
           </button>
+          {onNextTvChannel && (
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                onNextTvChannel();
+              }}
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[9px] font-bold text-slate-700 cursor-pointer transition-colors"
+              title="Next TV Channel"
+            >
+              ›
+            </button>
+          )}
+          {onToggleTvMute && (
+            <button
+              type="button"
+              onClick={() => {
+                retroAudio.click();
+                onToggleTvMute();
+              }}
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[10px] text-slate-700 cursor-pointer transition-colors"
+              title={tvMuted ? 'Unmute TV Audio' : 'Mute TV Audio'}
+            >
+              {tvMuted ? '🔇' : '🔊'}
+            </button>
+          )}
         </div>
 
         {/* Bottom-Center Main Translucent Dock Pill */}

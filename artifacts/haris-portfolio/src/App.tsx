@@ -1456,6 +1456,16 @@ function Home() {
                 bgmPlaying={bgmPlaying}
                 onToggleBgm={() => kanyeStrongerPlayer.toggle()}
                 onEnterRoom={() => setViewMode('room')}
+                tvChannelCode={TV_CHANNELS[tvChannel].code}
+                tvPlaying={!tvPaused}
+                tvMuted={tvMuted}
+                onToggleTvPlay={handleToggleTvPlay}
+                onPrevTvChannel={handlePrevChannel}
+                onNextTvChannel={handleNextChannel}
+                onToggleTvMute={() => {
+                  setTvMuted((m) => !m);
+                  showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
+                }}
               />
 
               {/* CRT Scanline & Vignette Effect */}
