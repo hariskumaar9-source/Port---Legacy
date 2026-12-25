@@ -1176,7 +1176,7 @@ export function MacintoshRoom3D({
           }
         }
         // 3. Guarantee floor-mounted props sit strictly flush on y = 0 (never floating or sunken)
-        for (const obj of [chairGroup, jaguarGroup, sofaGroup, bedGroup, signGroup, sakuraGroup]) {
+        for (const obj of [chairGroup, jaguarGroup, sofaGroup, bedGroup, signGroup, sakuraGroup, lanternGroup]) {
           obj.updateMatrixWorld(true);
           const b = new THREE.Box3().setFromObject(obj);
           if (isFinite(b.min.y) && Math.abs(b.min.y) > 0.01 && Math.abs(b.min.y) < 0.35) {
@@ -1584,8 +1584,8 @@ export function MacintoshRoom3D({
 
     // Standing Lantern Lamp by the Door
     const lanternGroup = new THREE.Group();
-    // Corner lantern placed cleanly beside sofa & well clear of sakura tree and door
-    lanternGroup.position.set(-3.65, 0, 3.05);
+    // Floor lamp placed cleanly in the open space between the wooden door and the bed (clears Gengar poster & sofa)
+    lanternGroup.position.set(-0.35, 0, 4.95);
     const lanternBase = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.22, 0.05, 16),
       new THREE.MeshStandardMaterial({ color: '#2b1d12', roughness: 0.6 })
