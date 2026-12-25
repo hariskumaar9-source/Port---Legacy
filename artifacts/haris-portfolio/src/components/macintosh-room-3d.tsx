@@ -2451,7 +2451,7 @@ export function MacintoshRoom3D({
     });
 
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(0, 2.86, -2.36);
+    tvGroup.position.set(0, 2.92, -2.30);
     roomGroup.add(tvGroup);
 
     const tvFrameMat = new THREE.MeshStandardMaterial({ color: '#14171d', roughness: 0.25, metalness: 0.62 });
@@ -2527,23 +2527,23 @@ export function MacintoshRoom3D({
       brk.position.set(bx, -0.57, 0.01);
       tvGroup.add(brk);
     }
-    // Soundbar removed as requested; TV video spans edge-to-edge cleanly inside tv_display.glb
+    // Bigger wall-mounted TV (wall_tv.glb, 1.06 MB) — YouTube video spans cleanly inside bezel (2.58 x 1.45)
     const tvHousingSlot = new THREE.Group();
     tvGroup.add(tvHousingSlot);
 
     const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.04, 1.15),
+      new THREE.PlaneGeometry(2.58, 1.45),
       new THREE.MeshBasicMaterial({ color: '#050608' })
     );
     tvScreen.position.set(0, 0, 0.055);
     tvGroup.add(tvScreen);
     registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Mute/Unmute · Double-Click to Zoom)');
 
-    loadNormalizedGlb('/models/tv_display.glb', tvHousingSlot, {
+    loadNormalizedGlb('/models/wall_tv.glb', tvHousingSlot, {
       fitAxis: 'x',
-      targetSize: 2.08,
+      targetSize: 2.70,
       centerY: true,
-      zOffset: 0.02,
+      zOffset: -0.02,
       onLoaded: (fitBox) => {
         tvBody.visible = false;
         bezelTop.visible = false;
@@ -2564,9 +2564,9 @@ export function MacintoshRoom3D({
       },
     });
 
-    // Split Wall-Mounted Air Conditioner Parallel to the TV (Back Wall, y = 3.55)
+    // Split Wall-Mounted Air Conditioner shifted right to clear bigger 2.70m wall TV
     const acGroup = new THREE.Group();
-    acGroup.position.set(2.38, 3.55, -2.38);
+    acGroup.position.set(2.95, 3.68, -2.38);
     const acBodyMat = new THREE.MeshStandardMaterial({ color: '#f2f4f7', roughness: 0.28, metalness: 0.08 });
     const acBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.30, 0.22), acBodyMat);
     const acVent = new THREE.Mesh(
@@ -2707,10 +2707,10 @@ export function MacintoshRoom3D({
       return mesh;
     };
 
-    // Framed wall posters (widened gap around hanging_monitor TV for zero overlap)
-    addImagePoster(-1.72, 2.28, -2.46, 0, 0.94, 1.24, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
-    addImagePoster(1.92, 2.26, -2.46, 0, 0.94, 1.24, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
-    addImagePoster(-3.00, 2.15, -2.46, 0, 0.92, 1.20, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
+    // Framed wall posters — symmetric generous 38cm gaps around bigger 2.70m wall TV ([-1.35, +1.35])
+    addImagePoster(-2.18, 2.28, -2.46, 0, 0.90, 1.18, '/posters/bruce-wayne.jpg', 'enter-about', 'Bruce Wayne — About Haris');
+    addImagePoster(2.18, 2.26, -2.46, 0, 0.90, 1.18, '/posters/desk-vibes.jpg', 'enter-work', 'Inspiration & Vibes — View Work');
+    addImagePoster(-3.42, 2.24, -2.46, 0, 0.88, 1.15, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
     addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
     addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/al-pacino.jpg', 'enter-skills', 'Al Pacino — Alfredo James Pacino');
@@ -2996,17 +2996,20 @@ export function MacintoshRoom3D({
       chairSwivel.add(post, pad);
     });
     chairSwivel.add(seatCushion, seatTrim, spineBar, backrest, headrest);
+    const oldChairParts = [...chairSwivel.children];
     roomGroup.add(chairGroup);
-    registerInteractive(seatCushion, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
-    registerInteractive(backrest, 'spin-chair', '3D Rolling Studio Chair (Click to Spin!)');
-    loadNormalizedGlb('/models/rolling_chair.glb', chairSwivel, {
+    registerInteractive(seatCushion, 'spin-chair', 'Red Gaming Chair (Click to Spin!)');
+    registerInteractive(backrest, 'spin-chair', 'Red Gaming Chair (Click to Spin!)');
+    loadNormalizedGlb('/models/gaming_chair.glb', chairSwivel, {
       fitAxis: 'y',
-      targetSize: 1.12,
+      targetSize: 1.22,
+      rotY: Math.PI,
       groundY: true,
       actionId: 'spin-chair',
-      label: '3D Rolling Office Chair (Click to Spin!)',
+      label: 'Red Gaming Chair (Click to Spin!)',
       onLoaded: () => {
         chairBase.visible = false;
+        oldChairParts.forEach((p) => { p.visible = false; });
       },
     });
 
@@ -4368,7 +4371,7 @@ export function MacintoshRoom3D({
     const hotspotAnchors = [
       { id: 'mac-os', label: 'Laptop', pos: new THREE.Vector3(0, 1.72, -0.58), accent: true },
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
-      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.60, -2.28) },
+      { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.88, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
       { id: 'jaguar', label: 'Jaguar', pos: new THREE.Vector3(2.35, 1.05, 1.90) },
     ];
@@ -4635,8 +4638,8 @@ export function MacintoshRoom3D({
       };
       const tvAspect = container.clientWidth / Math.max(1, container.clientHeight);
       const tvPose = {
-        pos: new THREE.Vector3(0, 2.86, tvAspect < 1.15 ? 1.15 : 0.62),
-        target: new THREE.Vector3(0, 2.86, -2.36),
+        pos: new THREE.Vector3(0, 2.92, tvAspect < 1.15 ? 1.85 : 1.05),
+        target: new THREE.Vector3(0, 2.92, -2.30),
         fov: tvAspect < 1.15 ? 54 : 46,
       };
       const catPose = {
@@ -4762,10 +4765,10 @@ export function MacintoshRoom3D({
       const tvOccludedByMac = (() => {
         const testPts = [
           tvCenterWorld,
-          new THREE.Vector3(-1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(1.56 / 2, 0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(-1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(1.56 / 2, -0.8775 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
         ];
         for (const pt of testPts) {
           const d = currentCamPos.distanceTo(pt);
@@ -4788,11 +4791,11 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Exact 16:9 viewport (2.02 x 1.136) spanning edge-to-edge cleanly inside tv_display.glb bezel
-          tvTopLeft.set(-2.02 / 2, 1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(2.02 / 2, 1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-2.02 / 2, -1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(2.02 / 2, -1.136 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Exact 16:9 viewport (2.58 x 1.45) spanning cleanly inside bigger wall_tv.glb bezel
+          tvTopLeft.set(-2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(2.58 / 2, 1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(2.58 / 2, -1.45 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
