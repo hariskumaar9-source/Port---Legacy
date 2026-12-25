@@ -1071,8 +1071,15 @@ function Home() {
           />
         </div>
 
+        <AnimatePresence>
         {!isRoomLoaded && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0a0a0c] px-6 py-8 text-[#f5f3ef] select-none sm:px-14 sm:py-12">
+          <motion.div
+            key="room-loader"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0a0a0c] px-6 py-8 text-[#f5f3ef] select-none sm:px-14 sm:py-12"
+          >
             {/* Minimal editorial single-line top bar */}
             <div className="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-400 whitespace-nowrap">
               <span>Haris.Room</span>
@@ -1119,8 +1126,9 @@ function Home() {
                 )}
               </span>
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
 
         {/* Room Mode HUD */}
         {viewMode === 'room' && (

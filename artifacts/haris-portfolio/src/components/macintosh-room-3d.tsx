@@ -1125,6 +1125,72 @@ export function MacintoshRoom3D({
     const container = containerRef.current;
     if (!container) return;
 
+    // Dedicated synchronous LoadingManager created BEFORE any GLB or texture is requested!
+    // Guarantees the loading screen NEVER dismisses until 100% of GLBs, walls, ceiling, posters,
+    // books, vinyls, Ferrari F40, sofa, laptop, and gaming chair are fully loaded AND uploaded to GPU.
+    let setupComplete = false;
+    let allReadyFired = false;
+    let lastLoaded = 0;
+    let lastTotal = 0;
+    let maxPct = 0;
+    let gpuReadyTimer: number | null = null;
+    const failedAssets = new Set<string>();
+
+    const reportProgress = (loaded: number, total: number) => {
+      if (allReadyFired) return;
+      lastLoaded = loaded;
+      lastTotal = Math.max(lastTotal, total);
+      const rawPct = lastTotal > 0 ? Math.round((lastLoaded / lastTotal) * 98) : 0;
+      const nextPct = Math.min(98, Math.max(maxPct, rawPct));
+      maxPct = nextPct;
+      onLoadProgress?.(nextPct);
+    };
+
+    const tryFinishLoading = () => {
+      if (!setupComplete || allReadyFired || lastTotal === 0 || lastLoaded < lastTotal) return;
+      allReadyFired = true;
+      if (failedAssets.size > 0) {
+        console.warn('Some assets failed to load:', Array.from(failedAssets));
+      }
+      if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
+      // Pre-compile shaders & render 4 warm-up frames so every texture/buffer is resident on the GPU
+      onLoadProgress?.(99);
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Ignore non-fatal precompile warnings on older GPUs
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              onLoadProgress?.(100);
+            });
+          });
+        });
+      });
+    };
+
+    const roomLoadingMgr = new THREE.LoadingManager();
+    roomLoadingMgr.onStart = (_url, loaded, total) => {
+      reportProgress(loaded, total);
+    };
+    roomLoadingMgr.onProgress = (_url, loaded, total) => {
+      reportProgress(loaded, total);
+    };
+    roomLoadingMgr.onError = (url) => {
+      failedAssets.add(url);
+      console.warn('Asset failed to load:', url);
+    };
+    roomLoadingMgr.onLoad = () => {
+      // Wait a short beat in case another loader starts synchronously inside an onLoaded callback
+      if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
+      gpuReadyTimer = window.setTimeout(() => {
+        tryFinishLoading();
+      }, 120);
+    };
+    const sharedTexLoader = new THREE.TextureLoader(roomLoadingMgr);
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0c101b');
     scene.fog = new THREE.Fog('#0c101b', 10, 22);
@@ -1811,7 +1877,7 @@ export function MacintoshRoom3D({
       '🐱 Felix: *Grooming paws*',
     ];
     let felixMoodIdx = 0;
-    const gltfLoader = new GLTFLoader();
+    const gltfLoader = new GLTFLoader(roomLoadingMgr);
     const tryLoadBlenderGlb = (
       url: string,
       targetGroup: THREE.Group,
@@ -2003,7 +2069,7 @@ export function MacintoshRoom3D({
     };
 
     // High-end Sash Windows (window_(1).glb) facing straight into the room; pane displays exact night_sky.glb texture
-    const realNightSkyTex = new THREE.TextureLoader().load('/textures/night_sky_0.png');
+    const realNightSkyTex = sharedTexLoader.load('/textures/night_sky_0.png');
     realNightSkyTex.colorSpace = THREE.SRGBColorSpace;
     realNightSkyTex.wrapS = THREE.RepeatWrapping;
     realNightSkyTex.wrapT = THREE.RepeatWrapping;
@@ -2052,9 +2118,12 @@ export function MacintoshRoom3D({
 
     // Outer night sky dome removed (Object_1/Object_2 created a floating red orb inside room; window panes use exact night_sky_0.png)
 
-    // Load exact seamless medieval castle stone texture extracted from dark_castle_wall.glb (199 KB, zero blur!)
-    const wallTexLoader = new THREE.TextureLoader();
-    const castleWallTex = wallTexLoader.load('/textures/castle_stone_wall.jpg', () => {
+    // Load exact seamless medieval castle stone texture — apply map only once decoded so walls never flash black!
+    wallMat.color.set('#3d3a36');
+    wallMat.roughness = 0.86;
+    const castleWallTex = sharedTexLoader.load('/textures/castle_stone_wall.jpg', (tex) => {
+      wallMat.map = tex;
+      wallMat.color.set('#d8d8d6');
       wallMat.needsUpdate = true;
     });
     castleWallTex.wrapS = THREE.RepeatWrapping;
@@ -2062,10 +2131,6 @@ export function MacintoshRoom3D({
     castleWallTex.repeat.set(3, 1.5);
     castleWallTex.colorSpace = THREE.SRGBColorSpace;
     posterTextures.push(castleWallTex);
-    wallMat.map = castleWallTex;
-    wallMat.color.set('#d8d8d6');
-    wallMat.roughness = 0.86;
-    wallMat.needsUpdate = true;
 
     // Upgrade old standing lantern post to matching high-end floor_lamp.glb
     const lanternModelSlot = new THREE.Group();
@@ -2220,8 +2285,12 @@ export function MacintoshRoom3D({
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.set(0, 4.6, 1.5);
     roomGroup.add(ceiling);
-    // Apply exact seamless acoustic ceiling tiles extracted from ceiling_tiles_texture.glb (298 KB, instant!)
-    const ceilTex = wallTexLoader.load('/textures/ceiling_tiles.jpg', () => {
+    // Apply exact seamless acoustic ceiling tiles — attach map once decoded so ceiling never flashes black!
+    ceilingMat.color.set('#9e9e9a');
+    ceilingMat.roughness = 0.78;
+    const ceilTex = sharedTexLoader.load('/textures/ceiling_tiles.jpg', (tex) => {
+      ceilingMat.map = tex;
+      ceilingMat.color.set('#f5f5f2');
       ceilingMat.needsUpdate = true;
     });
     ceilTex.wrapS = THREE.RepeatWrapping;
@@ -2229,10 +2298,6 @@ export function MacintoshRoom3D({
     ceilTex.repeat.set(5, 5);
     ceilTex.colorSpace = THREE.SRGBColorSpace;
     posterTextures.push(ceilTex);
-    ceilingMat.map = ceilTex;
-    ceilingMat.color.set('#f5f5f2');
-    ceilingMat.roughness = 0.78;
-    ceilingMat.needsUpdate = true;
 
     // Center Ceiling Chandelier (Brushed brass twin-tier rings, 12 glowing warm bulbs, 16 hanging crystal prisms)
     const chandelierGroup = new THREE.Group();
@@ -2634,30 +2699,11 @@ export function MacintoshRoom3D({
       return frame;
     };
 
-    const loadingMgr = THREE.DefaultLoadingManager;
-    let loadCompleted = false;
-    loadingMgr.onProgress = (_url, loaded, total) => {
-      if (loadCompleted) return;
-      onLoadProgress?.(Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)));
-    };
-    loadingMgr.onError = (url) => {
-      console.warn('Asset failed to load:', url);
-    };
-    loadingMgr.onLoad = () => {
-      if (loadCompleted) return;
-      loadCompleted = true;
-      // Wait 2 rendered frames after all GLBs & textures finish so GPU uploads complete before hiding loader
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          onLoadProgress?.(100);
-        });
-      });
-    };
-
     const posterZoomTargets: Record<string, { pos: THREE.Vector3; target: THREE.Vector3; label: string; windowId: string }> = {};
     let posterIdx = 0;
 
-    const textureLoader = new THREE.TextureLoader();
+    // All posters, books, vinyl covers, and textures share roomLoadingMgr so nothing renders black!
+    const textureLoader = sharedTexLoader;
     const addImagePoster = (
       x: number,
       y: number,
@@ -4913,9 +4959,15 @@ export function MacintoshRoom3D({
       }
     };
 
+    // All GLBs and textures are now dispatched — unlock completion gate!
+    setupComplete = true;
+    if (lastTotal > 0 && lastLoaded >= lastTotal) {
+      tryFinishLoading();
+    }
     animate();
 
     return () => {
+      if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       domEl.removeEventListener('pointerdown', onPointerDown);
