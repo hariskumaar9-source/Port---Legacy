@@ -1079,15 +1079,15 @@ export function VolumeKnob({
 
   return (
     <div
-      className={`flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-2 py-1 select-none ${
+      className={`flex shrink-0 items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/75 px-2 py-0.5 select-none shadow-sm ${
         vibrating ? 'translate-x-[1px] -translate-y-[1px]' : ''
-      } transition-transform`}
+      } transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]`}
       title="Drag Knob, Scroll, or Click -/+ to Adjust Volume"
     >
       <button
         type="button"
         onClick={() => triggerStep(value - 10)}
-        className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white hover:bg-white/25 cursor-pointer"
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/6 text-[11px] font-bold text-slate-800 hover:bg-slate-900/12 cursor-pointer transition-colors"
         aria-label="Decrease volume"
       >
         −
@@ -1117,7 +1117,7 @@ export function VolumeKnob({
           e.preventDefault();
           triggerStep(value + (e.deltaY < 0 ? 10 : -10));
         }}
-        className={`relative flex items-center justify-center rounded-full border border-white/25 bg-[#111622] cursor-ns-resize touch-none ${
+        className={`relative flex items-center justify-center rounded-full border border-slate-900/15 bg-slate-900 cursor-ns-resize touch-none shadow-inner ${
           compact ? 'h-5 w-5' : 'h-6 w-6'
         }`}
       >
@@ -1132,13 +1132,13 @@ export function VolumeKnob({
       <button
         type="button"
         onClick={() => triggerStep(value + 10)}
-        className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white hover:bg-white/25 cursor-pointer"
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/6 text-[11px] font-bold text-slate-800 hover:bg-slate-900/12 cursor-pointer transition-colors"
         aria-label="Increase volume"
       >
         +
       </button>
 
-      <span className="min-w-[28px] text-center text-[10px] font-semibold text-white/90 tabular-nums">
+      <span className="min-w-[28px] text-center text-[10px] font-semibold text-slate-800 tabular-nums">
         {value}%
       </span>
     </div>
