@@ -1036,7 +1036,7 @@ function Home() {
             left: 0,
             top: 0,
             width: '640px',
-            height: '360px',
+            height: '336px',
             transformOrigin: '0 0',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',

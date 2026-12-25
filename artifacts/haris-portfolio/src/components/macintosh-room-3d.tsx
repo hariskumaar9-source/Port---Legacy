@@ -2636,11 +2636,15 @@ export function MacintoshRoom3D({
     const tvHousingSlot = new THREE.Group();
     tvGroup.add(tvHousingSlot);
 
+    // Exact inner LCD glass of wall_tv.glb (4 vertices): W=2.6436, H=1.3881, centerY=+0.012, recessed inside outer bezel!
+    const TV_LCD_W = 2.6436;
+    const TV_LCD_H = 1.3881;
+    const TV_LCD_OFFSET_Y = 0.012;
     const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.68, 1.55),
+      new THREE.PlaneGeometry(TV_LCD_W, TV_LCD_H),
       new THREE.MeshBasicMaterial({ color: '#050608' })
     );
-    tvScreen.position.set(0, 0, 0.055);
+    tvScreen.position.set(0, TV_LCD_OFFSET_Y, 0.002);
     tvGroup.add(tvScreen);
     registerInteractive(tvScreen, 'toggle-tv-play', 'TV Screen (Click to Mute/Unmute · Double-Click to Zoom)');
 
@@ -2663,8 +2667,9 @@ export function MacintoshRoom3D({
         tvMount.visible = false;
         tvChin.visible = false;
         tvLed.visible = false;
+        // Seat tvScreen flush INSIDE the recessed LCD opening (just behind outer bezel lip, zero floating overhang!)
         const localMaxZ = fitBox.max.z - tvGroup.position.z;
-        tvScreen.position.z = localMaxZ + 0.008;
+        tvScreen.position.set(0, TV_LCD_OFFSET_Y, localMaxZ - 0.016);
         tvBiasGlow.position.z = fitBox.min.z - tvGroup.position.z - 0.015;
       },
     });
@@ -4857,10 +4862,10 @@ export function MacintoshRoom3D({
       const tvOccludedByMac = (() => {
         const testPts = [
           tvCenterWorld,
-          new THREE.Vector3(-2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(-2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(-TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
+          new THREE.Vector3(TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
         ];
         for (const pt of testPts) {
           const d = currentCamPos.distanceTo(pt);
@@ -4883,11 +4888,11 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Full edge-to-edge viewport (2.68 x 1.55) spanning right to the outer edges of wall_tv.glb
-          tvTopLeft.set(-2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvTopRight.set(2.68 / 2, 1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotLeft.set(-2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
-          tvBotRight.set(2.68 / 2, -1.55 / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          // Exact millimeter-accurate viewport matching wall_tv.glb's 4-vertex inner LCD opening (2.6436 x 1.3881)
+          tvTopLeft.set(-TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvTopRight.set(TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotLeft.set(-TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
+          tvBotRight.set(TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
             Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
@@ -4909,8 +4914,9 @@ export function MacintoshRoom3D({
           macCabinet.getWorldPosition(macCenterWorld);
           const nearMacCloseUp =
             currentCamPos.distanceTo(macCenterWorld) < 2.25 && !isTvFocused;
-          if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.15 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
-            const nextTransform = computeMatrix3d(640, 360, p0, p1, p2, p3);
+          // Hide TV overlay at steep grazing side angles so video never floats past bezel edge
+          if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.35 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
+            const nextTransform = computeMatrix3d(640, 336, p0, p1, p2, p3);
             if (!lastTvVisible) {
               tvEl.style.visibility = 'visible';
               tvEl.style.opacity = '1';
