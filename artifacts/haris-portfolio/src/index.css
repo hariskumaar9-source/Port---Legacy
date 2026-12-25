@@ -1053,6 +1053,16 @@ html, body, #root, .font-mono, button, input, textarea, select {
   font-family: 'Satoshi', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
+.win12-wallpaper {
+  background-color: #eef6f9;
+  background-image:
+    radial-gradient(ellipse 38% 58% at 72% 48%, rgba(255, 118, 22, 0.92) 0%, rgba(238, 42, 62, 0.85) 28%, rgba(0, 140, 255, 0.72) 55%, rgba(238, 246, 249, 0) 80%),
+    radial-gradient(ellipse 46% 68% at 58% 42%, rgba(0, 188, 255, 0.88) 0%, rgba(18, 72, 232, 0.78) 38%, rgba(9, 18, 42, 0.65) 56%, rgba(238, 246, 249, 0) 76%),
+    radial-gradient(ellipse 34% 48% at 62% 72%, rgba(255, 178, 56, 0.82) 0%, rgba(226, 54, 48, 0.65) 36%, rgba(238, 246, 249, 0) 72%),
+    radial-gradient(ellipse 52% 46% at 88% 82%, rgba(0, 198, 255, 0.72) 0%, rgba(15, 78, 245, 0.55) 45%, rgba(238, 246, 249, 0) 78%),
+    linear-gradient(135deg, #f3fafc 0%, #eaf4f8 46%, #f4fafc 100%);
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;

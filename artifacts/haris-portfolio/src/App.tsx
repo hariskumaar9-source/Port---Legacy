@@ -875,25 +875,88 @@ function Home() {
 
   if (sessionExpired) {
     return (
-      <div className="fixed inset-0 z-[999] flex h-[100dvh] w-[100dvw] items-center justify-center bg-[#060912] p-4 text-white select-none">
-        <div className="flex w-[calc(100vw-32px)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0d111a] shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
-          <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#d8ee57]">
-            <span>Haris 12 — Security Gate</span>
-            <span className="rounded-full bg-[#d8ee57]/15 px-2 py-0.5 text-[10px]">LVL 10</span>
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#060912',
+          padding: '20px',
+          boxSizing: 'border-box',
+          fontFamily: "'Satoshi', 'Inter', sans-serif",
+          color: '#ffffff',
+        }}
+      >
+        <div
+          style={{
+            display: 'block',
+            width: '100%',
+            maxWidth: '390px',
+            borderRadius: '18px',
+            border: '1px solid rgba(255,255,255,0.16)',
+            background: '#0d111a',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.75)',
+            boxSizing: 'border-box',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 16px',
+              borderBottom: '1px solid rgba(255,255,255,0.10)',
+              background: 'rgba(255,255,255,0.04)',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: '#d8ee57',
+            }}
+          >
+            <span>Haris.Room — Security Gate</span>
+            <span
+              style={{
+                borderRadius: '999px',
+                background: 'rgba(216,238,87,0.16)',
+                padding: '2px 8px',
+                fontSize: '10px',
+              }}
+            >
+              LVL 10
+            </span>
           </div>
-          <div className="flex flex-col gap-4 p-5 sm:p-6">
-            <h1 className="text-lg font-bold tracking-tight text-[#ff5f56]">
+          <div style={{ display: 'block', padding: '24px', textAlign: 'left', boxSizing: 'border-box' }}>
+            <h1 style={{ margin: '0 0 10px 0', fontSize: '18px', fontWeight: 700, color: '#ff5f56', lineHeight: 1.25 }}>
               Session Expired (5:00 Limit)
             </h1>
-            <p className="text-xs leading-relaxed text-white/75">
-              For security, guest sessions automatically expire after 5 minutes. Start a fresh session below to re-enter{' '}
-              <strong className="text-white">Haris.Room</strong> without reloading the page.
+            <p style={{ margin: '0 0 18px 0', fontSize: '13px', lineHeight: 1.55, color: 'rgba(255,255,255,0.78)' }}>
+              For security, guest sessions automatically expire after 5 minutes. Tap below to start a fresh session and re-enter{' '}
+              <strong style={{ color: '#ffffff' }}>Haris.Room</strong>.
             </p>
             <button
               type="button"
               disabled={reenteringSession}
               onClick={() => void handleReenterSession()}
-              className="w-full cursor-pointer rounded-xl bg-[#d8ee57] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-white disabled:opacity-60"
+              style={{
+                display: 'block',
+                width: '100%',
+                border: 'none',
+                borderRadius: '12px',
+                background: '#d8ee57',
+                color: '#000000',
+                padding: '12px 16px',
+                fontSize: '12px',
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                cursor: 'pointer',
+                opacity: reenteringSession ? 0.6 : 1,
+              }}
             >
               {reenteringSession ? 'Starting Fresh Session...' : '↻ Re-Enter Haris.Room'}
             </button>
@@ -932,7 +995,7 @@ function Home() {
               ? '01_Selected_Work.fldr'
               : windows.about
               ? '04_About_Haris.txt'
-              : 'Haris 12 — Definitely Not Windows 12'
+              : 'Workspace'
           }
         />
 
@@ -1132,7 +1195,7 @@ function Home() {
               setRoomMenuOpen(false);
               handleRoomAction({ type: 'enter-os' });
             }}
-            title="Enter Haris 12 (Gaming Laptop)"
+            title="Enter Laptop"
             className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-[#38bdf8]/90 text-black shadow-[0_10px_28px_rgba(56,189,248,0.3)] backdrop-blur-xl transition-colors hover:bg-[#d8ee57] cursor-pointer"
           >
             <Tv size={16} strokeWidth={2.3} />
@@ -1151,8 +1214,8 @@ function Home() {
               className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d8ee57] px-3.5 py-2 text-[11px] sm:text-xs font-bold text-black transition-colors hover:bg-white cursor-pointer whitespace-nowrap"
             >
               <Tv size={12} />
-              <span className="sm:hidden">Haris 12</span>
-              <span className="hidden sm:inline">Enter Haris 12</span>
+              <span className="sm:hidden">Laptop</span>
+              <span className="hidden sm:inline">Enter Laptop</span>
             </button>
 
             <button
@@ -1386,13 +1449,9 @@ function Home() {
                 }}
               />
 
-              {/* Desktop Workspace Canvas (Clean Macintosh Dotted Background — No GIF inside Mac) */}
-              <div className="relative h-full w-full overflow-hidden">
-                <main className={`mac-desktop-bg relative h-full w-full overflow-hidden pt-10 sm:pt-11 px-3 sm:px-5 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-18'}`}>
-                  <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
-                    <div className="mac-dotted-overlay absolute inset-0 w-full h-full opacity-75" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#1b2b35]/75 via-transparent to-[#101b22]/85 dark:from-black/80 dark:via-black/40 dark:to-black/95" />
-                  </div>
+              {/* Desktop Workspace Canvas (Reference Light Frosted Glass Liquid Swirl!) */}
+              <div className="win12-wallpaper relative h-full w-full overflow-hidden">
+                <main className={`relative h-full w-full overflow-hidden pt-11 px-3 sm:px-5 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-18'}`}>
 
         {/* Desktop Icons Array (Responsive across Desktop, Tablet, Mobile, TV, Car Dashboard & AR/VR) */}
         <div className="mac-desktop-icons relative z-10 h-full gap-x-3 sm:gap-x-6 gap-y-1.5 sm:gap-y-2 select-none">
@@ -1466,7 +1525,7 @@ function Home() {
             ========================================================================= */}
         <MacWindow
           id="sysinfo"
-          title="Haris 12 — System Info"
+          title="System Info"
           isOpen={windows.sysinfo}
           onClose={() => closeWindow('sysinfo')}
           zIndex={zIndices.sysinfo}
@@ -2151,7 +2210,7 @@ function Home() {
             <div className="flex flex-wrap items-center justify-between border-t-2 border-black/20 pt-2.5 text-[10px] font-bold text-black/60">
               <span>Encoding: MacRoman / UTF-8</span>
               <span>Encryption: TLS 1.3 · Verified Service ID service_c2c20mq</span>
-              <span>Host: HarisOS System 7.5</span>
+              <span>Host: Studio Workstation</span>
             </div>
           </div>
         </MacWindow>

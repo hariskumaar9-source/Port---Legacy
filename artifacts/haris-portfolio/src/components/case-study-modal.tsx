@@ -644,17 +644,17 @@ export function CaseStudyModal({
         }
       }}
     >
-      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0d111a]/92 text-white shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
-        {/* Windows 11 x macOS Glass Title Bar */}
-        <div className="flex h-10 items-center justify-between border-b border-white/10 bg-white/[0.04] px-3.5 shrink-0">
+      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-white/75 bg-white/90 text-slate-900 shadow-[0_24px_70px_rgba(15,23,42,0.28)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
+        {/* Airy Light Frosted-Glass Title Bar */}
+        <div className="flex h-10 items-center justify-between border-b border-slate-900/10 bg-white/60 px-3.5 shrink-0">
           <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
-            <span className="text-[11px] sm:text-[12px] font-semibold text-white/90 truncate max-w-full">
-              {study.title} — Haris 12
+            <span className="text-[11px] sm:text-[12px] font-semibold text-slate-900 truncate max-w-full">
+              {study.title}
             </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-full bg-[#d8ee57]/20 border border-[#d8ee57]/40 px-2 py-0.5 text-[10px] font-bold text-[#d8ee57] tabular-nums">
+            <span className="rounded-full bg-blue-500/12 border border-blue-500/25 px-2 py-0.5 text-[10px] font-bold text-blue-700 tabular-nums">
               {study.index}
             </span>
             <button
@@ -663,7 +663,7 @@ export function CaseStudyModal({
                 retroAudio.windowClose();
                 onClose();
               }}
-              className="flex h-6 w-6 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white cursor-pointer"
+              className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-500 hover:text-white cursor-pointer"
               title="Close"
             >
               <X size={13} strokeWidth={2.4} />

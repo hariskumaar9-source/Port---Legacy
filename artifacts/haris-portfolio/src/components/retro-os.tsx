@@ -219,219 +219,293 @@ export function MacMenuBar({
     return () => clearInterval(interval);
   }, []);
 
-  const [startOpen, setStartOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const pinnedApps = [
+  const allApps = [
     { id: 'work', label: 'Works', badge: '📁', color: 'from-amber-400 to-orange-500' },
     { id: 'experience', label: 'Experience', badge: '⌨', color: 'from-emerald-400 to-teal-600' },
     { id: 'skills', label: 'Skills', badge: '⚙', color: 'from-sky-400 to-blue-600' },
     { id: 'about', label: 'About', badge: '👤', color: 'from-violet-400 to-purple-600' },
-    { id: 'contact', label: 'Connect Me', badge: '✉', color: 'from-cyan-400 to-indigo-500' },
-    { id: 'games', label: 'Games', badge: '🎮', color: 'from-rose-400 to-red-600' },
-    { id: 'project-modal', label: 'Project Brief', badge: '✨', color: 'from-lime-300 to-emerald-500' },
-    { id: 'disclaimer', label: 'Disclaimer', badge: '⚠', color: 'from-yellow-300 to-amber-500' },
-    { id: 'trash', label: 'Recycle Bin', badge: '🗑', color: 'from-zinc-400 to-zinc-600' },
+    { id: 'contact', label: 'Connect', badge: '✉', color: 'from-blue-400 to-cyan-500' },
+    { id: 'games', label: 'Games', badge: '🎮', color: 'from-rose-400 to-red-500' },
+    { id: 'project-modal', label: 'Brief', badge: '✨', color: 'from-indigo-400 to-sky-500' },
+    { id: 'disclaimer', label: 'Notice', badge: '⚖', color: 'from-amber-300 to-yellow-500' },
+    { id: 'trash', label: 'Trash', badge: '🗑', color: 'from-slate-400 to-slate-600' },
   ];
 
-  const quickDock = [
-    { id: 'work', label: 'Works', badge: '📁' },
-    { id: 'experience', label: 'Experience', badge: '⌨' },
-    { id: 'games', label: 'Games', badge: '🎮' },
-    { id: 'contact', label: 'Connect', badge: '✉' },
-  ];
+  const pinnedTop = allApps.slice(0, 6);
+  const filteredApps = searchQuery.trim()
+    ? allApps.filter((a) => a.label.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : allApps;
+
+  const shortTime = (time || '12:45').replace(/\s*(AM|PM)$/i, '');
 
   return (
     <>
-      {/* Subtle Top-Left Haris 12 Watermark Badge (stays behind open windows & modals!) */}
-      <div className="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0c0f16]/60 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/75 backdrop-blur-md select-none">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
-        <span>Haris 12</span>
-        <span className="hidden @[560px]:inline text-white/40">· Definitely Not Windows 12™</span>
+      {/* Top-Center Floating Clock Pill */}
+      <div className="pointer-events-none absolute top-2.5 left-1/2 z-30 -translate-x-1/2 select-none">
+        <div className="rounded-full border border-white/75 bg-white/75 px-4 py-1 text-[11px] font-bold tracking-tight text-slate-900 shadow-[0_6px_22px_rgba(15,23,42,0.08)] backdrop-blur-xl tabular-nums">
+          {shortTime}
+        </div>
       </div>
 
-      {/* Floating Start Menu Popup (Windows 12 Parody — Haris 12) */}
+      {/* Top-Right Floating System Status Pill */}
+      <div className="pointer-events-auto absolute top-2.5 right-2.5 z-30 flex items-center gap-1 rounded-full border border-white/75 bg-white/75 px-2.5 py-1 text-slate-800 shadow-[0_6px_22px_rgba(15,23,42,0.08)] backdrop-blur-xl select-none">
+        <button
+          type="button"
+          onClick={() => {
+            retroAudio.click();
+            onToggleCrt();
+          }}
+          title="Toggle Screen Effect"
+          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
+            crtEnabled ? 'bg-blue-500/15 text-blue-600' : 'hover:bg-slate-900/8'
+          }`}
+        >
+          <Tv size={12} />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onToggleSound();
+            retroAudio.click();
+          }}
+          title="Toggle Audio"
+          className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/8 cursor-pointer"
+        >
+          {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />}
+        </button>
+        {onEnterRoom && (
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.windowClose();
+              onEnterRoom();
+            }}
+            title="Back to 3D Room"
+            className="rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-blue-600 cursor-pointer"
+          >
+            Room
+          </button>
+        )}
+      </div>
+
+      {/* Centered Airy Light Frosted-Glass Start Menu (Matches Reference Image!) */}
       {startOpen && (
         <div
-          className="absolute bottom-14 left-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-[#0c0f16]/95 p-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl select-none"
-          onMouseLeave={() => setStartOpen(false)}
+          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,470px)] -translate-x-1/2 overflow-hidden rounded-[26px] border border-white/75 bg-white/62 p-4 sm:p-5 text-slate-900 shadow-[0_24px_64px_rgba(15,23,42,0.18)] backdrop-blur-2xl select-none"
         >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
-              <div className="text-sm font-bold tracking-tight text-white">Haris 12</div>
-              <div className="text-[10px] font-medium text-white/50">Spoof Edition · Powered by Satoshi OS</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                retroAudio.click();
-                setStartOpen(false);
-              }}
-              className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold text-white/70 hover:bg-white/15 cursor-pointer"
-            >
-              Esc
-            </button>
-          </div>
+          <div className="grid grid-cols-1 @[460px]:grid-cols-[1.15fr_1fr] gap-4">
+            {/* Left Column: All apps + Search Pill */}
+            <div className="flex flex-col justify-between gap-2.5">
+              <div>
+                <div className="mb-2 px-1 text-[12px] font-bold tracking-tight text-slate-900">All apps</div>
+                <div className="no-scrollbar flex max-h-[190px] flex-col gap-0.5 overflow-y-auto pr-1">
+                  {filteredApps.map((app) => (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => {
+                        retroAudio.windowOpen();
+                        onOpenWindow(app.id);
+                        setStartOpen(false);
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/70 cursor-pointer"
+                    >
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${app.color} text-[11px] text-white shadow-sm`}>
+                        {app.badge}
+                      </span>
+                      <span className="truncate text-[12px] font-medium text-slate-800">{app.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <div className="mb-3.5 grid grid-cols-3 gap-2">
-            {pinnedApps.map((app) => (
+              <div className="flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 shadow-sm">
+                <span className="text-[11px] text-slate-500">⌕</span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search"
+                  className="w-full bg-transparent text-[11px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Right Column: Pinned 3x2 Grid + Weather Card + Mail Card */}
+            <div className="hidden @[460px]:flex flex-col gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
+                {pinnedTop.map((app) => (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => {
+                      retroAudio.windowOpen();
+                      onOpenWindow(app.id);
+                      setStartOpen(false);
+                    }}
+                    title={app.label}
+                    className="flex h-11 items-center justify-center rounded-xl transition-transform hover:scale-105 hover:bg-white/60 cursor-pointer"
+                  >
+                    <span className={`flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br ${app.color} text-sm text-white shadow-md`}>
+                      {app.badge}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Vibrant Blue Weather Widget Card */}
+              <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#64a6ff] to-[#3f7cf5] p-3.5 text-white shadow-[0_10px_24px_rgba(59,130,246,0.3)]">
+                <div className="flex items-center justify-between text-[10px] font-medium text-white/90">
+                  <span>⌖ Chennai</span>
+                  <span className="h-5 w-5 rounded-full bg-gradient-to-br from-yellow-300 to-orange-400 shadow-sm" />
+                </div>
+                <div className="my-1 text-[28px] font-bold leading-none tracking-tight tabular-nums">80°</div>
+                <div className="text-[10px] font-medium text-white/80">72°/86° · Sunny</div>
+              </div>
+
+              {/* White Outlook / Mail Quick Card */}
               <button
-                key={app.id}
                 type="button"
                 onClick={() => {
                   retroAudio.windowOpen();
-                  onOpenWindow(app.id);
+                  onOpenWindow('contact');
                   setStartOpen(false);
                 }}
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2.5 text-center transition-colors hover:border-[#38bdf8]/50 hover:bg-white/10 cursor-pointer"
+                className="flex flex-col gap-1 rounded-2xl border border-white/80 bg-white/82 p-3 text-left shadow-sm transition-colors hover:bg-white cursor-pointer"
               >
-                <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${app.color} text-sm shadow-md`}>
-                  {app.badge}
-                </span>
-                <span className="truncate max-w-full text-[10px] font-semibold text-white/90">{app.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between border-t border-white/10 pt-2.5">
-            <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#d8ee57] text-[10px] font-black text-black">H</div>
-              <span className="text-[11px] font-semibold text-white/90">Haris Kumaar</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {onEnterRoom && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    retroAudio.windowClose();
-                    setStartOpen(false);
-                    onEnterRoom();
-                  }}
-                  className="rounded-lg bg-[#d8ee57] px-2.5 py-1 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
-                >
-                  ↩ 3D Room
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  retroAudio.click();
-                  window.location.reload();
-                }}
-                className="rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-semibold text-white/80 hover:bg-white/15 cursor-pointer"
-              >
-                ↻
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
+                  <span>Mail</span>
+                  <span className="text-blue-500">✉</span>
+                </div>
+                <span className="text-[10px] text-slate-500">Start a conversation</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Centered Floating Glassmorphic Bottom Taskbar (Haris 12 / Windows 12 Spoof) */}
-      <div className="mac-safe-bottom pointer-events-none absolute bottom-2 left-0 right-0 z-40 flex items-center justify-center px-2 select-none">
-        <div className="pointer-events-auto flex max-w-full items-center gap-1 sm:gap-1.5 rounded-2xl border border-white/15 bg-[#0c0f16]/90 px-2 py-1.5 text-white shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl">
-          {/* Haris 12 Start Button (4-pane spoof grid logo) */}
+      {/* Bottom Floating Tri-Pill Bar (Left Music, Center Dock, Right Quick Actions) */}
+      <div className="mac-safe-bottom pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-40 flex items-center justify-between gap-2 select-none">
+        {/* Bottom-Left Music Control Pill */}
+        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-2 rounded-full border border-white/75 bg-white/75 px-2.5 py-1.5 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur-xl">
+          <div className="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-fuchsia-500 via-indigo-500 to-cyan-400 shadow-sm" />
+          <div className="leading-tight pr-1">
+            <div className="text-[10px] font-bold text-slate-900">Stronger</div>
+            <div className="text-[9px] text-slate-500">8-Bit Mix</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.click();
+              onToggleBgm && onToggleBgm();
+            }}
+            className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[10px] font-bold cursor-pointer"
+            title={bgmPlaying ? 'Pause Music' : 'Play Music'}
+          >
+            {bgmPlaying ? '❚❚' : '▶'}
+          </button>
+        </div>
+
+        {/* Bottom-Center Main Translucent Dock Pill */}
+        <div className="pointer-events-auto mx-auto flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-2.5 py-1.5 text-slate-800 shadow-[0_10px_28px_rgba(15,23,42,0.12)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
               setStartOpen((v) => !v);
             }}
-            title="Start — Haris 12"
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all cursor-pointer ${
-              startOpen ? 'bg-[#38bdf8]/25 ring-1 ring-[#38bdf8]' : 'hover:bg-white/10'
+            title="All apps"
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors cursor-pointer ${
+              startOpen ? 'bg-blue-500/15' : 'hover:bg-slate-900/8'
             }`}
           >
             <span className="grid grid-cols-2 gap-[2px]">
-              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#38bdf8]" />
-              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#818cf8]" />
-              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#60a5fa]" />
-              <span className="h-[7px] w-[7px] rounded-[2px] bg-[#d8ee57]" />
+              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#3b82f6]" />
+              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#60a5fa]" />
+              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#2563eb]" />
+              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#3b82f6]" />
             </span>
           </button>
 
-          <span className="mx-0.5 h-5 w-[1px] bg-white/15" />
-
-          {/* Pinned Core Apps (Works, Experience, Games, Connect) */}
-          {quickDock.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                retroAudio.windowOpen();
-                setStartOpen(false);
-                onOpenWindow(item.id);
-              }}
-              title={item.label}
-              className="flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-white/90 transition-colors hover:bg-white/12 cursor-pointer"
-            >
-              <span className="text-[13px] leading-none">{item.badge}</span>
-              <span className="hidden @[620px]:inline">{item.label}</span>
-            </button>
-          ))}
-
-          <span className="mx-0.5 h-5 w-[1px] bg-white/15" />
-
-          {/* Compact System Tray */}
-          {onEnterRoom && (
-            <button
-              type="button"
-              onClick={() => {
-                retroAudio.windowClose();
-                onEnterRoom();
-              }}
-              title="Back to 3D Studio Room"
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-xl bg-[#d8ee57] px-2 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
-            >
-              <span>↩</span>
-              <span className="hidden @[560px]:inline">Room</span>
-            </button>
-          )}
-
-          {onToggleLowLatency && (
-            <button
-              type="button"
-              onClick={() => {
-                retroAudio.click();
-                onToggleLowLatency();
-              }}
-              title="Toggle Eco Mode"
-              className={`hidden @[760px]:inline-flex h-7 shrink-0 items-center rounded-xl px-2 text-[10px] font-bold cursor-pointer ${
-                lowLatency ? 'bg-[#d8ee57] text-black' : 'bg-white/8 text-white/80 hover:bg-white/15'
-              }`}
-            >
-              ⚡
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => {
               retroAudio.click();
-              onToggleCrt();
+              setStartOpen(true);
             }}
-            title="Toggle CRT Shader"
-            className={`hidden @[660px]:inline-flex h-7 shrink-0 items-center justify-center rounded-xl px-2 text-[10px] font-bold cursor-pointer ${
-              crtEnabled ? 'bg-[#38bdf8] text-black' : 'bg-white/8 text-white/80 hover:bg-white/15'
-            }`}
+            className="flex h-8 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-3 text-[11px] font-medium text-slate-500 hover:bg-white cursor-pointer"
           >
-            <Tv size={11} />
+            <span>⌕</span>
+            <span className="hidden @[480px]:inline pr-3">Search</span>
           </button>
 
           <button
             type="button"
             onClick={() => {
-              onToggleSound();
-              retroAudio.click();
+              retroAudio.windowOpen();
+              setStartOpen(false);
+              onOpenWindow('work');
             }}
-            title="Toggle Audio"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/8 text-white/85 hover:bg-white/15 cursor-pointer"
+            title="Works"
+            className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-slate-900/8 text-[14px] cursor-pointer"
           >
-            {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
+            📁
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.windowOpen();
+              setStartOpen(false);
+              onOpenWindow('experience');
+            }}
+            title="Experience"
+            className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-slate-900/8 text-[14px] cursor-pointer"
+          >
+            ⌨
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.windowOpen();
+              setStartOpen(false);
+              onOpenWindow('games');
+            }}
+            title="Games"
+            className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-slate-900/8 text-[14px] cursor-pointer"
+          >
+            🎮
+          </button>
+        </div>
 
-          <div className="hidden @[480px]:flex h-7 shrink-0 items-center px-1.5 text-[10px] font-semibold text-white/90 tabular-nums">
-            {time || '12:00 PM'}
-          </div>
+        {/* Bottom-Right Quick Action Pill */}
+        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-1 rounded-full border border-white/75 bg-white/75 px-2 py-1.5 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.windowOpen();
+              setStartOpen(false);
+              onOpenWindow('project-modal');
+            }}
+            title="Project Brief"
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-slate-900/10 text-[13px] cursor-pointer"
+          >
+            ✨
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.windowOpen();
+              setStartOpen(false);
+              onOpenWindow('contact');
+            }}
+            title="Connect"
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-slate-900/10 text-[13px] cursor-pointer"
+          >
+            ✉
+          </button>
         </div>
       </div>
     </>
@@ -489,14 +563,14 @@ export function DesktopIcon({
       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
       className="group flex h-[84px] w-[96px] sm:h-[92px] sm:w-[120px] max-w-full flex-col items-center justify-center p-1 text-center select-none cursor-grab active:cursor-grabbing focus:outline-none"
     >
-      <div className="relative mb-1.5 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] shadow-[0_8px_20px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all group-hover:-translate-y-0.5 group-hover:border-[#38bdf8]/50 group-hover:bg-white/[0.14]">
+      <div className="relative mb-1.5 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl border border-white/80 bg-white/70 shadow-[0_8px_20px_rgba(15,23,42,0.12)] backdrop-blur-md transition-all group-hover:-translate-y-0.5 group-hover:bg-white/90">
         {getIcon()}
       </div>
       <span
-        className={`max-w-full truncate rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight whitespace-nowrap backdrop-blur-md transition-colors ${
+        className={`max-w-full truncate rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight whitespace-nowrap backdrop-blur-md transition-colors ${
           isSelected
-            ? 'bg-[#38bdf8]/25 text-white ring-1 ring-[#38bdf8]/60'
-            : 'bg-[#0c0f16]/65 text-white/90 group-hover:bg-white/15 group-hover:text-white'
+            ? 'bg-blue-500/20 text-blue-950 ring-1 ring-blue-500/40'
+            : 'bg-white/72 text-slate-900 shadow-sm group-hover:bg-white/95'
         }`}
       >
         {title}
@@ -634,11 +708,11 @@ export function MacWindow({
         maxHeight: `calc(100% - ${topSafe + bottomDockSafe}px)`,
         touchAction: isCompact || isShort ? 'pan-y' : 'auto',
       }}
-      className="flex flex-col rounded-2xl border border-white/15 bg-[#0d111a]/88 text-white mac-window-frame overflow-hidden select-text shadow-[0_24px_60px_rgba(0,0,0,0.68)] backdrop-blur-2xl"
+      className="flex flex-col rounded-2xl border border-white/75 bg-white/82 text-slate-900 mac-window-frame overflow-hidden select-text shadow-[0_24px_60px_rgba(15,23,42,0.18)] backdrop-blur-2xl"
     >
-      {/* Windows 11 x macOS Glass Title Bar */}
+      {/* Airy Light Frosted-Glass Title Bar */}
       <div
-        className={`flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3 select-none ${
+        className={`flex h-9 shrink-0 items-center justify-between gap-2 border-b border-slate-900/8 bg-white/55 px-3 select-none ${
           !isCompact && !isShort && !isMaxActive ? 'cursor-move' : ''
         }`}
         onPointerDown={(e) => {
@@ -653,15 +727,15 @@ export function MacWindow({
           setMaximized((m) => !m);
         }}
       >
-        {/* Clean Left-Aligned Satoshi Title (Windows 11 style — no duplicate traffic lights) */}
+        {/* Clean Left-Aligned Satoshi Title */}
         <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
-          <span className="max-w-full truncate text-[11px] sm:text-[12px] font-semibold tracking-tight text-white/90">
+          <span className="max-w-full truncate text-[11px] sm:text-[12px] font-semibold tracking-tight text-slate-900">
             {title}
           </span>
         </div>
 
-        {/* Right subtle Win11 quick icons */}
-        <div className="flex items-center gap-1 shrink-0 text-white/50">
+        {/* Right clean subtle controls */}
+        <div className="flex items-center gap-1 shrink-0 text-slate-500">
           <button
             type="button"
             onClick={(e) => {
@@ -669,7 +743,7 @@ export function MacWindow({
               retroAudio.click();
               setCollapsed((c) => !c);
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-slate-900/8 hover:text-slate-900 cursor-pointer"
           >
             <Minus size={11} strokeWidth={2.2} />
           </button>
@@ -682,7 +756,7 @@ export function MacWindow({
               dragY.set(0);
               setMaximized((m) => !m);
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-slate-900/8 hover:text-slate-900 cursor-pointer"
           >
             <Maximize2 size={10} strokeWidth={2.2} />
           </button>
@@ -693,7 +767,7 @@ export function MacWindow({
               retroAudio.windowClose();
               onClose();
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-[#ff5f57]/80 hover:text-white cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-rose-500 hover:text-white cursor-pointer"
           >
             <X size={11} strokeWidth={2.4} />
           </button>

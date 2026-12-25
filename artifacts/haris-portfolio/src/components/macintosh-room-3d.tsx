@@ -2238,15 +2238,15 @@ export function MacintoshRoom3D({
       }
     );
 
-    // Wall-mounted glowing tube light above the TV on back wall
+    // Wall-mounted glowing tube light bolted flush against back stone wall (z = -2.50)
     const wallTubeSlot = new THREE.Group();
-    wallTubeSlot.position.set(0, 4.08, -2.42);
+    wallTubeSlot.position.set(0, 4.08, -2.49);
     roomGroup.add(wallTubeSlot);
     loadNormalizedGlb('/models/tube_light.glb', wallTubeSlot, {
       fitAxis: 'max',
       targetSize: 1.56,
       centerY: true,
-      zOffset: 0.04,
+      zOffset: 0,
       emissiveHex: 0xf8fafc,
       emissiveIntensity: 0.95,
     });
@@ -2259,71 +2259,11 @@ export function MacintoshRoom3D({
       mesh.userData = { actionId, label };
       interactiveMeshes.push(mesh);
     };
-    catGroup.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        registerInteractive(c, 'pet-felix', 'Virtual Felix (Click to Pet / Play!)');
-      }
-    });
-    loadNormalizedGlb('/models/cat_bed.glb', catBedModelSlot, {
-      fitAxis: 'max',
-      targetSize: 1.28,
-      groundY: true,
-      actionId: 'pet-felix',
-      label: 'Cat Bed & Felix (Double-Click to Zoom)',
-      onLoaded: () => {
-        bedRim.visible = false;
-        bedPad.visible = false;
-        // Hide the baked static kitty inside cat_bed.glb so our animated cat sits cleanly alone with zero overlap!
-        catBedModelSlot.traverse((c) => {
-          if ((c.name || '').toLowerCase().includes('kitty')) {
-            c.visible = false;
-          }
-        });
-      },
-    });
-
+    // Cat bed & cat removed cleanly (awaiting upcoming Jaguar model!)
+    catBedGroup.visible = false;
+    catGroup.visible = false;
     let catMixer: THREE.AnimationMixer | null = null;
     let catAnimSpeed = 1.0;
-    gltfLoader.load(
-      '/models/animated_cat.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        const pivot = new THREE.Group();
-        pivot.add(model);
-        pivot.updateMatrixWorld(true);
-        const rawB = new THREE.Box3().setFromObject(pivot);
-        const rawSz = rawB.getSize(new THREE.Vector3());
-        const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
-        if (maxDim > 0.0001) {
-          pivot.scale.setScalar(0.62 / maxDim);
-        }
-        pivot.updateMatrixWorld(true);
-        const fitB = new THREE.Box3().setFromObject(pivot);
-        const fitC = fitB.getCenter(new THREE.Vector3());
-        pivot.position.x -= fitC.x;
-        pivot.position.z -= fitC.z;
-        pivot.position.y -= fitB.min.y;
-        pivot.traverse((c) => {
-          if ((c as THREE.Mesh).isMesh) {
-            const mesh = c as THREE.Mesh;
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            registerInteractive(mesh, 'pet-felix', 'Animated Cat (Click to Pet / Play!)');
-          }
-        });
-        catGroup.clear();
-        catGroup.add(pivot);
-        if (gltf.animations && gltf.animations.length > 0) {
-          catMixer = new THREE.AnimationMixer(model);
-          const action = catMixer.clipAction(gltf.animations[0]);
-          action.play();
-        }
-      },
-      undefined,
-      (err) => {
-        console.warn('GLB load failed:', err);
-      }
-    );
     yarnGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
         registerInteractive(c, 'bat-yarn', 'Ball of Yarn (Click to Roll for Felix!)');
@@ -2598,7 +2538,7 @@ export function MacintoshRoom3D({
     addImagePoster(-3.00, 2.15, -2.46, 0, 0.92, 1.20, '/posters/f1.jpg', 'enter-experience', 'F1 APXGP — Experience');
     addImagePoster(-4.16, 2.35, 3.65, Math.PI / 2, 0.90, 1.80, '/posters/gengar.jpg', 'enter-skills', 'Gengar — Creative Vibe');
     addImagePoster(-4.16, 2.35, 1.65, Math.PI / 2, 1.05, 1.45, '/posters/spiderverse.jpg', 'enter-work', 'Spider-Verse — Projects');
-    addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/spiderman-pixel.jpg', 'enter-skills', 'Pixel Spider-Man — Toolkit');
+    addImagePoster(-4.16, 2.2, -0.7, Math.PI / 2, 1.2, 1.55, '/posters/al-pacino.jpg', 'enter-skills', 'Al Pacino — Alfredo James Pacino');
     addImagePoster(4.16, 2.25, -0.6, -Math.PI / 2, 1.2, 1.55, '/posters/benimaru-tarot.jpg', 'enter-contact', 'Benimaru Shinmon — Contact Desk');
 
     // =========================================================================
@@ -3466,29 +3406,38 @@ export function MacintoshRoom3D({
     // Legacy procedural Mac parts are hidden synchronously below once all groups are created
     macCabinet.visible = false;
 
+    // Vegeta Ultra Ego Action Figure placed right on the desk beside the laptop & right speaker!
+    const vegetaSlot = new THREE.Group();
+    vegetaSlot.position.set(0.84, 0.815, -0.35);
+    roomGroup.add(vegetaSlot);
+    loadNormalizedGlb('/models/vegeta_ultra_ego.glb', vegetaSlot, {
+      fitAxis: 'y',
+      targetSize: 0.44,
+      groundY: true,
+      actionId: 'enter-about',
+      label: 'Vegeta Ultra Ego Figure',
+    });
+
+    // Reprised ASUS TUF Dash F15 Laptop (2.05 MB WebP) with real built-in folding lid animation!
+    let laptopMixer: THREE.AnimationMixer | null = null;
+    let laptopLidAction: THREE.AnimationAction | null = null;
+    let laptopFolded = false;
+    let laptopAnimTime = 0;
+    let laptopClickTimer: number | null = null;
+    const laptopFoldClosedTime = 4.4;
+
     gltfLoader.load(
-      '/models/gaming_laptop.glb',
+      '/models/asus_tuf_laptop.glb',
       (gltf) => {
         const model = gltf.scene;
-        // Native keyboard/screen face +X; rotate -90° around Y so laptop faces straight toward viewer (+Z)
+        // Native keyboard/screen front faces +X; rotate -90° around Y to face straight toward viewer (+Z)
         model.rotation.y = -Math.PI / 2;
-        let screenMesh: THREE.Mesh | null = null;
-        let baseMesh: THREE.Mesh | null = null;
         model.traverse((c) => {
           if (!(c as THREE.Mesh).isMesh) return;
           const mesh = c as THREE.Mesh;
-          const nm = (mesh.name || '').toLowerCase();
-          const mat = mesh.material as THREE.MeshStandardMaterial;
-          const matName = (mat?.name || '').toLowerCase();
-          if (nm.includes('object_7') || matName.includes('material.004')) {
-            screenMesh = mesh;
-            mesh.visible = false;
-          } else if (nm.includes('object_14') || matName.includes('material.009')) {
-            baseMesh = mesh;
-          }
           mesh.castShadow = true;
           mesh.receiveShadow = true;
-          registerInteractive(mesh, 'enter-os', 'Gaming Laptop — Click to Open Haris 12');
+          registerInteractive(mesh, 'enter-os', 'Laptop — Click to Open · Double-Click to Fold');
         });
 
         const pivot = new THREE.Group();
@@ -3498,70 +3447,48 @@ export function MacintoshRoom3D({
         const rawB = new THREE.Box3().setFromObject(pivot);
         const rawSz = rawB.getSize(new THREE.Vector3());
         if (rawSz.x > 0.0001) {
-          pivot.scale.setScalar(1.32 / rawSz.x);
+          pivot.scale.setScalar(1.30 / rawSz.x);
         }
         pivot.updateMatrixWorld(true);
 
         const fitB = new THREE.Box3().setFromObject(pivot);
         const fitC = fitB.getCenter(new THREE.Vector3());
-        // Ground using ONLY the unrotated horizontal base chassis (Object_14) so rotated lid AABB never leaves laptop floating!
-        const groundB = new THREE.Box3().setFromObject(baseMesh || pivot);
-        pivot.position.set(-fitC.x, -groundB.min.y, -fitC.z);
+        pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z);
         pivot.updateMatrixWorld(true);
-
-        // Hide ALL old Macintosh 128K parts, floppy, power switch, external drive, keyboard, mouse & cables
-        macBodyGroup.children.forEach((child) => {
-          if (
-            child !== mac128kSlot &&
-            child !== crtScreenMesh &&
-            child !== laptopRgbLight
-          ) {
-            child.visible = false;
-          }
-        });
-        extDriveGroup.visible = false;
-        kbGroup.visible = false;
-        mousepad.visible = false;
-        mouseGroup.visible = false;
-        floppyGroup.visible = false;
-        powerSwitch.visible = false;
-        powerLed.visible = false;
 
         mac128kSlot.add(pivot);
         macBodyGroup.updateMatrixWorld(true);
 
-        // Snap live widescreen HarisOS display directly inside the gaming laptop's tilted screen opening (10.92° backward tilt!)
-        if (screenMesh) {
-          const sB = new THREE.Box3().setFromObject(screenMesh);
-          const sC = sB.getCenter(new THREE.Vector3());
-          const sSz = sB.getSize(new THREE.Vector3());
-          const tiltRad = 0.1906; // exact 10.92° backward lid angle from Object_7 quaternion
-          activeCrtW = Math.max(0.5, sSz.x * 1.008);
-          activeCrtH = Math.max(0.3, (sSz.y / Math.cos(tiltRad)) * 1.014);
-          crtScreenMesh.geometry.dispose();
-          crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
-          const localCenter = macBodyGroup.worldToLocal(sC.clone());
-          crtScreenMesh.position.set(localCenter.x, localCenter.y, localCenter.z + 0.008);
-          crtScreenMesh.rotation.set(-tiltRad, 0, 0);
-          crtScreenMesh.visible = true;
+        if (gltf.animations && gltf.animations.length > 0) {
+          laptopMixer = new THREE.AnimationMixer(model);
+          laptopLidAction = laptopMixer.clipAction(gltf.animations[0]);
+          laptopLidAction.play();
+          laptopLidAction.paused = true;
+          laptopLidAction.time = 0;
+          laptopMixer.update(0);
+        }
 
-          // Aim focused laptop pose squarely at the real widescreen display center
-          const screenWorld = new THREE.Vector3();
-          crtScreenMesh.getWorldPosition(screenWorld);
-          const dist = Math.max(activeCrtW * 1.12, activeCrtH * 1.65);
-          const nx = 0;
-          const ny = Math.sin(tiltRad) * dist;
-          const nz = Math.cos(tiltRad) * dist;
-          macPose = {
-            pos: new THREE.Vector3(screenWorld.x + nx, screenWorld.y + ny, screenWorld.z + nz),
-            target: screenWorld.clone(),
-            fov: 42,
-          };
-          // Update hotspot label directly above the laptop screen
-          const osAnchor = hotspotAnchors.find((h) => h.id === 'mac-os');
-          if (osAnchor) {
-            osAnchor.pos.set(screenWorld.x, screenWorld.y + activeCrtH * 0.62, screenWorld.z);
-          }
+        // Fit live widescreen bubbles screensaver display cleanly inside the ASUS TUF Dash F15 screen lid
+        activeCrtW = 1.18;
+        activeCrtH = 0.675;
+        crtScreenMesh.geometry.dispose();
+        crtScreenMesh.geometry = new THREE.PlaneGeometry(activeCrtW, activeCrtH);
+        const lidCenterLocal = new THREE.Vector3(0, 0.445, -0.355);
+        crtScreenMesh.position.copy(lidCenterLocal);
+        crtScreenMesh.rotation.set(0, 0, 0);
+        crtScreenMesh.visible = true;
+
+        const screenWorld = new THREE.Vector3();
+        crtScreenMesh.getWorldPosition(screenWorld);
+        const dist = Math.max(activeCrtW * 1.12, activeCrtH * 1.65);
+        macPose = {
+          pos: new THREE.Vector3(screenWorld.x, screenWorld.y, screenWorld.z + dist),
+          target: screenWorld.clone(),
+          fov: 42,
+        };
+        const osAnchor = hotspotAnchors.find((h) => h.id === 'mac-os');
+        if (osAnchor) {
+          osAnchor.pos.set(screenWorld.x, screenWorld.y + activeCrtH * 0.66, screenWorld.z);
         }
       },
       undefined,
@@ -4081,8 +4008,13 @@ export function MacintoshRoom3D({
           crystalMat.emissiveIntensity = chandelierOn ? 0.35 : 0;
           setHoveredPart(chandelierOn ? '💡 Chandelier: ON' : '🌙 Chandelier: OFF');
         } else if (actionId === 'enter-os') {
-          retroAudio.windowOpen();
-          propsRef.current.onAction({ type: 'enter-os' });
+          if (laptopClickTimer !== null) window.clearTimeout(laptopClickTimer);
+          laptopClickTimer = window.setTimeout(() => {
+            laptopClickTimer = null;
+            laptopFolded = false;
+            retroAudio.windowOpen();
+            propsRef.current.onAction({ type: 'enter-os' });
+          }, 220);
         } else if (actionId.startsWith('enter-')) {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os', windowId: actionId.replace('enter-', '') });
@@ -4107,6 +4039,14 @@ export function MacintoshRoom3D({
         setFocusedOnBed(false);
         setFocusedOnSofa(false);
         setFocusedOnCat((prev) => !prev);
+      } else if (hits.length > 0 && hits[0].object.userData.actionId === 'enter-os') {
+        // Double-click laptop to fold / unfold the lid smoothly (cancel pending single-click OS open!)
+        if (laptopClickTimer !== null) {
+          window.clearTimeout(laptopClickTimer);
+          laptopClickTimer = null;
+        }
+        retroAudio.click();
+        laptopFolded = !laptopFolded;
       } else if (hits.length > 0 && hits[0].object.userData.actionId === 'spin-chair') {
         retroAudio.click();
         const ang = Math.random() * Math.PI * 2;
@@ -4266,7 +4206,7 @@ export function MacintoshRoom3D({
     let lastFocusKey = 'room';
 
     const hotspotAnchors = [
-      { id: 'mac-os', label: 'Haris 12 (Gaming Laptop)', pos: new THREE.Vector3(0, 1.56, -0.58), accent: true },
+      { id: 'mac-os', label: 'Laptop', pos: new THREE.Vector3(0, 1.72, -0.58), accent: true },
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.60, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
@@ -4450,18 +4390,22 @@ export function MacintoshRoom3D({
       // Split AC motorized air deflector oscillation
       acLouver.rotation.x = 0.35 + Math.sin(elapsed * 1.4) * 0.32;
 
-      // Keep cat parked peacefully beside the cat bed with no yarn ball
-      const showFelix = propsRef.current.felixEnabled !== false;
-      catGroup.visible = showFelix;
+      // Smoothly drive ASUS TUF F15 laptop lid folding / unfolding animation
+      const goalLidTime = laptopFolded && !propsRef.current.focusedOnMac ? laptopFoldClosedTime : 0;
+      laptopAnimTime = THREE.MathUtils.lerp(laptopAnimTime, goalLidTime, dt * 4.5);
+      if (laptopMixer && laptopLidAction) {
+        laptopLidAction.time = laptopAnimTime;
+        laptopMixer.update(0);
+      }
+      crtScreenMesh.visible = laptopAnimTime < 0.35;
+
+      // Keep cat & cat bed hidden until Jaguar GLB is added
+      catGroup.visible = false;
+      catBedGroup.visible = false;
       yarnGroup.visible = false;
 
       if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
       if (felixActionBubbleTimer > 0) felixActionBubbleTimer = Math.max(0, felixActionBubbleTimer - dt);
-
-      if (catMixer) {
-        catAnimSpeed = felixHappyTimer > 0 ? 1.5 : 0.65;
-        catMixer.update(dt * catAnimSpeed);
-      }
 
       // Seat animated cat cleanly ABOVE the inner gray cushion bump (measured p90 = 0.262m) so paws & tail never clip
       const catRestPos = new THREE.Vector3(3.35, 0.268, 1.35);
@@ -4587,10 +4531,10 @@ export function MacintoshRoom3D({
         desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.15, 5.05);
       }
 
-      currentCamPos.lerp(desiredCamPos, dt * 6.5);
-      currentLookTarget.lerp(dynamicTarget, dt * 6.5);
-      camera.up.lerp(desiredUp, dt * 8).normalize();
-      camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, dt * 6.5);
+      currentCamPos.lerp(desiredCamPos, dt * 4.8);
+      currentLookTarget.lerp(dynamicTarget, dt * 4.8);
+      camera.up.lerp(desiredUp, dt * 6.5).normalize();
+      camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, dt * 4.8);
       camera.updateProjectionMatrix();
       camera.position.copy(currentCamPos);
       camera.lookAt(currentLookTarget);
@@ -4934,9 +4878,9 @@ export function MacintoshRoom3D({
               setFocusedPoster(null);
               onAction({ type: 'enter-os', windowId: wid });
             }}
-            className="rounded-full border-2 border-black bg-[#d8ee57] px-3.5 py-1.5 font-mono text-[11px] sm:text-xs font-bold text-black shadow-[3px_3px_0px_#000000] hover:bg-black hover:text-[#d8ee57] cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/20 bg-[#0c0f16]/85 px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-xl hover:bg-[#d8ee57] hover:text-black cursor-pointer whitespace-nowrap"
           >
-            Open in HarisOS →
+            Open →
           </button>
         </div>
       )}
