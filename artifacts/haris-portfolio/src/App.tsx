@@ -1354,16 +1354,6 @@ function Home() {
             <button
               type="button"
               onClick={() => {
-                retroAudio.windowOpen();
-                handleToggleFloppy();
-              }}
-              className="flex items-center gap-1 rounded-full border border-slate-900/8 bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-slate-800 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white hover:scale-[1.03] active:scale-95 cursor-pointer"
-            >
-              <span>💾 {floppyInserted ? 'Eject' : 'Disk'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 retroAudio.click();
                 setTvMuted((m) => !m);
                 showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
@@ -2344,16 +2334,16 @@ function Home() {
               </div>
             )}
 
-            {/* Dedicated Bottom Hardware Bar for Mobile, Landscape Mobile & Car Dashboards (Never overlaps window content or top bar) */}
+            {/* Dedicated Bottom Fluid Light Frosted-Glass Bar for Mobile, Landscape Mobile & Car Dashboards */}
             {isFullscreenOs && (
-            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t-2 border-[#27272a] bg-[#0d0d10] px-2.5 py-2 shrink-0 z-40">
+            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t border-white/75 bg-white/78 px-2.5 py-2 backdrop-blur-2xl shadow-[0_-8px_24px_rgba(15,23,42,0.08)] shrink-0 z-40">
               <button
                 type="button"
                 onClick={() => {
                   retroAudio.windowClose();
                   setViewMode('room');
                 }}
-                className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 border-black bg-[#d8ee57] px-2.5 font-mono text-[10px] font-bold leading-none text-black shadow-[2px_2px_0px_#000000] active:translate-y-px cursor-pointer"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full bg-slate-900 px-3 text-[10px] font-semibold leading-none text-white shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-600 active:scale-95 cursor-pointer"
               >
                 <span>↩ Room</span>
               </button>
@@ -2361,24 +2351,14 @@ function Home() {
                 <button
                   type="button"
                   onClick={() => {
-                    retroAudio.windowOpen();
-                    handleToggleFloppy();
-                  }}
-                  className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 border-[#3f3f46] bg-[#18181b] px-2 font-mono text-[10px] font-bold leading-none text-[#f4f4f5] cursor-pointer"
-                >
-                  <span>💾 {floppyInserted ? 'Eject' : 'Floppy'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
                     retroAudio.click();
                     setTvMuted((m) => !m);
                     showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
                   }}
-                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 px-2 font-mono text-[10px] font-bold leading-none cursor-pointer ${
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-[10px] font-semibold leading-none backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer ${
                     !tvMuted
-                      ? 'border-[#d8ee57] bg-black text-[#d8ee57]'
-                      : 'border-[#3f3f46] bg-[#18181b] text-[#e4e4e7]'
+                      ? 'border-blue-500/30 bg-blue-500/15 text-blue-700'
+                      : 'border-slate-900/10 bg-white/75 text-slate-700'
                   }`}
                 >
                   <span>{tvMuted ? '🔇 9.1.6' : '🔊 9.1.6'}</span>
@@ -2389,8 +2369,10 @@ function Home() {
                     retroAudio.click();
                     handleTogglePower();
                   }}
-                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded border-2 border-black px-2.5 font-mono text-[10px] font-bold leading-none cursor-pointer ${
-                    powerOn ? 'bg-[#39e658] text-black' : 'bg-[#e03a3e] text-white'
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-[10px] font-semibold leading-none backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer ${
+                    powerOn
+                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700'
+                      : 'border-rose-500/30 bg-rose-500/15 text-rose-700'
                   }`}
                 >
                   <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>
