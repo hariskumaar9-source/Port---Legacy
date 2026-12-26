@@ -702,7 +702,7 @@
   color: #e2e8f0 !important;
 }
 
-/* Subtle cosmic glass cards inside every OS window */
+/* Subtle cosmic glass cards inside every OS window — generous radius & breathing space */
 .mac-os-root .mac-window-frame .bg-white,
 .mac-os-root .mac-window-frame .bg-\[\#ffffff\],
 .mac-os-root .mac-window-frame .bg-\[\#fffef0\],
@@ -719,17 +719,17 @@
 .mac-os-root .mac-window-frame .bg-\[\#ececec\],
 .mac-os-root .mac-window-frame .bg-neutral-100,
 .mac-os-root .mac-window-frame .bg-neutral-50 {
-  background-color: rgba(255, 255, 255, 0.045) !important;
-  color: #e2e8f0 !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 18px;
+  background-color: rgba(255, 255, 255, 0.048) !important;
+  color: #e6ecf8 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-radius: 20px;
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Crisp accessible typography — high contrast for ages 6 to 60 */
+/* Crisp accessible typography — high contrast for ages 6 to 60, ZERO faux-bold blur */
 .mac-os-root .mac-window-frame h1,
 .mac-os-root .mac-window-frame h2,
 .mac-os-root .mac-window-frame h3,
@@ -765,13 +765,18 @@
   color: #cdd8ec !important;
 }
 
-/* Subtitles, eyebrows, and descriptive captions use Cabinet Grotesk Light */
-.mac-os-root .mac-window-frame p,
+/* Subtitles, eyebrows, and captions use Cabinet Grotesk Light strictly with NO synthetic faux-bold */
 .mac-os-root .font-sub {
   font-family: 'Cabinet Grotesk', sans-serif !important;
-  font-weight: 300;
-  letter-spacing: 0.012em;
-  line-height: 1.6;
+  font-weight: 300 !important;
+  font-synthesis: none;
+  letter-spacing: 0.014em;
+  line-height: 1.65;
+}
+
+/* Body paragraphs stay crisp Satoshi so bold text never smears */
+.mac-os-root .mac-window-frame p {
+  line-height: 1.65;
 }
 
 /* Minimum legible sizing across every window & card (effortless for 6 to 60) */
@@ -782,7 +787,7 @@
 }
 .mac-os-root .mac-window-frame .text-xs {
   font-size: 13.5px !important;
-  line-height: 1.6 !important;
+  line-height: 1.62 !important;
 }
 
 /* Hairline translucent borders */
@@ -796,7 +801,15 @@
 .mac-os-root .mac-window-frame .border-black\/10,
 .mac-os-root .mac-window-frame .border-slate-900\/10,
 .mac-os-root .mac-window-frame .border-slate-900\/8 {
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Remove ALL retro 3D bevel box-shadows inside the modern cosmic glass UI */
+.mac-os-root .mac-button,
+.mac-os-root .mac-window-frame .mac-button {
+  box-shadow: none !important;
+  border-width: 1px !important;
+  box-sizing: border-box !important;
 }
 
 .mac-os-root .mac-window-frame .shadow-\[4px_4px_0px_\#000000\],
@@ -807,15 +820,16 @@
 .mac-os-root .mac-window-frame .shadow-\[1px_1px_0px_\#000\],
 .mac-os-root .mac-window-frame .shadow-\[3px_3px_0px_\#000\],
 .mac-os-root .mac-window-frame .shadow-\[4px_4px_0px_\#000\] {
-  box-shadow: 0 12px 32px rgba(3, 5, 16, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 12px 32px rgba(3, 5, 16, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Fluid Glass CTAs & Pills — consistent orientation, alignment, and crisp contrast */
+/* Fluid Glass CTAs & Pills — exact uniform sizing, border-box alignment, zero retro bevels */
 .mac-os-root .mac-window-frame button,
 .mac-os-root .mac-window-frame a {
   border-radius: 9999px;
   vertical-align: middle;
   line-height: 1.25;
+  box-sizing: border-box;
   backdrop-filter: blur(18px) saturate(160%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
   transition:
@@ -827,7 +841,7 @@
     box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* Primary Acid-Lime CTAs (Discuss a Project, Case Study, Explore work, Show Presentation) */
+/* Primary Acid-Lime CTAs (Discuss a Project, Case Study, Explore work) */
 .mac-os-root .mac-window-frame .bg-\[\#d8ee57\],
 .mac-os-root .mac-window-frame .bg-\[\#cbe348\],
 .mac-os-root .mac-window-frame .bg-\[\#d8ee57\] *,
@@ -838,35 +852,39 @@
 .mac-os-root .mac-window-frame .bg-\[\#d8ee57\],
 .mac-os-root .mac-window-frame .bg-\[\#cbe348\] {
   background: linear-gradient(135deg, #e5f87d 0%, #d4ec59 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.35) !important;
-  box-shadow: 0 6px 18px rgba(216, 238, 87, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  box-shadow: 0 4px 16px rgba(216, 238, 87, 0.18) !important;
 }
 
 .mac-os-root .mac-window-frame .bg-\[\#d8ee57\]:hover,
 .mac-os-root .mac-window-frame .bg-\[\#cbe348\]:hover {
   background: linear-gradient(135deg, #eeff96 0%, #dff56b 100%) !important;
   transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 10px 22px rgba(216, 238, 87, 0.3) !important;
+  box-shadow: 0 8px 20px rgba(216, 238, 87, 0.28) !important;
 }
 
-/* Secondary Dark Cosmic Glass CTAs (Inquire, etc.) */
+/* Secondary Dark Cosmic Glass CTAs (Inquire, Show Presentation, Live Website, etc.) */
 .mac-os-root .mac-window-frame button.bg-white,
 .mac-os-root .mac-window-frame a.bg-white,
+.mac-os-root .mac-window-frame button.bg-black,
+.mac-os-root .mac-window-frame a.bg-black,
 .mac-os-root .mac-window-frame button.border-black:not(.bg-\[\#d8ee57\]):not(.bg-\[\#cbe348\]),
 .mac-os-root .mac-window-frame a.border-black:not(.bg-\[\#d8ee57\]):not(.bg-\[\#cbe348\]) {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  color: #f1f5f9 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .mac-os-root .mac-window-frame button.bg-white:hover,
 .mac-os-root .mac-window-frame a.bg-white:hover,
+.mac-os-root .mac-window-frame button.bg-black:hover,
+.mac-os-root .mac-window-frame a.bg-black:hover,
 .mac-os-root .mac-window-frame button.border-black:not(.bg-\[\#d8ee57\]):not(.bg-\[\#cbe348\]):hover,
 .mac-os-root .mac-window-frame a.border-black:not(.bg-\[\#d8ee57\]):not(.bg-\[\#cbe348\]):hover {
-  background-color: rgba(255, 255, 255, 0.16) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  transform: translateY(-1px) scale(1.025);
+  background-color: rgba(255, 255, 255, 0.17) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  transform: translateY(-1px) scale(1.02);
 }
 
 .mac-os-root .mac-window-frame button:active,

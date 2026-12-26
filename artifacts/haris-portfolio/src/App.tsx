@@ -1691,54 +1691,56 @@ function Home() {
                 <button
                   type="button"
                   onClick={() => openWindow('project-modal')}
-                  className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#d8ee57] px-4 text-[12.5px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#d8ee57] px-[18px] text-[13px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
                 >
-                  <Sparkles size={13} /> <span>Discuss a Project</span>
+                  <Sparkles size={14} /> <span>Discuss a Project</span>
                 </button>
               </div>
             </div>
 
-            {/* Projects Grid with robust dimensions & spacious placement */}
-            <div className="grid gap-4 @[680px]:grid-cols-2">
+            {/* Projects Grid with generous breathing room & crisp rounded cosmic glass cards */}
+            <div className="grid gap-5 sm:gap-6 @[680px]:grid-cols-2">
               {projects.map((project) => (
                 <motion.div
                   key={project.id}
-                  whileHover={{ y: -3, scale: 1.01 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                  className="flex flex-col justify-between rounded border-2 border-black bg-white p-4 sm:p-5 shadow-[4px_4px_0px_#000000]"
+                  whileHover={{ y: -3, scale: 1.008 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                  className="flex flex-col justify-between gap-5 rounded-[22px] border border-white/12 bg-white/[0.048] p-6 sm:p-7 backdrop-blur-xl"
                 >
-                  <div>
-                    {/* Impeccably aligned header preventing any isolated text wraps */}
-                    <div className="border-b-2 border-black/20 pb-2.5">
-                      <div className="flex flex-col items-start gap-1.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-block rounded bg-black px-2 py-0.5 font-mono text-[10px] font-bold text-[#d8ee57] shrink-0">
+                  <div className="flex flex-col gap-4">
+                    {/* Clean eyebrow header */}
+                    <div className="border-b border-white/10 pb-3.5">
+                      <div className="flex flex-col items-start gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-block rounded-full bg-[#d8ee57]/15 border border-[#d8ee57]/35 px-2.5 py-0.5 text-[11.5px] font-bold text-[#d8ee57] shrink-0">
                             {project.index}
                           </span>
-                          <span className="inline-block rounded border border-black bg-[#f0f0f0] px-2 py-0.5 font-mono text-[10px] font-bold text-black">
+                          <span className="font-sub inline-block rounded-full border border-white/12 bg-white/[0.06] px-3 py-0.5 text-[11.5px] text-[#e6ecf8]">
                             {project.eyebrow}
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] font-bold text-black/75">
+                        <span className="font-sub text-[12px] text-[#cdd8ec]">
                           {project.meta}
                         </span>
                       </div>
                     </div>
 
-                    <h3 className="mt-3.5 text-[18px] font-bold text-white leading-snug">{project.title}</h3>
-                    <p className="font-sub mt-2 text-[14px] leading-[1.6] text-[#dde5f4]">{project.description}</p>
+                    <div className="space-y-2.5">
+                      <h3 className="text-[19px] font-bold text-white leading-snug tracking-[-0.015em]">{project.title}</h3>
+                      <p className="text-[14px] font-normal leading-[1.7] text-[#e2eaf7]">{project.description}</p>
+                    </div>
 
                     {/* Quick Reference Links (uniform secondary pills) */}
                     {(project.liveUrl || project.userResearchUrl) && (
-                      <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10">
+                      <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-white/10">
                         {project.liveUrl && (
                           <a
                             href={project.liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[12px] font-medium text-[#e6edf8] hover:bg-white/[0.14] hover:text-white transition-colors"
+                            className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.07] px-3.5 text-[12.5px] font-medium text-[#e6ecf8] hover:bg-white/[0.15] hover:text-white transition-colors"
                           >
-                            <Globe size={12} /> <span>Live Website</span> <ExternalLink size={11} />
+                            <Globe size={13} /> <span>Live Website</span> <ExternalLink size={11} />
                           </a>
                         )}
                         {project.userResearchUrl && (
@@ -1746,29 +1748,29 @@ function Home() {
                             href={project.userResearchUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[12px] font-medium text-[#e6edf8] hover:bg-white/[0.14] hover:text-white transition-colors"
+                            className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.07] px-3.5 text-[12.5px] font-medium text-[#e6ecf8] hover:bg-white/[0.15] hover:text-white transition-colors"
                           >
-                            <FileText size={12} /> <span>Notion Research</span> <ExternalLink size={11} />
+                            <FileText size={13} /> <span>Notion Research</span> <ExternalLink size={11} />
                           </a>
                         )}
                       </div>
                     )}
                   </div>
 
-                  <div className="mt-5 pt-3.5 border-t border-white/10 flex flex-col items-start gap-3">
-                    <div className="flex flex-wrap gap-1.5 items-center w-full">
+                  <div className="pt-4 border-t border-white/10 flex flex-col items-start gap-4">
+                    <div className="flex flex-wrap gap-2 items-center w-full">
                       {project.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="font-sub rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-1 text-[11.5px] text-[#dde5f4] whitespace-nowrap"
+                          className="font-sub rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[11.5px] text-[#dde5f4] whitespace-nowrap"
                         >
                           {tag}
                         </span>
                       ))}
                     </div>
 
-                    {/* Unified, consistently aligned bottom CTA row */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    {/* Unified, exact same-height bottom CTA row (no retro bevels) */}
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onMouseDown={(e) => e.stopPropagation()}
@@ -1776,26 +1778,26 @@ function Home() {
                           e.stopPropagation();
                           openCaseStudy(project.id);
                         }}
-                        className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#d8ee57] px-4 text-[12.5px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
+                        className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#d8ee57] px-[18px] text-[13px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
                       >
-                        <BookOpen size={13} /> <span>Case Study</span> <ArrowUpRight size={12} />
+                        <BookOpen size={14} /> <span>Case Study</span> <ArrowUpRight size={13} />
                       </button>
                       {project.presentationUrl && (
                         <a
                           href={project.presentationUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.18] whitespace-nowrap"
+                          className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-[18px] text-[13px] font-semibold text-white hover:bg-white/[0.17] whitespace-nowrap"
                         >
-                          <FileText size={13} /> <span>Show Presentation</span> <ExternalLink size={12} />
+                          <FileText size={14} /> <span>Show Presentation</span> <ExternalLink size={12} />
                         </a>
                       )}
                       <button
                         type="button"
                         onClick={() => openWindow('project-modal')}
-                        className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.07] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
+                        className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-[18px] text-[13px] font-semibold text-white hover:bg-white/[0.17] cursor-pointer whitespace-nowrap"
                       >
-                        <span>Inquire</span> <ArrowUpRight size={12} />
+                        <span>Inquire</span> <ArrowUpRight size={13} />
                       </button>
                     </div>
                   </div>
@@ -1829,33 +1831,31 @@ function Home() {
               </p>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-5">
               {experience.map((item) => (
                 <motion.div
                   key={item.mark}
                   whileHover={{ x: 4 }}
                   transition={{ type: 'spring', stiffness: 350, damping: 20 }}
-                  className="rounded border-2 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]"
+                  className="rounded-[20px] border border-white/12 bg-white/[0.048] p-6 sm:p-7 backdrop-blur-xl"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/25 pb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-black px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="rounded-full bg-[#d8ee57]/15 border border-[#d8ee57]/35 px-2.5 py-0.5 text-[11.5px] font-bold text-[#d8ee57]">
                         {item.mark}
                       </span>
-                      <h3 className="font-mono text-sm font-bold text-black">{item.role}</h3>
-                      <span className="font-mono text-xs font-bold text-black/75">/ {item.company}</span>
+                      <h3 className="text-[16px] font-bold text-white">{item.role}</h3>
+                      <span className="font-sub text-[13.5px] text-[#cdd8ec]">/ {item.company}</span>
                     </div>
-                    <div className="text-right">
-                      <span className="rounded border border-black bg-[#f4f4f4] px-2.5 py-0.5 font-mono text-[10px] font-bold text-black">
-                        {item.period}
-                      </span>
-                    </div>
+                    <span className="font-sub rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[11.5px] text-[#e6ecf8]">
+                      {item.period}
+                    </span>
                   </div>
 
-                  <p className="mt-3 font-mono text-xs font-medium leading-relaxed text-[#1a1a1a]">{item.detail}</p>
+                  <p className="mt-4 text-[14px] font-normal leading-[1.7] text-[#e2eaf7]">{item.detail}</p>
 
-                  <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-black/80">
-                    <MapPin size={12} />
+                  <div className="font-sub mt-4 flex items-center gap-2 text-[12.5px] text-[#cdd8ec]">
+                    <MapPin size={13} />
                     <span>{item.place}</span>
                   </div>
                 </motion.div>
@@ -1890,15 +1890,15 @@ function Home() {
               <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-black mb-3">
                 Core Philosophies
               </h3>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-3">
                 {capabilities.map((cap) => (
                   <div
                     key={cap.number}
-                    className="rounded border-2 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]"
+                    className="rounded-[20px] border border-white/12 bg-white/[0.048] p-5 backdrop-blur-xl space-y-2"
                   >
-                    <span className="font-mono text-xs font-bold text-emerald-800">{cap.number}</span>
-                    <h4 className="mt-1 font-mono text-sm font-bold text-black">{cap.title}</h4>
-                    <p className="mt-1.5 font-mono text-xs font-medium leading-relaxed text-[#222222]">{cap.detail}</p>
+                    <span className="text-[12px] font-bold text-[#d8ee57]">{cap.number}</span>
+                    <h4 className="text-[15px] font-bold text-white leading-snug">{cap.title}</h4>
+                    <p className="text-[13.5px] font-normal leading-[1.65] text-[#e2eaf7]">{cap.detail}</p>
                   </div>
                 ))}
               </div>
@@ -1929,14 +1929,14 @@ function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 @[600px]:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 @[600px]:grid-cols-4">
                 {filteredTools.map((tool) => (
                   <div
                     key={tool.name}
-                    className="flex items-center gap-2 rounded border-2 border-black bg-white p-2.5 text-xs shadow-[2px_2px_0px_#000000]"
+                    className="flex items-center gap-2.5 rounded-[14px] border border-white/12 bg-white/[0.048] px-3.5 py-3 text-[13px]"
                   >
-                    <span className="h-2 w-2 rounded-full bg-[#d8ee57] border border-black" />
-                    <span className="font-mono font-bold text-black truncate">{tool.name}</span>
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#d8ee57]" />
+                    <span className="font-medium text-white truncate">{tool.name}</span>
                   </div>
                 ))}
               </div>
@@ -1971,59 +1971,63 @@ function Home() {
               </p>
             </div>
 
-            {/* Current Position & Background */}
-            <div className="grid gap-4 rounded border-2 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] @[620px]:grid-cols-2">
-              <div className="space-y-2.5 text-xs">
-                <div>
-                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">NOW</span>
-                  <span className="font-bold text-black">Freelance product design &amp; UX</span>
+            {/* Current Position & Background — container-query divider prevents border intersecting text */}
+            <div className="grid gap-6 rounded-[22px] border border-white/12 bg-white/[0.048] p-6 sm:p-7 backdrop-blur-xl @[600px]:grid-cols-2">
+              <div className="space-y-3.5 text-[13.5px]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex w-[70px] shrink-0 items-center justify-center rounded-full bg-[#d8ee57]/15 border border-[#d8ee57]/35 px-2.5 py-0.5 text-[11px] font-bold text-[#d8ee57]">NOW</span>
+                  <span className="font-semibold text-white">Freelance product design &amp; UX</span>
                 </div>
-                <div>
-                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">BEFORE</span>
-                  <span className="font-semibold text-black">Simpliaxis · Kanavulabs</span>
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex w-[70px] shrink-0 items-center justify-center rounded-full bg-white/[0.08] border border-white/14 px-2.5 py-0.5 text-[11px] font-bold text-[#e6ecf8]">BEFORE</span>
+                  <span className="font-medium text-[#e6ecf8]">Simpliaxis · Kanavulabs</span>
                 </div>
-                <div>
-                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">BASE</span>
-                  <span className="font-semibold text-black">Erode — 638004, Tamil Nadu, India</span>
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex w-[70px] shrink-0 items-center justify-center rounded-full bg-white/[0.08] border border-white/14 px-2.5 py-0.5 text-[11px] font-bold text-[#e6ecf8]">BASE</span>
+                  <span className="font-medium text-[#e6ecf8]">Erode — 638004, Tamil Nadu, India</span>
                 </div>
-                <div>
-                  <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white mr-2">CALL</span>
-                  <a href="tel:+919360430764" className="font-bold underline text-black hover:text-[#e97857]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex w-[70px] shrink-0 items-center justify-center rounded-full bg-white/[0.08] border border-white/14 px-2.5 py-0.5 text-[11px] font-bold text-[#e6ecf8]">CALL</span>
+                  <a href="tel:+919360430764" className="font-semibold text-white underline decoration-white/40 hover:text-[#d8ee57] transition-colors">
                     +91 9360430764
                   </a>
                 </div>
               </div>
 
-              <div className="border-t border-black/25 pt-3 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0 text-xs space-y-3">
-                <div>
-                  <span className="font-bold uppercase tracking-wider text-[11px] text-black block">Education</span>
-                  <p className="font-bold text-black mt-0.5">Sri Shakthi Institute of Engineering &amp; Technology</p>
-                  <p className="text-black/80 font-medium text-[11px]">B.E. Mechanical Engineering · 2017 — 2022</p>
-                  <p className="font-bold text-black mt-2">Teachnook · IIT Bhubaneswar Regime</p>
-                  <p className="text-black/80 font-medium text-[11px]">UI/UX, Graphic &amp; Motion Design · 2023</p>
+              <div className="min-w-0 border-t border-white/12 pt-5 @[600px]:border-t-0 @[600px]:border-l @[600px]:pl-7 @[600px]:pt-0 space-y-5">
+                <div className="space-y-3">
+                  <span className="font-sub font-light uppercase tracking-[0.14em] text-[11.5px] text-[#cdd8ec] block">Education</span>
+                  <div className="space-y-1">
+                    <p className="text-[14px] font-semibold text-white leading-snug">Sri Shakthi Institute of Engineering &amp; Technology</p>
+                    <p className="font-sub text-[12.5px] text-[#cdd8ec]">B.E. Mechanical Engineering · 2017 — 2022</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[14px] font-semibold text-white leading-snug">Teachnook · IIT Bhubaneswar Program</p>
+                    <p className="font-sub text-[12.5px] text-[#cdd8ec]">UI/UX, Graphic &amp; Motion Design · 2023</p>
+                  </div>
                 </div>
-                <div>
-                  <span className="font-bold uppercase tracking-wider text-[11px] text-black block">Languages</span>
-                  <p className="text-sm font-bold text-black">English / Tamil</p>
+                <div className="space-y-1 border-t border-white/10 pt-3.5">
+                  <span className="font-sub font-light uppercase tracking-[0.14em] text-[11.5px] text-[#cdd8ec] block">Languages</span>
+                  <p className="text-[15px] font-semibold text-white">English / Tamil</p>
                 </div>
               </div>
             </div>
 
-            {/* Quick action buttons */}
-            <div className="flex flex-wrap gap-2 pt-2">
+            {/* Quick action buttons — uniform height & zero retro bevel */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => openWindow('contact')}
-                className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-black px-4 py-2 text-xs font-bold text-white hover:bg-[#222222] cursor-pointer"
+                className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full border border-white/18 bg-white/[0.09] px-[18px] text-[13px] font-semibold text-white hover:bg-white/[0.17] cursor-pointer whitespace-nowrap"
               >
-                <Mail size={13} /> Open Contact Desk
+                <Mail size={14} /> <span>Open Contact Desk</span>
               </button>
               <button
                 type="button"
                 onClick={() => openWindow('project-modal')}
-                className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-[#d8ee57] px-4 py-2 text-xs font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+                className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[#d8ee57] px-[18px] text-[13px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
               >
-                <Sparkles size={13} /> Open Project Discussion
+                <Sparkles size={14} /> <span>Open Project Discussion</span>
               </button>
             </div>
           </div>

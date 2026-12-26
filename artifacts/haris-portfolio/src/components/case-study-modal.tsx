@@ -839,65 +839,80 @@ export function CaseStudyModal({
           </div>
 
           {/* Overview & Problem Statement */}
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="rounded border-2 border-black bg-white p-4 shadow-[3px_3px_0px_#000000]">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black flex items-center gap-1.5 border-b border-black/20 pb-2 mb-2">
-                <BookOpen size={14} className="text-[#e97857]" /> Project Overview
+          <div className="grid md:grid-cols-2 gap-5">
+            <div className="rounded-[20px] border border-white/12 bg-white/[0.048] p-5 sm:p-6">
+              <h3 className="font-bold text-[13px] uppercase tracking-[0.08em] text-white flex items-center gap-2 border-b border-white/10 pb-3 mb-3.5">
+                <BookOpen size={15} className="text-[#e97857]" /> Project Overview
               </h3>
-              <p className="text-xs leading-relaxed text-[#1a1a1a] font-medium">{study.overview}</p>
+              <p className="text-[14px] leading-[1.7] text-[#e2eaf7] font-normal">{study.overview}</p>
             </div>
 
             {study.problemStatement && (
-              <div className="rounded border-2 border-black bg-[#fffef0] p-4 shadow-[3px_3px_0px_#000000]">
-                <h3 className="font-bold text-xs uppercase tracking-wider text-black flex items-center gap-1.5 border-b border-black/20 pb-2 mb-2">
-                  <ShieldCheck size={14} className="text-amber-700" /> Problem Statement
+              <div className="rounded-[20px] border border-white/12 bg-white/[0.048] p-5 sm:p-6">
+                <h3 className="font-bold text-[13px] uppercase tracking-[0.08em] text-white flex items-center gap-2 border-b border-white/10 pb-3 mb-3.5">
+                  <ShieldCheck size={15} className="text-amber-400" /> Problem Statement
                 </h3>
-                <p className="text-xs leading-relaxed text-[#1a1a1a] font-medium">{study.problemStatement}</p>
+                <p className="text-[14px] leading-[1.7] text-[#e2eaf7] font-normal">{study.problemStatement}</p>
               </div>
             )}
           </div>
 
           {/* User Research & Strategy Section */}
           {study.userResearchInsights && study.userResearchInsights.length > 0 && (
-            <div className="rounded border-2 border-black bg-white p-4 sm:p-5 shadow-[4px_4px_0px_#000000]">
-              <div className="flex flex-wrap items-center justify-between border-b-2 border-black pb-2 mb-3">
-                <h3 className="font-bold text-sm uppercase tracking-tight text-black flex items-center gap-2">
-                  <Search size={16} className="text-emerald-700" /> User Research &amp; UX Strategy
+            <div className="rounded-[22px] border border-white/12 bg-white/[0.048] p-5 sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5 mb-5">
+                <h3 className="font-bold text-[14.5px] uppercase tracking-[0.06em] text-white flex items-center gap-2">
+                  <Search size={16} className="text-emerald-400" /> User Research &amp; UX Strategy
                 </h3>
                 {study.userResearchUrl && (
                   <a
                     href={study.userResearchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mac-button text-[10px] font-bold text-black underline flex items-center gap-1"
+                    className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-white/16 bg-white/[0.07] px-3.5 text-[12px] font-semibold text-white hover:bg-white/[0.15] transition-colors"
                   >
-                    View Full Notion Research <ArrowUpRight size={10} />
+                    <span>View Full Notion Research</span> <ArrowUpRight size={12} />
                   </a>
                 )}
               </div>
 
-              <ul className="space-y-2.5 text-xs text-[#222222]">
+              <ul className="space-y-3.5 text-[14px] text-[#e2eaf7]">
                 {study.userResearchInsights.map((insight, idx) => (
-                  <li key={idx} className="flex items-start gap-2 border-b border-black/10 pb-2 last:border-b-0 last:pb-0">
-                    <span className="h-5 w-5 rounded bg-black text-[#d8ee57] font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                  <li key={idx} className="flex items-start gap-3 border-b border-white/8 pb-3.5 last:border-b-0 last:pb-0">
+                    <span className="h-6 w-6 rounded-full bg-[#d8ee57]/15 border border-[#d8ee57]/35 text-[#d8ee57] font-bold text-[11.5px] flex items-center justify-center shrink-0 mt-0.5">
                       {idx + 1}
                     </span>
-                    <span className="font-medium leading-relaxed">{insight}</span>
+                    <span className="font-normal leading-[1.68]">{insight}</span>
                   </li>
                 ))}
               </ul>
 
               {study.informationArchitecture && (
-                <div className="mt-4 pt-3 border-t-2 border-black/20">
-                  <span className="font-bold text-xs uppercase tracking-wider text-black block mb-2">
-                    Information Architecture Pillars:
+                <div className="mt-6 pt-5 border-t border-white/10">
+                  <span className="font-bold text-[12.5px] uppercase tracking-[0.1em] text-white block mb-4">
+                    Information Architecture Pillars
                   </span>
-                  <div className="grid sm:grid-cols-2 gap-2">
-                    {study.informationArchitecture.map((pillar, i) => (
-                      <div key={i} className="border border-black bg-[#f5f5f5] p-2 rounded-xs text-[11px] font-bold text-black">
-                        {pillar}
-                      </div>
-                    ))}
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {study.informationArchitecture.map((pillar, i) => {
+                      const arrowIdx = pillar.indexOf('→');
+                      const pillarLabel = arrowIdx > 0 ? pillar.slice(0, arrowIdx).trim() : null;
+                      const pillarBody = arrowIdx > 0 ? pillar.slice(arrowIdx + 1).trim() : pillar;
+                      return (
+                        <div
+                          key={i}
+                          className="rounded-[18px] border border-white/12 bg-white/[0.055] p-5 space-y-1.5"
+                        >
+                          {pillarLabel ? (
+                            <>
+                              <div className="text-[13.5px] font-bold text-[#d8ee57] leading-snug">{pillarLabel}</div>
+                              <p className="text-[13.5px] font-normal leading-[1.68] text-[#e2eaf7]">{pillarBody}</p>
+                            </>
+                          ) : (
+                            <p className="text-[13.5px] font-normal leading-[1.68] text-[#e2eaf7]">{pillarBody}</p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -905,39 +920,39 @@ export function CaseStudyModal({
           )}
 
           {/* Key Achievements & Impact */}
-          <div className="rounded border-2 border-black bg-[#d8ee57] p-4 sm:p-5 text-black shadow-[4px_4px_0px_#000000]">
-            <h3 className="font-bold text-sm uppercase tracking-tight text-black flex items-center gap-2 border-b-2 border-black pb-2 mb-2">
+          <div className="rounded-[20px] bg-[#d8ee57] p-5 sm:p-6 text-[#0b0e1c]">
+            <h3 className="font-bold text-[14px] uppercase tracking-[0.06em] text-[#0b0e1c] flex items-center gap-2 border-b border-black/15 pb-3 mb-3">
               <Award size={16} /> Key Achievements &amp; Impact
             </h3>
-            <p className="text-xs sm:text-sm font-semibold leading-relaxed">{study.achieved}</p>
+            <p className="text-[14.5px] font-semibold leading-[1.65]">{study.achieved}</p>
           </div>
 
           {/* My Role & Design Responsibilities */}
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="rounded border-2 border-black bg-white p-4 shadow-[3px_3px_0px_#000000]">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black flex items-center gap-1.5 border-b border-black/20 pb-2 mb-3">
-                <UserCheck size={14} className="text-blue-700" /> My Role &amp; Responsibilities
+          <div className="grid md:grid-cols-2 gap-5">
+            <div className="rounded-[20px] border border-white/12 bg-white/[0.048] p-5 sm:p-6">
+              <h3 className="font-bold text-[13px] uppercase tracking-[0.08em] text-white flex items-center gap-2 border-b border-white/10 pb-3 mb-4">
+                <UserCheck size={15} className="text-sky-400" /> My Role &amp; Responsibilities
               </h3>
-              <ul className="space-y-2 text-xs text-[#222222]">
+              <ul className="space-y-3 text-[13.5px] text-[#e2eaf7]">
                 {study.roleDetails.map((detail, idx) => (
-                  <li key={idx} className="flex items-start gap-1.5">
-                    <span className="text-black font-bold">•</span>
-                    <span className="font-medium leading-snug">{detail}</span>
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="text-[#d8ee57] font-bold mt-0.5">•</span>
+                    <span className="font-normal leading-[1.65]">{detail}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
             {/* Skills & Stack Used */}
-            <div className="rounded border-2 border-black bg-white p-4 shadow-[3px_3px_0px_#000000]">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black flex items-center gap-1.5 border-b border-black/20 pb-2 mb-3">
-                <Layers size={14} className="text-purple-700" /> Skills &amp; Stack in Use
+            <div className="rounded-[20px] border border-white/12 bg-white/[0.048] p-5 sm:p-6">
+              <h3 className="font-bold text-[13px] uppercase tracking-[0.08em] text-white flex items-center gap-2 border-b border-white/10 pb-3 mb-4">
+                <Layers size={15} className="text-violet-400" /> Skills &amp; Stack in Use
               </h3>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {study.skillsUsed.map((skill) => (
                   <span
                     key={skill}
-                    className="rounded border border-black bg-[#f4f4f4] px-2.5 py-1 text-[11px] font-bold text-black"
+                    className="font-sub rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[12px] text-[#e6ecf8]"
                   >
                     {skill}
                   </span>
@@ -946,10 +961,10 @@ export function CaseStudyModal({
 
               {/* Client Testimonial if available */}
               {study.testimonial && (
-                <div className="mt-4 pt-3 border-t border-black/20">
-                  <span className="text-[10px] uppercase font-bold text-black/60 block">Client Feedback</span>
-                  <p className="text-xs italic text-black/90 mt-1">"{study.testimonial.text}"</p>
-                  <span className="text-[11px] font-bold text-black block mt-1">— {study.testimonial.author}</span>
+                <div className="mt-5 pt-4 border-t border-white/10 space-y-1.5">
+                  <span className="font-sub text-[11px] uppercase tracking-[0.12em] text-[#cdd8ec] block">Client Feedback</span>
+                  <p className="text-[13.5px] italic text-[#e6ecf8] leading-[1.65]">&ldquo;{study.testimonial.text}&rdquo;</p>
+                  <span className="text-[12.5px] font-semibold text-white block pt-1">— {study.testimonial.author}</span>
                 </div>
               )}
             </div>
@@ -957,16 +972,16 @@ export function CaseStudyModal({
         </div>
 
         {/* Footer Actions Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/12 bg-white/[0.03] px-4 py-3 shrink-0 backdrop-blur-xl">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/12 bg-white/[0.03] px-5 py-3.5 shrink-0 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-2.5">
             {study.liveUrl && (
               <a
                 href={study.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.16] whitespace-nowrap"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-[18px] text-[13px] font-semibold text-white hover:bg-white/[0.17] whitespace-nowrap"
               >
-                <Globe size={13} /> <span>Visit Live Website</span> <ExternalLink size={12} />
+                <Globe size={14} /> <span>Visit Live Website</span> <ExternalLink size={12} />
               </a>
             )}
             {study.userResearchUrl && (
@@ -974,9 +989,9 @@ export function CaseStudyModal({
                 href={study.userResearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.16] whitespace-nowrap"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-[18px] text-[13px] font-semibold text-white hover:bg-white/[0.17] whitespace-nowrap"
               >
-                <FileText size={13} /> <span>Notion Research</span> <ExternalLink size={12} />
+                <FileText size={14} /> <span>Notion Research</span> <ExternalLink size={12} />
               </a>
             )}
             {study.presentationUrl && (
@@ -984,23 +999,23 @@ export function CaseStudyModal({
                 href={study.presentationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-4 text-[12.5px] font-semibold text-[#dff472] hover:bg-[#dff472] hover:text-[#0b0e1c] whitespace-nowrap"
+                className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-[18px] text-[13px] font-semibold text-[#dff472] hover:bg-[#dff472] hover:text-[#0b0e1c] whitespace-nowrap"
               >
-                <FileText size={13} /> <span>Show Presentation</span> <ExternalLink size={12} />
+                <FileText size={14} /> <span>Show Presentation</span> <ExternalLink size={12} />
               </a>
             )}
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-2.5 ml-auto">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onOpenInquire(study.id);
               }}
-              className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#dff472] px-4 text-[12.5px] font-semibold text-[#0b0e1c] hover:bg-[#ecff8d] cursor-pointer whitespace-nowrap"
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#dff472] px-[18px] text-[13px] font-semibold text-[#0b0e1c] hover:bg-[#ecff8d] cursor-pointer whitespace-nowrap"
             >
-              <Sparkles size={13} /> <span>Inquire About Project</span> <ArrowUpRight size={12} />
+              <Sparkles size={14} /> <span>Inquire About Project</span> <ArrowUpRight size={13} />
             </button>
           </div>
         </div>
