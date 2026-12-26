@@ -312,10 +312,16 @@ export function MacMenuBar({
         )}
       </div>
 
-      {/* Floating Portfolio OS Cosmic Glass Launcher (matches target screen pixel-for-pixel!) */}
+      {/* Floating Portfolio OS Cosmic Glass Launcher with smooth fade-in / fade-out */}
+      <AnimatePresence>
       {startOpen && (
-        <div
-          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,540px)] -translate-x-1/2 overflow-hidden rounded-[24px] border border-white/14 bg-[#14172d]/85 p-4 sm:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl select-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        <motion.div
+          key="portfolio-os-launcher"
+          initial={{ opacity: 0, y: 12, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.975 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,540px)] -translate-x-1/2 overflow-hidden rounded-[24px] border border-white/14 bg-[#14172d]/85 p-4 sm:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl select-none"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -411,8 +417,9 @@ export function MacMenuBar({
             <span>{String(allApps.length).padStart(2, '0')} Apps</span>
             <span>Portfolio Workspace</span>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Bottom Floating Tri-Pill Bar (Left Music, Center Dock, Right Quick Actions) */}
       <div className="mac-safe-bottom pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-40 flex items-center justify-between gap-2 select-none">
@@ -721,8 +728,6 @@ export function MacWindow({
     }
   }, [maximized, viewport.width, viewport.height, dragX, dragY]);
 
-  if (!isOpen) return null;
-
   const topSafe = 44;
   const bottomDockSafe = 68;
   const isCompact = viewport.width < 640;
@@ -748,7 +753,11 @@ export function MacWindow({
   const isMaxActive = maximized;
 
   return (
+    <AnimatePresence>
+    {isOpen && (
     <motion.div
+      key={`os-win-${id}`}
+      data-os-window={id}
       ref={winRef}
       drag={!isCompact && !isShort && !isMaxActive}
       dragControls={dragControls}
@@ -763,14 +772,10 @@ export function MacWindow({
       }}
       onMouseDown={onFocus}
       onTouchStart={onFocus}
-      initial={{ scale: 0.96, opacity: 0 }}
+      initial={{ scale: 0.965, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      exit={{ scale: 0.96, opacity: 0 }}
-      transition={{
-        type: 'spring',
-        stiffness: 420,
-        damping: 30,
-      }}
+      exit={{ scale: 0.975, opacity: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       style={{
         zIndex,
         x: dragX,
@@ -845,7 +850,7 @@ export function MacWindow({
               retroAudio.windowClose();
               onClose();
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-rose-500 hover:text-white cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] hover:bg-rose-500 hover:text-white cursor-pointer"
           >
             <X size={11} strokeWidth={2.4} />
           </button>
@@ -855,14 +860,16 @@ export function MacWindow({
       {/* Window Body with Bouncy Spring Scroll - Pure Native Interaction, Never Drags Window */}
       {!collapsed && (
         <div
-          className={`mac-window-body flex-1 min-h-0 overflow-y-auto overflow-x-hidden mac-scrollbar bg-[#ffffff] p-3.5 sm:p-6 ${
+          className={`mac-window-body flex-1 min-h-0 overflow-y-auto overflow-x-hidden mac-scrollbar bg-transparent p-3.5 sm:p-6 ${
             isMaxActive && !isCompact && !isShort ? 'pb-16 sm:pb-16' : 'pb-6 sm:pb-8'
-          } text-[#111111] overscroll-contain select-text cursor-auto dark:bg-[#000000] dark:text-[#d4d4d8]`}
+          } text-slate-200 overscroll-contain select-text cursor-auto`}
         >
           {children}
         </div>
       )}
     </motion.div>
+    )}
+    </AnimatePresence>
   );
 }
 

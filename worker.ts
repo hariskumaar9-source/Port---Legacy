@@ -950,6 +950,10 @@ export default {
     }
 
     // Signed session status endpoint (checks owner vs 5-minute guest timeout)
+    if (url.pathname === '/api/health' && request.method === 'GET') {
+      return jsonResponse({ ok: true, status: 'healthy', ts: Date.now() }, 200);
+    }
+
     if (url.pathname === '/api/session' && request.method === 'GET') {
       const existingToken = readCookie(request, SESSION_COOKIE_NAME);
       const checked = await verifySessionToken(existingToken, env);

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   ExternalLink,
@@ -629,11 +630,16 @@ export function CaseStudyModal({
     }
   }, [isOpen]);
 
-  if (!isOpen || !study) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[999] flex items-center justify-center bg-[#060814]/70 p-2.5 sm:p-5 backdrop-blur-md select-none transition-opacity duration-300"
+    <AnimatePresence>
+    {isOpen && study && (
+    <motion.div
+      key="case-study-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-[#060814]/70 p-2.5 sm:p-5 backdrop-blur-md select-none"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => e.stopPropagation()}
@@ -644,7 +650,13 @@ export function CaseStudyModal({
         }
       }}
     >
-      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-[22px] border border-white/14 bg-[#12152a]/92 text-slate-100 shadow-[0_28px_80px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.965, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.975, y: 6 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-[22px] border border-white/14 bg-[#12152a]/92 text-slate-100 shadow-[0_28px_80px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl mac-window-frame"
+      >
         {/* Portfolio OS Cosmic Glass Title Bar */}
         <div className="flex h-10 items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 shrink-0">
           <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
@@ -982,7 +994,9 @@ export function CaseStudyModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+    )}
+    </AnimatePresence>
   );
 }

@@ -28,6 +28,12 @@ import {
 import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
 import { trackPortfolioActivity } from '@/lib/activity-tracker';
 import {
+  checkBackendHealthReadOnly,
+  subscribeSiblingAgents,
+  sweepOsWindowOverlaps,
+  type SiblingTelemetry,
+} from '@/lib/sibling-agents';
+import {
   AlertCircle,
   ArrowDown,
   ArrowRight,
@@ -665,32 +671,57 @@ function Home() {
     disclaimer: boolean;
   };
 
-  // Window State Management (Persisted to localStorage)
-  const [windows, setWindows] = useState<WindowState>(() => {
-    const defaults: WindowState = {
-      sysinfo: true,
-      about: true,
-      work: false,
-      experience: false,
-      skills: false,
-      contact: false,
-      trash: false,
-      games: false,
-      disclaimer: false,
-    };
-    try {
-      const saved = window.localStorage.getItem('haris-os-windows');
-      return saved ? ({ ...defaults, ...JSON.parse(saved) } as WindowState) : defaults;
-    } catch {
-      return defaults;
-    }
+  // Sibling Sentinel telemetry + OS Sentinel live overlap sweep & read-only backend monitor
+  const osRootRef = useRef<HTMLDivElement | null>(null);
+  const [sentinelStatus, setSentinelStatus] = useState<SiblingTelemetry>({
+    roomOk: true,
+    osOk: true,
+    backendOk: true,
+    roomFixes: 0,
+    osFixes: 0,
+    blockedAttempts: 0,
+    lastRoomCheck: 0,
+    lastOsCheck: 0,
+    lastBackendCheck: 0,
   });
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('haris-os-windows', JSON.stringify(windows));
-    } catch {}
-  }, [windows]);
+    const unsub = subscribeSiblingAgents(setSentinelStatus);
+    void checkBackendHealthReadOnly();
+    const healthTimer = window.setInterval(() => {
+      void checkBackendHealthReadOnly();
+    }, 60_000);
+    return () => {
+      unsub();
+      window.clearInterval(healthTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (viewMode !== 'os') return undefined;
+    const runSweep = () => sweepOsWindowOverlaps(osRootRef.current);
+    const t0 = window.setTimeout(runSweep, 220);
+    const iv = window.setInterval(runSweep, 1600);
+    window.addEventListener('resize', runSweep);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearInterval(iv);
+      window.removeEventListener('resize', runSweep);
+    };
+  }, [viewMode]);
+
+  // Clean landing state: visitors always start on the Portfolio OS Desktop ("Work, in focus." + Launcher)
+  const [windows, setWindows] = useState<WindowState>({
+    sysinfo: false,
+    about: false,
+    work: false,
+    experience: false,
+    skills: false,
+    contact: false,
+    trash: false,
+    games: false,
+    disclaimer: false,
+  });
 
   const [topZ, setTopZ] = useState(12);
   const [zIndices, setZIndices] = useState<Record<string, number>>({
@@ -1446,6 +1477,7 @@ function Home() {
             }
           >
             <motion.div
+              ref={osRootRef}
               animate={
                 powerOn
                   ? { scaleY: 1, scaleX: 1, opacity: 1, filter: 'none' }
@@ -1645,8 +1677,19 @@ function Home() {
                       </div>
 
                       <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                        <span>09 Apps</span>
-                        <span>Portfolio Workspace</span>
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              sentinelStatus.roomOk && sentinelStatus.osOk && sentinelStatus.backendOk
+                                ? 'bg-emerald-400'
+                                : 'bg-amber-400'
+                            }`}
+                          />
+                          <span>
+                            {sentinelStatus.roomOk && sentinelStatus.osOk ? '2/2 Guardians OK' : 'Guarding'}
+                          </span>
+                        </span>
+                        <span>{sentinelStatus.backendOk ? 'Edge OK' : 'Offline'}</span>
                       </div>
                     </div>
                   </div>
@@ -2518,16 +2561,16 @@ function Home() {
               </div>
             )}
 
-            {/* Dedicated Bottom Fluid Light Frosted-Glass Bar for Mobile, Landscape Mobile & Car Dashboards */}
+            {/* Dedicated Bottom Cosmic Indigo Glass Bar for Mobile, Landscape Mobile & Car Dashboards */}
             {isFullscreenOs && (
-            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t border-white/75 bg-white/78 px-2.5 py-2 backdrop-blur-2xl shadow-[0_-8px_24px_rgba(15,23,42,0.08)] shrink-0 z-40">
+            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t border-white/10 bg-[#0d1022]/90 px-2.5 py-2 backdrop-blur-2xl shrink-0 z-40">
               <button
                 type="button"
                 onClick={() => {
                   retroAudio.windowClose();
                   setViewMode('room');
                 }}
-                className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full bg-slate-900 px-3 text-[10px] font-semibold leading-none text-white shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-600 active:scale-95 cursor-pointer"
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full bg-[#dff472] px-3 text-[10px] font-semibold leading-none text-[#0b0e1c] shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#ecff8d] active:scale-95 cursor-pointer"
               >
                 <span>↩ Room</span>
               </button>
@@ -2541,8 +2584,8 @@ function Home() {
                   }}
                   className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-[10px] font-semibold leading-none backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer ${
                     !tvMuted
-                      ? 'border-blue-500/30 bg-blue-500/15 text-blue-700'
-                      : 'border-slate-900/10 bg-white/75 text-slate-700'
+                      ? 'border-[#dff472]/40 bg-[#dff472]/15 text-[#dff472]'
+                      : 'border-white/12 bg-white/[0.06] text-slate-200'
                   }`}
                 >
                   <span>{tvMuted ? '🔇 9.1.6' : '🔊 9.1.6'}</span>
@@ -2555,8 +2598,8 @@ function Home() {
                   }}
                   className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-[10px] font-semibold leading-none backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer ${
                     powerOn
-                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700'
-                      : 'border-rose-500/30 bg-rose-500/15 text-rose-700'
+                      ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                      : 'border-rose-400/35 bg-rose-500/15 text-rose-300'
                   }`}
                 >
                   <span>⏻ {powerOn ? 'ON' : 'OFF'}</span>

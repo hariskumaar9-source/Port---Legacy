@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { retroAudio } from './retro-os';
 import { kanyeStrongerPlayer } from '@/lib/kanye-stronger-8bit';
+import { runRoomSentinelAction } from '@/lib/sibling-agents';
 
 export type RoomAction =
   | { type: 'enter-os'; windowId?: string }
@@ -1153,17 +1154,20 @@ export function MacintoshRoom3D({
         console.warn('Some assets failed to load:', Array.from(failedAssets));
       }
       if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
-      // Self-healing runtime layout & overlap guard: executes automatically on every load/hard-reload
-      // so zero 3D overlaps, floating models, or camera-blocking props can ever slip into view!
+      // Room Sentinel (guarded sibling agent): runs automatically on every load/hard-reload
+      // Strictly scoped to layout/overlap repair only — zero access to auth, cookies, or visitor data!
       try {
         scene.updateMatrixWorld(true);
-        // 1. Keep Sakura tree tucked cleanly into front-left corner out of central camera corridor (|x| < 1.8 && z > 3.2)
-        if (Math.abs(sakuraGroup.position.x) < 1.8 && sakuraGroup.position.z > 3.2) {
-          sakuraGroup.position.set(-3.68, 0, 4.92);
-        }
-        // 2. Ensure Vegeta sits cleanly right of the right desk speaker with >= 6cm gap and stays on tabletop
-        const rightDeskSpk = speakerModelSlots.find((s) => s.label.includes('Front-Right Monitor'))?.grp;
-        if (rightDeskSpk) {
+        runRoomSentinelAction('fix_sakura_corridor', () => {
+          if (Math.abs(sakuraGroup.position.x) < 1.8 && sakuraGroup.position.z > 3.2) {
+            sakuraGroup.position.set(-3.68, 0, 4.92);
+            return true;
+          }
+          return false;
+        });
+        runRoomSentinelAction('fix_desk_spacing', () => {
+          const rightDeskSpk = speakerModelSlots.find((s) => s.label.includes('Front-Right Monitor'))?.grp;
+          if (!rightDeskSpk) return false;
           const spkBox = new THREE.Box3().setFromObject(rightDeskSpk);
           const vegBox = new THREE.Box3().setFromObject(vegetaSlot);
           if (spkBox.max.x > spkBox.min.x && vegBox.max.x > vegBox.min.x) {
@@ -1172,25 +1176,34 @@ export function MacintoshRoom3D({
               const shiftX = minSafeX - vegBox.min.x;
               const maxCenterX = 1.425 - (vegBox.max.x - vegBox.min.x) * 0.5 - 0.02;
               vegetaSlot.position.x = Math.min(maxCenterX, vegetaSlot.position.x + shiftX);
+              return true;
             }
           }
-        }
-        // 3. Guarantee floor-mounted props sit strictly flush on y = 0 (never floating or sunken)
-        for (const obj of [chairGroup, jaguarGroup, sofaGroup, bedGroup, signGroup, sakuraGroup, lanternGroup]) {
-          obj.updateMatrixWorld(true);
-          const b = new THREE.Box3().setFromObject(obj);
-          if (isFinite(b.min.y) && Math.abs(b.min.y) > 0.01 && Math.abs(b.min.y) < 0.35) {
-            obj.position.y -= b.min.y;
+          return false;
+        });
+        runRoomSentinelAction('fix_floor_grounding', () => {
+          let adjusted = false;
+          for (const obj of [chairGroup, jaguarGroup, sofaGroup, bedGroup, signGroup, sakuraGroup, lanternGroup]) {
+            obj.updateMatrixWorld(true);
+            const b = new THREE.Box3().setFromObject(obj);
+            if (isFinite(b.min.y) && Math.abs(b.min.y) > 0.01 && Math.abs(b.min.y) < 0.35) {
+              obj.position.y -= b.min.y;
+              adjusted = true;
+            }
           }
-        }
-        // 4. Verify TV clears laptop & tube light vertically; auto-nudge TV if needed
-        const tvBox = new THREE.Box3().setFromObject(tvGroup);
-        if (isFinite(tvBox.max.y) && tvBox.max.y > 4.0) {
-          tvGroup.position.y -= tvBox.max.y - 4.0;
-        }
+          return adjusted;
+        });
+        runRoomSentinelAction('fix_tv_clearance', () => {
+          const tvBox = new THREE.Box3().setFromObject(tvGroup);
+          if (isFinite(tvBox.max.y) && tvBox.max.y > 4.0) {
+            tvGroup.position.y -= tvBox.max.y - 4.0;
+            return true;
+          }
+          return false;
+        });
         scene.updateMatrixWorld(true);
       } catch (guardErr) {
-        console.warn('[Self-Heal Layout Guard]', guardErr);
+        console.warn('[Room Sentinel]', guardErr);
       }
       // Pre-compile shaders & render 4 warm-up frames so every texture/buffer is resident on the GPU
       onLoadProgress?.(99);
