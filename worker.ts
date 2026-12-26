@@ -1292,7 +1292,23 @@ export default {
     }
 
     const assetRes = await env.ASSETS.fetch(request);
-    return withSecurityHeaders(assetRes);
+    const securedRes = withSecurityHeaders(assetRes);
+    if (
+      securedRes.ok &&
+      (url.pathname.startsWith('/models/') ||
+        url.pathname.startsWith('/textures/') ||
+        url.pathname.startsWith('/posters/') ||
+        url.pathname.startsWith('/presentations/'))
+    ) {
+      const cachedHeaders = new Headers(securedRes.headers);
+      cachedHeaders.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      return new Response(securedRes.body, {
+        status: securedRes.status,
+        statusText: securedRes.statusText,
+        headers: cachedHeaders,
+      });
+    }
+    return securedRes;
   },
 
   async scheduled(_controller: unknown, env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }): Promise<void> {

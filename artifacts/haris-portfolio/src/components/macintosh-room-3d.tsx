@@ -1039,6 +1039,7 @@ export function MacintoshRoom3D({
   const focusedOnSofaRef = useRef(false);
   const [focusedOnVegeta, setFocusedOnVegeta] = useState(false);
   const focusedOnVegetaRef = useRef(false);
+  const [failedGlbCount, setFailedGlbCount] = useState(0);
   const [focusedPoster, setFocusedPoster] = useState<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -1153,10 +1154,14 @@ export function MacintoshRoom3D({
     };
 
     const tryFinishLoading = () => {
-      if (!setupComplete || allReadyFired || lastTotal === 0 || lastLoaded < lastTotal) return;
+      if (disposed || !setupComplete || allReadyFired || lastTotal === 0 || lastLoaded < lastTotal) return;
       allReadyFired = true;
+      const failedGlbs = Array.from(failedAssets).filter((u) => u.includes('.glb'));
       if (failedAssets.size > 0) {
         console.warn('Some assets failed to load:', Array.from(failedAssets));
+      }
+      if (failedGlbs.length >= 2) {
+        setFailedGlbCount(failedGlbs.length);
       }
       if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
       // Room Sentinel (guarded sibling agent): runs automatically on every load/hard-reload
@@ -1228,18 +1233,21 @@ export function MacintoshRoom3D({
       });
     };
 
+    let disposed = false;
+    const retryTimers = new Set<number>();
     const roomLoadingMgr = new THREE.LoadingManager();
     roomLoadingMgr.onStart = (_url, loaded, total) => {
-      reportProgress(loaded, total);
+      if (!disposed) reportProgress(loaded, total);
     };
     roomLoadingMgr.onProgress = (_url, loaded, total) => {
-      reportProgress(loaded, total);
+      if (!disposed) reportProgress(loaded, total);
     };
     roomLoadingMgr.onError = (url) => {
       failedAssets.add(url);
       console.warn('Asset failed to load:', url);
     };
     roomLoadingMgr.onLoad = () => {
+      if (disposed) return;
       // Wait a short beat in case another loader starts synchronously inside an onLoaded callback
       if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
       gpuReadyTimer = window.setTimeout(() => {
@@ -1935,7 +1943,67 @@ export function MacintoshRoom3D({
       '🐱 Felix: *Grooming paws*',
     ];
     let felixMoodIdx = 0;
-    const gltfLoader = new GLTFLoader(roomLoadingMgr);
+    const rawGltfLoader = new GLTFLoader();
+    const glbQueue: Array<() => void> = [];
+    let activeGlbLoads = 0;
+    const maxConcurrentGlbs = isMobileOrTablet ? 4 : 8;
+    const pumpGlbQueue = () => {
+      while (!disposed && activeGlbLoads < maxConcurrentGlbs && glbQueue.length > 0) {
+        const nextJob = glbQueue.shift()!;
+        activeGlbLoads++;
+        nextJob();
+      }
+    };
+    const gltfLoader = {
+      load(
+        url: string,
+        onLoad: (gltf: Parameters<Parameters<GLTFLoader['load']>[1]>[0]) => void,
+        _onProgress?: (event: ProgressEvent<EventTarget>) => void,
+        onError?: (err: unknown) => void
+      ) {
+        roomLoadingMgr.itemStart(url);
+        const attemptLoad = (attempt: number) => {
+          if (disposed) return;
+          const reqUrl = attempt === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}retry=${attempt}`;
+          rawGltfLoader.load(
+            reqUrl,
+            (gltf) => {
+              if (disposed) return;
+              activeGlbLoads = Math.max(0, activeGlbLoads - 1);
+              try {
+                onLoad(gltf);
+              } catch (cbErr) {
+                console.warn('GLB callback error:', url, cbErr);
+              }
+              roomLoadingMgr.itemEnd(url);
+              pumpGlbQueue();
+            },
+            undefined,
+            (err) => {
+              if (disposed) return;
+              if (attempt < 2) {
+                const delayMs = attempt === 0 ? 550 : 1500;
+                const tid = window.setTimeout(() => {
+                  retryTimers.delete(tid);
+                  attemptLoad(attempt + 1);
+                }, delayMs);
+                retryTimers.add(tid);
+                return;
+              }
+              activeGlbLoads = Math.max(0, activeGlbLoads - 1);
+              failedAssets.add(url);
+              roomLoadingMgr.itemError(url);
+              roomLoadingMgr.itemEnd(url);
+              console.warn('GLB failed after retries:', url, err);
+              onError?.(err);
+              pumpGlbQueue();
+            }
+          );
+        };
+        glbQueue.push(() => attemptLoad(0));
+        pumpGlbQueue();
+      },
+    };
     const tryLoadBlenderGlb = (
       url: string,
       targetGroup: THREE.Group,
@@ -5065,6 +5133,9 @@ export function MacintoshRoom3D({
     animate();
 
     return () => {
+      disposed = true;
+      retryTimers.forEach((tid) => window.clearTimeout(tid));
+      retryTimers.clear();
       if (gpuReadyTimer !== null) window.clearTimeout(gpuReadyTimer);
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
@@ -5260,6 +5331,18 @@ export function MacintoshRoom3D({
             className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
+          </button>
+        </div>
+      )}
+
+      {failedGlbCount >= 2 && (
+        <div className="pointer-events-auto absolute top-[62px] left-1/2 z-40 -translate-x-1/2">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-full border border-white/80 bg-white/85 px-4 py-1.5 text-[11px] font-semibold text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.2)] backdrop-blur-2xl hover:bg-slate-900 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+          >
+            ↻ Reload 3D Models ({failedGlbCount} paused)
           </button>
         </div>
       )}
