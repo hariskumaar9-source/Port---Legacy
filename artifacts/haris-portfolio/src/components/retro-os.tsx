@@ -237,35 +237,42 @@ export function MacMenuBar({
   const [searchQuery, setSearchQuery] = useState('');
 
   const allApps = [
-    { id: 'work', label: 'Works', badge: '📁', color: 'from-amber-400 to-orange-500' },
-    { id: 'experience', label: 'Experience', badge: '⌨', color: 'from-emerald-400 to-teal-600' },
-    { id: 'skills', label: 'Skills', badge: '⚙', color: 'from-sky-400 to-blue-600' },
-    { id: 'about', label: 'About', badge: '👤', color: 'from-violet-400 to-purple-600' },
-    { id: 'contact', label: 'Connect', badge: '✉', color: 'from-blue-400 to-cyan-500' },
-    { id: 'games', label: 'Games', badge: '🎮', color: 'from-rose-400 to-red-500' },
-    { id: 'project-modal', label: 'Brief', badge: '✨', color: 'from-indigo-400 to-sky-500' },
-    { id: 'disclaimer', label: 'Notice', badge: '⚖', color: 'from-amber-300 to-yellow-500' },
-    { id: 'trash', label: 'Trash', badge: '🗑', color: 'from-slate-400 to-slate-600' },
+    { id: 'work', label: 'Works', sub: 'Projects & case studies', badge: '📁', color: 'from-amber-400/20 to-orange-500/20 text-amber-300 border-amber-300/25' },
+    { id: 'experience', label: 'Experience', sub: 'Roles & collaborations', badge: '💼', color: 'from-emerald-400/20 to-teal-500/20 text-emerald-300 border-emerald-300/25' },
+    { id: 'skills', label: 'Skills', sub: 'Tools & disciplines', badge: '✦', color: 'from-sky-400/20 to-indigo-500/20 text-sky-300 border-sky-300/25' },
+    { id: 'about', label: 'About', sub: 'The person behind the work', badge: '👤', color: 'from-violet-400/20 to-purple-500/20 text-violet-300 border-violet-300/25' },
+    { id: 'contact', label: 'Connect', sub: 'Start a conversation', badge: '✉', color: 'from-cyan-400/20 to-blue-500/20 text-cyan-300 border-cyan-300/25' },
+    { id: 'games', label: 'Games', sub: 'Take a break from work', badge: '🎮', color: 'from-rose-400/20 to-pink-500/20 text-rose-300 border-rose-300/25' },
+    { id: 'project-modal', label: 'Brief', sub: 'Discuss a project scope', badge: '✨', color: 'from-lime-300/20 to-emerald-400/20 text-[#d8ee57] border-[#d8ee57]/30' },
+    { id: 'disclaimer', label: 'Notice', sub: 'Parody & fair-use details', badge: '⚖', color: 'from-amber-300/20 to-yellow-500/20 text-amber-200 border-amber-200/25' },
+    { id: 'trash', label: 'Trash', sub: 'Discarded drafts', badge: '🗑', color: 'from-slate-400/20 to-slate-500/20 text-slate-300 border-white/15' },
   ];
 
-  const pinnedTop = allApps.slice(0, 6);
   const filteredApps = searchQuery.trim()
-    ? allApps.filter((a) => a.label.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    ? allApps.filter((a) => a.label.toLowerCase().includes(searchQuery.trim().toLowerCase()) || a.sub.toLowerCase().includes(searchQuery.trim().toLowerCase()))
     : allApps;
 
-  const shortTime = (time || '12:45').replace(/\s*(AM|PM)$/i, '');
+  const shortTime = (time || '12:37').replace(/\s*(AM|PM)$/i, '');
 
   return (
     <>
-      {/* Top-Center Floating Clock Pill */}
+      {/* Top-Left Brand Badge — Acid-Lime Icon + Portfolio OS */}
+      <div className="pointer-events-none absolute top-2.5 left-3 z-30 flex items-center gap-2 select-none">
+        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#dff472] text-[12px] font-bold text-[#0c0f1d] shadow-[0_4px_14px_rgba(216,238,87,0.35)]">
+          ✦
+        </div>
+        <span className="text-[12px] font-semibold tracking-tight text-white">Portfolio OS</span>
+      </div>
+
+      {/* Top-Center Cosmic Glass Clock Pill */}
       <div className="pointer-events-none absolute top-2.5 left-1/2 z-30 -translate-x-1/2 select-none">
-        <div className="rounded-full border border-white/85 bg-white/72 px-4 py-1 text-[11px] font-bold tracking-tight text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl tabular-nums transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+        <div className="rounded-full border border-white/12 bg-[#14172b]/65 px-4 py-1 text-[11px] font-semibold tracking-wide text-slate-100 shadow-[0_8px_24px_rgba(3,5,16,0.45)] backdrop-blur-2xl tabular-nums">
           {shortTime}
         </div>
       </div>
 
-      {/* Top-Right Floating System Status Pill */}
-      <div className="pointer-events-auto absolute top-2.5 right-2.5 z-30 flex items-center gap-1 rounded-full border border-white/85 bg-white/72 px-2.5 py-1 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl select-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      {/* Top-Right Cosmic Glass Status Pill */}
+      <div className="pointer-events-auto absolute top-2.5 right-2.5 z-30 flex items-center gap-1 rounded-full border border-white/12 bg-[#14172b]/65 px-2 py-1 text-slate-200 shadow-[0_8px_24px_rgba(3,5,16,0.45)] backdrop-blur-2xl select-none">
         <button
           type="button"
           onClick={() => {
@@ -274,7 +281,7 @@ export function MacMenuBar({
           }}
           title="Toggle Screen Effect"
           className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
-            crtEnabled ? 'bg-blue-500/15 text-blue-600' : 'hover:bg-slate-900/8'
+            crtEnabled ? 'bg-[#dff472]/15 text-[#dff472]' : 'hover:bg-white/10 text-slate-300'
           }`}
         >
           <Tv size={12} />
@@ -286,7 +293,7 @@ export function MacMenuBar({
             retroAudio.click();
           }}
           title="Toggle Audio"
-          className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/8 cursor-pointer"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-slate-300 hover:bg-white/10 cursor-pointer"
         >
           {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />}
         </button>
@@ -298,89 +305,74 @@ export function MacMenuBar({
               onEnterRoom();
             }}
             title="Back to 3D Room"
-            className="rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-blue-600 cursor-pointer"
+            className="rounded-full border border-white/12 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-[#dff472] hover:text-[#0b0e1c] transition-colors cursor-pointer"
           >
             Room
           </button>
         )}
       </div>
 
-      {/* Centered Airy Light Frosted-Glass Start Menu (Matches Reference Image!) */}
+      {/* Floating Portfolio OS Cosmic Glass Launcher (matches target screen pixel-for-pixel!) */}
       {startOpen && (
         <div
-          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,470px)] -translate-x-1/2 overflow-hidden rounded-[26px] border border-white/85 bg-white/72 p-4 sm:p-5 text-slate-900 shadow-[0_24px_64px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl select-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,540px)] -translate-x-1/2 overflow-hidden rounded-[24px] border border-white/14 bg-[#14172d]/85 p-4 sm:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl select-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         >
-          <div className="grid grid-cols-1 @[460px]:grid-cols-[1.15fr_1fr] gap-4">
-            {/* Left Column: All apps + Search Pill */}
-            <div className="flex flex-col justify-between gap-2.5">
-              <div>
-                <div className="mb-2 px-1 text-[12px] font-bold tracking-tight text-slate-900">All apps</div>
-                <div className="no-scrollbar flex max-h-[190px] flex-col gap-0.5 overflow-y-auto pr-1">
-                  {filteredApps.map((app) => (
-                    <button
-                      key={app.id}
-                      type="button"
-                      onClick={() => {
-                        retroAudio.windowOpen();
-                        onOpenWindow(app.id);
-                        setStartOpen(false);
-                      }}
-                      className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/70 cursor-pointer"
-                    >
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${app.color} text-[11px] text-white shadow-sm`}>
-                        {app.badge}
-                      </span>
-                      <span className="truncate text-[12px] font-medium text-slate-800">{app.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 shadow-sm">
-                <span className="text-[11px] text-slate-500">⌕</span>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search"
-                  className="w-full bg-transparent text-[11px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Launcher / 01</div>
+              <div className="text-[18px] font-bold tracking-tight text-white leading-tight">All apps</div>
             </div>
+            <div className="flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5">
+              <span className="text-[11px] text-slate-400">⌕</span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search apps"
+                className="w-28 sm:w-36 bg-transparent text-[11px] font-medium text-white placeholder:text-slate-400 focus:outline-none"
+              />
+            </div>
+          </div>
 
-            {/* Right Column: Pinned 3x2 Grid + Weather Card + Mail Card */}
-            <div className="hidden @[460px]:flex flex-col gap-2.5">
-              <div className="grid grid-cols-3 gap-2">
-                {pinnedTop.map((app) => (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => {
-                      retroAudio.windowOpen();
-                      onOpenWindow(app.id);
-                      setStartOpen(false);
-                    }}
-                    title={app.label}
-                    className="flex h-11 items-center justify-center rounded-xl transition-transform hover:scale-105 hover:bg-white/60 cursor-pointer"
-                  >
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br ${app.color} text-sm text-white shadow-md`}>
+          <div className="grid grid-cols-1 @[480px]:grid-cols-[1.2fr_0.95fr] gap-3">
+            {/* Left Column: Rich Stacked App List */}
+            <div className="no-scrollbar flex max-h-[215px] flex-col gap-1 overflow-y-auto pr-0.5">
+              {filteredApps.map((app) => (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => {
+                    retroAudio.windowOpen();
+                    onOpenWindow(app.id);
+                    setStartOpen(false);
+                  }}
+                  className="group flex items-center justify-between gap-2.5 rounded-2xl border border-transparent px-2.5 py-2 text-left transition-all duration-200 hover:border-white/12 hover:bg-white/[0.07] cursor-pointer"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border bg-gradient-to-br ${app.color} text-[13px]`}>
                       {app.badge}
                     </span>
-                  </button>
-                ))}
-              </div>
+                    <div className="min-w-0 leading-tight">
+                      <div className="truncate text-[12px] font-semibold text-white">{app.label}</div>
+                      <div className="truncate text-[10px] text-slate-400">{app.sub}</div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-slate-500 transition-colors group-hover:text-[#dff472]">›</span>
+                </button>
+              ))}
+            </div>
 
-              {/* Vibrant Blue Weather Widget Card */}
-              <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#64a6ff] to-[#3f7cf5] p-3.5 text-white shadow-[0_10px_24px_rgba(59,130,246,0.3)]">
-                <div className="flex items-center justify-between text-[10px] font-medium text-white/90">
-                  <span>⌖ Chennai</span>
-                  <span className="h-5 w-5 rounded-full bg-gradient-to-br from-yellow-300 to-orange-400 shadow-sm" />
+            {/* Right Column: Weather + Mail + Room/Games */}
+            <div className="hidden @[480px]:flex flex-col gap-2.5">
+              <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-indigo-300/20 bg-gradient-to-br from-[#37467c]/70 via-[#2a3362]/75 to-[#1f264e]/85 p-3.5 text-white shadow-inner">
+                <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-indigo-200/80">
+                  <span>Chennai</span>
+                  <span className="text-[13px]">☼</span>
                 </div>
-                <div className="my-1 text-[28px] font-bold leading-none tracking-tight tabular-nums">80°</div>
-                <div className="text-[10px] font-medium text-white/80">72°/86° · Sunny</div>
+                <div className="my-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums">80°</div>
+                <div className="text-[10px] text-indigo-200/75">72°/86° · Sunny</div>
               </div>
 
-              {/* White Outlook / Mail Quick Card */}
               <button
                 type="button"
                 onClick={() => {
@@ -388,31 +380,52 @@ export function MacMenuBar({
                   onOpenWindow('contact');
                   setStartOpen(false);
                 }}
-                className="flex flex-col gap-1 rounded-2xl border border-white/80 bg-white/82 p-3 text-left shadow-sm transition-colors hover:bg-white cursor-pointer"
+                className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
               >
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-white">
                   <span>Mail</span>
-                  <span className="text-blue-500">✉</span>
+                  <span className="text-[#dff472]">✉</span>
                 </div>
-                <span className="text-[10px] text-slate-500">Start a conversation</span>
+                <span className="text-[10px] text-slate-400">Start a conversation</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  retroAudio.windowOpen();
+                  onOpenWindow('games');
+                  setStartOpen(false);
+                }}
+                className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
+              >
+                <div className="flex items-center justify-between text-[11px] font-semibold text-white">
+                  <span>Games</span>
+                  <span className="text-sky-300">🎮</span>
+                </div>
+                <span className="text-[10px] text-slate-400">Take a break from work</span>
               </button>
             </div>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-2.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            <span>{String(allApps.length).padStart(2, '0')} Apps</span>
+            <span>Portfolio Workspace</span>
           </div>
         </div>
       )}
 
       {/* Bottom Floating Tri-Pill Bar (Left Music, Center Dock, Right Quick Actions) */}
       <div className="mac-safe-bottom pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-40 flex items-center justify-between gap-2 select-none">
-        {/* Bottom-Left Live Room TV Control Pill */}
-        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-1.5 rounded-full border border-white/85 bg-white/75 px-2.5 py-1.5 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
-          <div className="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-fuchsia-500 via-indigo-500 to-cyan-400 shadow-sm flex items-center justify-center text-[11px] text-white font-bold">
+        {/* Bottom-Left Live Room TV Control Pill — Dark Cosmic Glass */}
+        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-1.5 rounded-full border border-white/12 bg-[#14172b]/72 px-2.5 py-1.5 text-slate-100 shadow-[0_10px_28px_rgba(3,5,16,0.5)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-[10px] font-semibold text-white tabular-nums">
             {(tvChannelCode || 'CH-01').replace('CH-', '')}
           </div>
           <div className="leading-tight pr-0.5 min-w-[44px]">
-            <div className="text-[10px] font-bold text-slate-900 whitespace-nowrap">
+            <div className="text-[10px] font-semibold text-white whitespace-nowrap">
               {tvChannelCode || 'CH-01'}
             </div>
-            <div className="text-[9px] text-slate-500 whitespace-nowrap">
+            <div className="text-[9px] text-slate-400 whitespace-nowrap">
               {tvPlaying ? (tvMuted ? 'Muted' : 'Playing') : 'Paused'}
             </div>
           </div>
@@ -423,7 +436,7 @@ export function MacMenuBar({
                 retroAudio.click();
                 onPrevTvChannel();
               }}
-              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[9px] font-bold text-slate-700 cursor-pointer transition-colors"
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/12 text-[10px] font-bold text-slate-300 cursor-pointer transition-colors"
               title="Previous TV Channel"
             >
               ‹
@@ -439,7 +452,7 @@ export function MacMenuBar({
                 onToggleBgm();
               }
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/8 hover:bg-slate-900/15 text-[10px] font-bold text-slate-900 cursor-pointer transition-colors"
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white cursor-pointer transition-colors"
             title={tvPlaying ? 'Pause TV Video' : 'Play TV Video'}
           >
             {tvPlaying ?? bgmPlaying ? '❚❚' : '▶'}
@@ -451,7 +464,7 @@ export function MacMenuBar({
                 retroAudio.click();
                 onNextTvChannel();
               }}
-              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[9px] font-bold text-slate-700 cursor-pointer transition-colors"
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/12 text-[10px] font-bold text-slate-300 cursor-pointer transition-colors"
               title="Next TV Channel"
             >
               ›
@@ -464,7 +477,7 @@ export function MacMenuBar({
                 retroAudio.click();
                 onToggleTvMute();
               }}
-              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-900/10 text-[10px] text-slate-700 cursor-pointer transition-colors"
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/12 text-[10px] text-slate-300 cursor-pointer transition-colors"
               title={tvMuted ? 'Unmute TV Audio' : 'Mute TV Audio'}
             >
               {tvMuted ? '🔇' : '🔊'}
@@ -472,8 +485,8 @@ export function MacMenuBar({
           )}
         </div>
 
-        {/* Bottom-Center Main Translucent Dock Pill */}
-        <div className="pointer-events-auto mx-auto flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-2.5 py-1.5 text-slate-800 shadow-[0_10px_28px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+        {/* Bottom-Center Main Cosmic Glass Dock Pill */}
+        <div className="pointer-events-auto mx-auto flex items-center gap-1.5 rounded-full border border-white/12 bg-[#14172b]/75 px-2.5 py-1.5 text-slate-200 shadow-[0_12px_32px_rgba(3,5,16,0.55)] backdrop-blur-2xl">
           <button
             type="button"
             onClick={() => {
@@ -481,15 +494,17 @@ export function MacMenuBar({
               setStartOpen((v) => !v);
             }}
             title="All apps"
-            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors cursor-pointer ${
-              startOpen ? 'bg-blue-500/15' : 'hover:bg-slate-900/8'
+            className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+              startOpen
+                ? 'border-[#dff472]/50 bg-[#dff472]/18 text-[#dff472]'
+                : 'border-transparent hover:bg-white/10 text-slate-200'
             }`}
           >
             <span className="grid grid-cols-2 gap-[2px]">
-              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#3b82f6]" />
-              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#60a5fa]" />
-              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#2563eb]" />
-              <span className="h-[8px] w-[8px] rounded-[2px] bg-[#3b82f6]" />
+              <span className={`h-[6px] w-[6px] rounded-[2px] border ${startOpen ? 'border-[#dff472]' : 'border-current'}`} />
+              <span className={`h-[6px] w-[6px] rounded-[2px] border ${startOpen ? 'border-[#dff472]' : 'border-current'}`} />
+              <span className={`h-[6px] w-[6px] rounded-[2px] border ${startOpen ? 'border-[#dff472]' : 'border-current'}`} />
+              <span className={`h-[6px] w-[6px] rounded-[2px] border ${startOpen ? 'border-[#dff472]' : 'border-current'}`} />
             </span>
           </button>
 
@@ -499,7 +514,7 @@ export function MacMenuBar({
               retroAudio.click();
               setStartOpen(true);
             }}
-            className="flex h-8 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-3 text-[11px] font-medium text-slate-500 hover:bg-white cursor-pointer"
+            className="flex h-8 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-medium text-slate-300 hover:bg-white/[0.12] hover:text-white transition-colors cursor-pointer"
           >
             <span>⌕</span>
             <span className="hidden @[480px]:inline pr-3">Search</span>
@@ -513,7 +528,7 @@ export function MacMenuBar({
               onOpenWindow('work');
             }}
             title="Works"
-            className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-slate-900/8 text-[14px] cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-amber-300 hover:bg-white/10 text-[14px] cursor-pointer transition-colors"
           >
             📁
           </button>
@@ -525,9 +540,9 @@ export function MacMenuBar({
               onOpenWindow('experience');
             }}
             title="Experience"
-            className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-slate-900/8 text-[14px] cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-sky-300 hover:bg-white/10 text-[14px] cursor-pointer transition-colors"
           >
-            ⌨
+            💼
           </button>
           <button
             type="button"
@@ -537,14 +552,14 @@ export function MacMenuBar({
               onOpenWindow('games');
             }}
             title="Games"
-            className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-slate-900/8 text-[14px] cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-violet-300 hover:bg-white/10 text-[14px] cursor-pointer transition-colors"
           >
             🎮
           </button>
         </div>
 
-        {/* Bottom-Right Quick Action Pill */}
-        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-1 rounded-full border border-white/75 bg-white/75 px-2 py-1.5 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur-xl">
+        {/* Bottom-Right Quick Action Pill — Dark Cosmic Glass */}
+        <div className="pointer-events-auto hidden @[640px]:flex items-center gap-1 rounded-full border border-white/12 bg-[#14172b]/72 px-2 py-1.5 text-slate-200 shadow-[0_10px_28px_rgba(3,5,16,0.5)] backdrop-blur-2xl">
           <button
             type="button"
             onClick={() => {
@@ -553,9 +568,9 @@ export function MacMenuBar({
               onOpenWindow('project-modal');
             }}
             title="Project Brief"
-            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-slate-900/10 text-[13px] cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#dff472] hover:bg-white/10 text-[13px] cursor-pointer transition-colors"
           >
-            ✨
+            ✦
           </button>
           <button
             type="button"
@@ -565,7 +580,7 @@ export function MacMenuBar({
               onOpenWindow('contact');
             }}
             title="Connect"
-            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-slate-900/10 text-[13px] cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-slate-200 hover:bg-white/10 text-[13px] cursor-pointer transition-colors"
           >
             ✉
           </button>
@@ -771,11 +786,11 @@ export function MacWindow({
         maxHeight: `calc(100% - ${topSafe + bottomDockSafe}px)`,
         touchAction: isCompact || isShort ? 'pan-y' : 'auto',
       }}
-      className="flex flex-col rounded-2xl border border-white/85 bg-white/76 text-slate-900 mac-window-frame overflow-hidden select-text shadow-[0_24px_60px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="flex flex-col rounded-[22px] border border-white/13 bg-[#12152a]/82 text-slate-100 mac-window-frame overflow-hidden select-text shadow-[0_28px_72px_rgba(3,5,16,0.62),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
-      {/* Airy Light Frosted-Glass Title Bar */}
+      {/* Portfolio OS Dark Cosmic Glass Title Bar */}
       <div
-        className={`flex h-9 shrink-0 items-center justify-between gap-2 border-b border-slate-900/8 bg-white/55 px-3 select-none ${
+        className={`flex h-10 shrink-0 items-center justify-between gap-2 border-b border-white/8 bg-white/[0.025] px-4 select-none ${
           !isCompact && !isShort && !isMaxActive ? 'cursor-move' : ''
         }`}
         onPointerDown={(e) => {
@@ -791,14 +806,14 @@ export function MacWindow({
         }}
       >
         {/* Clean Left-Aligned Satoshi Title */}
-        <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
-          <span className="max-w-full truncate text-[11px] sm:text-[12px] font-semibold tracking-tight text-slate-900">
+        <div className="flex flex-1 min-w-0 items-center gap-2 overflow-hidden pointer-events-none">
+          <span className="max-w-full truncate text-[11px] sm:text-[12px] font-medium tracking-tight text-slate-200">
             {title}
           </span>
         </div>
 
-        {/* Right clean subtle controls */}
-        <div className="flex items-center gap-1 shrink-0 text-slate-500">
+        {/* Right subtle circular glass window controls */}
+        <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
           <button
             type="button"
             onClick={(e) => {
@@ -806,7 +821,7 @@ export function MacWindow({
               retroAudio.click();
               setCollapsed((c) => !c);
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-slate-900/8 hover:text-slate-900 cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] hover:bg-white/15 hover:text-white cursor-pointer"
           >
             <Minus size={11} strokeWidth={2.2} />
           </button>
@@ -819,7 +834,7 @@ export function MacWindow({
               dragY.set(0);
               setMaximized((m) => !m);
             }}
-            className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-slate-900/8 hover:text-slate-900 cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] hover:bg-white/15 hover:text-white cursor-pointer"
           >
             <Maximize2 size={10} strokeWidth={2.2} />
           </button>

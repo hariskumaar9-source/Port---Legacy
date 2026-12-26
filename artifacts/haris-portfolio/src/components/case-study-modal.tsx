@@ -633,7 +633,7 @@ export function CaseStudyModal({
 
   return (
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/30 p-2.5 sm:p-5 backdrop-blur-md select-none transition-opacity duration-300"
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-[#060814]/70 p-2.5 sm:p-5 backdrop-blur-md select-none transition-opacity duration-300"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => e.stopPropagation()}
@@ -644,17 +644,17 @@ export function CaseStudyModal({
         }
       }}
     >
-      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-white/75 bg-white/90 text-slate-900 shadow-[0_24px_70px_rgba(15,23,42,0.28)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
-        {/* Airy Light Frosted-Glass Title Bar */}
-        <div className="flex h-10 items-center justify-between border-b border-slate-900/10 bg-white/60 px-3.5 shrink-0">
+      <div className="relative flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-[22px] border border-white/14 bg-[#12152a]/92 text-slate-100 shadow-[0_28px_80px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl mac-window-frame animate-in fade-in zoom-in-95 duration-200">
+        {/* Portfolio OS Cosmic Glass Title Bar */}
+        <div className="flex h-10 items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 shrink-0">
           <div className="flex flex-1 min-w-0 items-center px-1 overflow-hidden pointer-events-none">
-            <span className="text-[11px] sm:text-[12px] font-semibold text-slate-900 truncate max-w-full">
+            <span className="text-[11px] sm:text-[12px] font-semibold text-white truncate max-w-full">
               {study.title}
             </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-full bg-blue-500/12 border border-blue-500/25 px-2 py-0.5 text-[10px] font-bold text-blue-700 tabular-nums">
+            <span className="rounded-full bg-[#dff472]/15 border border-[#dff472]/35 px-2 py-0.5 text-[10px] font-bold text-[#dff472] tabular-nums">
               {study.index}
             </span>
             <button
@@ -663,7 +663,7 @@ export function CaseStudyModal({
                 retroAudio.windowClose();
                 onClose();
               }}
-              className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-500 hover:text-white cursor-pointer"
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-slate-300 hover:bg-rose-500 hover:text-white cursor-pointer"
               title="Close"
             >
               <X size={13} strokeWidth={2.4} />
@@ -671,12 +671,12 @@ export function CaseStudyModal({
           </div>
         </div>
 
-        {/* Airy Light Frosted-Glass Banner Header */}
-        <div className="border-b border-slate-900/10 bg-white/55 px-4 py-2.5 text-slate-900 flex flex-wrap items-center justify-between gap-2 shrink-0 backdrop-blur-xl">
+        {/* Cosmic Glass Banner Header */}
+        <div className="border-b border-white/10 bg-white/[0.025] px-4 py-2.5 text-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0 backdrop-blur-xl">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <span className="text-blue-700">{study.eightBitTheme?.badgeText || '👾 8-BIT RETRO CASE STUDY'}</span>
-            <span className="text-slate-400">|</span>
-            <span className="text-slate-800 text-[11px]">{study.client}</span>
+            <span className="text-[#dff472]">{study.eightBitTheme?.badgeText || '👾 CASE STUDY'}</span>
+            <span className="text-white/30">|</span>
+            <span className="text-slate-200 text-[11px]">{study.client}</span>
           </div>
           <div className="flex items-center gap-2">
             {study.liveUrl && (
@@ -684,7 +684,7 @@ export function CaseStudyModal({
                 href={study.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-900/10 bg-slate-900 px-3 py-1 text-[10px] font-semibold text-white hover:bg-blue-600 transition-colors"
+                className="inline-flex items-center gap-1 rounded-full bg-[#dff472] px-3 py-1 text-[10px] font-semibold text-[#0b0e1c] hover:bg-[#ecff8d] transition-colors"
               >
                 <Globe size={11} /> Live Site <ArrowUpRight size={10} />
               </a>
@@ -694,7 +694,7 @@ export function CaseStudyModal({
                 href={study.userResearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-900/12 bg-white/80 px-3 py-1 text-[10px] font-semibold text-slate-800 hover:bg-white transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-white/[0.08] px-3 py-1 text-[10px] font-semibold text-white hover:bg-white/[0.16] transition-colors"
               >
                 <FileText size={11} /> Notion Research <ArrowUpRight size={10} />
               </a>
@@ -704,7 +704,7 @@ export function CaseStudyModal({
                 href={study.presentationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-blue-500/25 bg-blue-500/15 px-3 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-600 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-white/[0.08] px-3 py-1 text-[10px] font-semibold text-[#dff472] hover:bg-[#dff472] hover:text-[#0b0e1c] transition-colors"
               >
                 <FileText size={11} /> Show Presentation <ArrowUpRight size={10} />
               </a>

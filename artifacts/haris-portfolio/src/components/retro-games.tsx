@@ -467,14 +467,14 @@ export function RetroGamesArcade({
 
   return (
     <div className="space-y-4 text-[#111111]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-slate-900 shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#dff472]/30 bg-[#dff472]/15 text-[#dff472]">
             <Gamepad2 size={18} />
           </div>
           <div>
-            <h2 className="font-bold text-base uppercase tracking-tight text-slate-900">Arcade</h2>
-            <p className="font-mono text-[10px] font-semibold text-slate-600">
+            <h2 className="font-bold text-base uppercase tracking-tight text-white">Arcade</h2>
+            <p className="font-mono text-[10px] font-semibold text-slate-400">
               High scores &amp; wins saved automatically to localStorage
             </p>
           </div>
@@ -489,8 +489,8 @@ export function RetroGamesArcade({
             }}
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
               tab === 'dino'
-                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                : 'border-slate-900/10 bg-white/75 text-slate-800 hover:bg-white'
+                ? 'border-[#dff472]/40 bg-[#dff472] text-[#0b0e1c]'
+                : 'border-white/12 bg-white/[0.06] text-slate-200 hover:bg-white/[0.12]'
             }`}
           >
             🦖 Dino Runner
@@ -503,8 +503,8 @@ export function RetroGamesArcade({
             }}
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
               tab === 'snakes'
-                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                : 'border-slate-900/10 bg-white/75 text-slate-800 hover:bg-white'
+                ? 'border-[#dff472]/40 bg-[#dff472] text-[#0b0e1c]'
+                : 'border-white/12 bg-white/[0.06] text-slate-200 hover:bg-white/[0.12]'
             }`}
           >
             🐍 Snakes &amp; Ladders

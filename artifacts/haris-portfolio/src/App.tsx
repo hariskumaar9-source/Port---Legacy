@@ -1499,9 +1499,157 @@ function Home() {
                 }}
               />
 
-              {/* Desktop Workspace Canvas (Reference Light Frosted Glass Liquid Swirl!) */}
+              {/* Portfolio OS — Deep Cosmic Indigo Wallpaper with Subtle Concentric Wireframe Arcs */}
               <div className="win12-wallpaper relative h-full w-full overflow-hidden">
-                <main className={`relative h-full w-full overflow-hidden pt-11 px-3 sm:px-5 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-18'}`}>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 1200 760"
+                  preserveAspectRatio="xMidYMid slice"
+                  className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.22]"
+                >
+                  <defs>
+                    <linearGradient id="osArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.6" />
+                      <stop offset="50%" stopColor="#60a5fa" stopOpacity="0.35" />
+                      <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.08" />
+                    </linearGradient>
+                  </defs>
+                  {Array.from({ length: 14 }, (_, i) => (
+                    <circle
+                      key={i}
+                      cx={620 + i * 28}
+                      cy={420 + (i % 3) * 14}
+                      r={190 + i * 32}
+                      fill="none"
+                      stroke="url(#osArcGrad)"
+                      strokeWidth="1"
+                    />
+                  ))}
+                </svg>
+
+                <main className={`relative z-10 h-full w-full overflow-hidden pt-12 px-4 sm:px-7 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-20'}`}>
+                  {/* Desktop Hero + Embedded Launcher Card (exact match to target Portfolio OS Desktop screen!) */}
+                  <div className="relative z-0 flex h-full w-full items-center justify-between gap-6 @[760px]:gap-10 px-1 sm:px-4">
+                    {/* Left Editorial Hero */}
+                    <div className="flex max-w-[380px] flex-col items-start gap-3 @[760px]:gap-4">
+                      <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#dff472]" />
+                        <span>Portfolio OS / Desktop</span>
+                      </div>
+                      <h1 className="text-[40px] @[520px]:text-[54px] @[900px]:text-[68px] font-medium leading-[0.96] tracking-[-0.04em] text-white">
+                        Work, in
+                        <br />
+                        focus.
+                      </h1>
+                      <p className="max-w-[300px] text-[12px] @[760px]:text-[13px] leading-relaxed text-slate-300/80">
+                        A desktop for exploring selected projects, experience, and the thinking behind the work.
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => openWindow('work')}
+                          className="inline-flex items-center gap-2 rounded-full bg-[#dff472] px-4 py-2 text-[11px] @[760px]:text-[12px] font-semibold text-[#0b0e1c] shadow-[0_8px_24px_rgba(216,238,87,0.3)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] hover:bg-[#ecff8d] active:scale-95 cursor-pointer"
+                        >
+                          <span>→ Explore work</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openWindow('about')}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/14 bg-white/[0.06] px-4 py-2 text-[11px] @[760px]:text-[12px] font-medium text-slate-100 backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/[0.14] hover:scale-[1.03] active:scale-95 cursor-pointer"
+                        >
+                          <span>About me</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Right Embedded Launcher Panel (visible on wide laptop/desktop screens) */}
+                    <div className="hidden @[700px]:flex w-full max-w-[440px] flex-col rounded-[24px] border border-white/12 bg-[#14172d]/76 p-4 @[900px]:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.58),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Launcher / 01</div>
+                          <div className="text-[18px] font-semibold tracking-tight text-white">All apps</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openWindow('work')}
+                          className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[10px] text-slate-400 hover:bg-white/[0.12] hover:text-white cursor-pointer"
+                        >
+                          <span>⌕</span>
+                          <span>Search apps</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-[1.15fr_0.9fr] gap-3">
+                        <div className="flex flex-col gap-1">
+                          {[
+                            { id: 'work', title: 'Works', sub: 'Projects & case studies', icon: '📁', tint: 'border-amber-300/25 bg-amber-400/12 text-amber-300' },
+                            { id: 'experience', title: 'Experience', sub: 'Roles & collaborations', icon: '💼', tint: 'border-emerald-300/25 bg-emerald-400/12 text-emerald-300' },
+                            { id: 'skills', title: 'Skills', sub: 'Tools & disciplines', icon: '✦', tint: 'border-sky-300/25 bg-sky-400/12 text-sky-300' },
+                            { id: 'about', title: 'About', sub: 'The person behind the work', icon: '👤', tint: 'border-violet-300/25 bg-violet-400/12 text-violet-300' },
+                            { id: 'contact', title: 'Connect', sub: 'Start a conversation', icon: '✉', tint: 'border-cyan-300/25 bg-cyan-400/12 text-cyan-300' },
+                          ].map((app) => (
+                            <button
+                              key={app.id}
+                              type="button"
+                              onClick={() => openWindow(app.id)}
+                              className="group flex items-center justify-between gap-2 rounded-2xl border border-transparent px-2.5 py-2 text-left transition-all duration-200 hover:border-white/12 hover:bg-white/[0.07] cursor-pointer"
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border ${app.tint} text-[12px]`}>
+                                  {app.icon}
+                                </span>
+                                <div className="min-w-0 leading-tight">
+                                  <div className="truncate text-[11px] font-semibold text-white">{app.title}</div>
+                                  <div className="truncate text-[9px] text-slate-400">{app.sub}</div>
+                                </div>
+                              </div>
+                              <span className="text-[11px] text-slate-500 group-hover:text-[#dff472]">›</span>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <div className="flex flex-col justify-between rounded-2xl border border-indigo-300/20 bg-gradient-to-br from-[#3a4a82]/75 via-[#2a3465]/78 to-[#1c2348]/88 p-3 text-white">
+                            <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-indigo-200/80">
+                              <span>Chennai</span>
+                              <span>☼</span>
+                            </div>
+                            <div className="my-1.5 text-[28px] font-semibold leading-none tracking-tight tabular-nums">80°</div>
+                            <div className="text-[9px] text-indigo-200/75">72°/86° · Sunny</div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => openWindow('contact')}
+                            className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-2.5 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between text-[11px] font-semibold text-white">
+                              <span>Mail</span>
+                              <span className="text-[#dff472]">✉</span>
+                            </div>
+                            <span className="text-[9px] text-slate-400">Start a conversation</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setViewMode('room')}
+                            className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-2.5 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between text-[11px] font-semibold text-white">
+                              <span>Room</span>
+                              <span className="text-sky-300">⌂</span>
+                            </div>
+                            <span className="text-[9px] text-slate-400">Back to 3D studio</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                        <span>09 Apps</span>
+                        <span>Portfolio Workspace</span>
+                      </div>
+                    </div>
+                  </div>
 
         {/* Clean minimal desktop canvas — all apps live inside the Start Menu */}
 
