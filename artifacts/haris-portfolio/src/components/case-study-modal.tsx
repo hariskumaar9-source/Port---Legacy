@@ -58,17 +58,17 @@ export const caseStudiesData: CaseStudy[] = [
   {
     id: 'aula-dates',
     index: '00',
-    eyebrow: 'Luxury E-Commerce · Design, Dev & DevOps Security',
+    eyebrow: 'Luxury E-Commerce · UX, CX, Dev & DevOps Security',
     title: 'Aula Dates & Dry Fruits',
-    subtitle: 'Full-Cycle Luxury Storefront: UI/UX Design, Shopify Liquid Engineering & Hardened DevOps Security',
+    subtitle: 'Full-Cycle Luxury Storefront: UX & CX Balance, Shopify Liquid Engineering & Hardened DevOps Security',
     description:
-      'End-to-end luxury e-commerce platform uniting editorial UI/UX design, custom Shopify Liquid development (51-SKU catalog, 4-tier weight matrix, Razorpay checkout, WhatsApp CRM sync, multi-engine SEO), and production DevOps & security hardening (CSP/HSTS, HMAC webhook verification, rate-limited OTP auth, secrets hygiene, and Playwright E2E release gates).',
+      'I crafted both UX and CX for Aula Dates & Dry Fruits — believing a product and customer should balance, one stretch at a time. United custom Shopify Liquid development (51-SKU catalog, 4-tier weight matrix, Razorpay checkout, WhatsApp CRM sync, multi-engine SEO) with production DevOps & security hardening (CSP/HSTS, HMAC webhook verification, rate-limited OTP auth, secrets hygiene, and Playwright E2E release gates).',
     client: 'Aula Dates & Dry Fruits (BNI Member)',
     status: 'Live Production & Secured Storefront',
     year: '2025 — 2026',
-    role: 'Lead UX Designer, Full-Stack Shopify Engineer & DevOps Security',
+    role: 'UX & CX Designer, Full-Stack Shopify Engineer & DevOps Security',
     tags: [
-      'Design Systems & UI/UX',
+      'UX & CX Strategy',
       'Shopify Liquid',
       'Razorpay & OTP Auth',
       'DevOps & Security',
@@ -76,10 +76,10 @@ export const caseStudiesData: CaseStudy[] = [
       'Playwright E2E',
     ],
     tone: 'lime',
-    meta: '12.69 MB · Secured · 2025–26',
+    meta: 'UX · CX · 12.69 MB · Secured',
     liveUrl: 'https://aulacart.com',
     overview:
-      'Owned the full product lifecycle across Design, Development, and DevOps Security for Aula Dates & Dry Fruits. Verified UX and layout integrity across compact Android phones, tall-aspect flagships (Samsung Galaxy S24 Ultra), tablets, desktop, and 4K displays. Reduced the production Shopify theme bundle from 77 MB to 12.69 MB while locking down payment webhooks, OTP authentication, HTTP security headers, and automated Playwright E2E release pipelines.',
+      'Owned both UX and CX alongside Development and DevOps Security for Aula Dates & Dry Fruits — guided by one principle: a product and customer should balance, one stretch at a time. Verified usability and customer journeys across compact Android phones, tall-aspect flagships (Samsung Galaxy S24 Ultra), tablets, desktop, and 4K displays. Reduced the production Shopify theme bundle from 77 MB to 12.69 MB while locking down payment webhooks, OTP authentication, HTTP security headers, and automated Playwright E2E release pipelines.',
     problemStatement:
       'Mobile shoppers on tall-aspect displays faced hero-image cropping and crowded weight selectors driving bulk-gifting drop-offs, while the unoptimized 77 MB theme slowed page loads and lacked hardened checkout webhook verification, strict security headers, and automated release testing.',
     userResearchInsights: [
@@ -690,15 +690,15 @@ export function CaseStudyModal({
             <span className="text-white/30">|</span>
             <span className="text-slate-200 text-[11px]">{study.client}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {study.liveUrl && (
               <a
                 href={study.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full bg-[#dff472] px-3 py-1 text-[10px] font-semibold text-[#0b0e1c] hover:bg-[#ecff8d] transition-colors"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-[#dff472] px-3.5 text-[12px] font-semibold text-[#0b0e1c] hover:bg-[#ecff8d] transition-colors whitespace-nowrap"
               >
-                <Globe size={11} /> Live Site <ArrowUpRight size={10} />
+                <Globe size={12} /> <span>Live Site</span> <ArrowUpRight size={11} />
               </a>
             )}
             {study.userResearchUrl && (
@@ -706,9 +706,9 @@ export function CaseStudyModal({
                 href={study.userResearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-white/[0.08] px-3 py-1 text-[10px] font-semibold text-white hover:bg-white/[0.16] transition-colors"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-3.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] transition-colors whitespace-nowrap"
               >
-                <FileText size={11} /> Notion Research <ArrowUpRight size={10} />
+                <FileText size={12} /> <span>Notion Research</span> <ArrowUpRight size={11} />
               </a>
             )}
             {study.presentationUrl && (
@@ -716,9 +716,9 @@ export function CaseStudyModal({
                 href={study.presentationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-white/[0.08] px-3 py-1 text-[10px] font-semibold text-[#dff472] hover:bg-[#dff472] hover:text-[#0b0e1c] transition-colors"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-3.5 text-[12px] font-semibold text-[#dff472] hover:bg-[#dff472] hover:text-[#0b0e1c] transition-colors whitespace-nowrap"
               >
-                <FileText size={11} /> Show Presentation <ArrowUpRight size={10} />
+                <FileText size={12} /> <span>Show Presentation</span> <ArrowUpRight size={11} />
               </a>
             )}
           </div>
@@ -957,16 +957,16 @@ export function CaseStudyModal({
         </div>
 
         {/* Footer Actions Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 sm:border-t-4 border-black bg-[#ececec] px-4 py-3 shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/12 bg-white/[0.03] px-4 py-3 shrink-0 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-2">
             {study.liveUrl && (
               <a
                 href={study.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-black px-3 py-1.5 text-xs font-bold text-white hover:bg-[#222222]"
+                className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.16] whitespace-nowrap"
               >
-                <Globe size={13} /> Visit Live Website <ExternalLink size={12} />
+                <Globe size={13} /> <span>Visit Live Website</span> <ExternalLink size={12} />
               </a>
             )}
             {study.userResearchUrl && (
@@ -974,9 +974,19 @@ export function CaseStudyModal({
                 href={study.userResearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-black hover:text-white"
+                className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.16] whitespace-nowrap"
               >
-                <FileText size={13} /> Notion User Research <ExternalLink size={12} />
+                <FileText size={13} /> <span>Notion Research</span> <ExternalLink size={12} />
+              </a>
+            )}
+            {study.presentationUrl && (
+              <a
+                href={study.presentationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.08] px-4 text-[12.5px] font-semibold text-[#dff472] hover:bg-[#dff472] hover:text-[#0b0e1c] whitespace-nowrap"
+              >
+                <FileText size={13} /> <span>Show Presentation</span> <ExternalLink size={12} />
               </a>
             )}
           </div>
@@ -988,9 +998,9 @@ export function CaseStudyModal({
                 onClose();
                 onOpenInquire(study.id);
               }}
-              className="mac-button flex items-center gap-1.5 rounded border-2 border-black bg-[#d8ee57] px-4 py-1.5 text-xs font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+              className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#dff472] px-4 text-[12.5px] font-semibold text-[#0b0e1c] hover:bg-[#ecff8d] cursor-pointer whitespace-nowrap"
             >
-              <Sparkles size={13} /> Inquire About Project <ArrowUpRight size={12} />
+              <Sparkles size={13} /> <span>Inquire About Project</span> <ArrowUpRight size={12} />
             </button>
           </div>
         </div>

@@ -189,6 +189,7 @@ export function MacMenuBar({
   onPrevTvChannel,
   onNextTvChannel,
   onToggleTvMute,
+  sentinelStatus,
 }: {
   onOpenWindow: (id: string) => void;
   crtEnabled: boolean;
@@ -215,6 +216,7 @@ export function MacMenuBar({
   onPrevTvChannel?: () => void;
   onNextTvChannel?: () => void;
   onToggleTvMute?: () => void;
+  sentinelStatus?: { roomOk: boolean; osOk: boolean; backendOk: boolean };
 }) {
   const [time, setTime] = useState<string>('');
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -256,17 +258,16 @@ export function MacMenuBar({
 
   return (
     <>
-      {/* Top-Left Brand Badge — Acid-Lime Icon + Portfolio OS */}
-      <div className="pointer-events-none absolute top-2.5 left-3 z-30 flex items-center gap-2 select-none">
-        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#dff472] text-[12px] font-bold text-[#0c0f1d] shadow-[0_4px_14px_rgba(216,238,87,0.35)]">
+      {/* Top-Left Minimal Acid-Lime Sparkle Mark (no Portfolio OS label) */}
+      <div className="pointer-events-none absolute top-2.5 left-3 z-30 flex items-center select-none">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#dff472] text-[13px] font-bold text-[#0c0f1d] shadow-[0_4px_14px_rgba(216,238,87,0.3)]">
           ✦
         </div>
-        <span className="text-[12px] font-semibold tracking-tight text-white">Portfolio OS</span>
       </div>
 
       {/* Top-Center Cosmic Glass Clock Pill */}
       <div className="pointer-events-none absolute top-2.5 left-1/2 z-30 -translate-x-1/2 select-none">
-        <div className="rounded-full border border-white/12 bg-[#14172b]/65 px-4 py-1 text-[11px] font-semibold tracking-wide text-slate-100 shadow-[0_8px_24px_rgba(3,5,16,0.45)] backdrop-blur-2xl tabular-nums">
+        <div className="rounded-full border border-white/15 bg-[#14172b]/75 px-4 py-1 text-[12px] font-semibold tracking-wide text-white shadow-[0_8px_24px_rgba(3,5,16,0.45)] backdrop-blur-2xl tabular-nums">
           {shortTime}
         </div>
       </div>
@@ -312,37 +313,37 @@ export function MacMenuBar({
         )}
       </div>
 
-      {/* Floating Portfolio OS Cosmic Glass Launcher with smooth fade-in / fade-out */}
+      {/* Floating Start Menu Cosmic Glass Launcher with smooth fade-in / fade-out */}
       <AnimatePresence>
       {startOpen && (
         <motion.div
-          key="portfolio-os-launcher"
+          key="start-apps-launcher"
           initial={{ opacity: 0, y: 12, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.975 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,540px)] -translate-x-1/2 overflow-hidden rounded-[24px] border border-white/14 bg-[#14172d]/85 p-4 sm:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl select-none"
+          className="absolute bottom-16 left-1/2 z-40 w-[min(92vw,560px)] -translate-x-1/2 overflow-hidden rounded-[24px] border border-white/16 bg-[#14172d]/90 p-4 sm:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.72),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl select-none"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Launcher / 01</div>
-              <div className="text-[18px] font-bold tracking-tight text-white leading-tight">All apps</div>
+              <div className="font-sub text-[11px] uppercase tracking-[0.14em] text-[#cdd8ec]">Launcher / 01</div>
+              <div className="text-[20px] font-bold tracking-tight text-white leading-tight">All apps</div>
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5">
-              <span className="text-[11px] text-slate-400">⌕</span>
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5">
+              <span className="text-[12px] text-[#cdd8ec]">⌕</span>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search apps"
-                className="w-28 sm:w-36 bg-transparent text-[11px] font-medium text-white placeholder:text-slate-400 focus:outline-none"
+                className="w-32 sm:w-40 bg-transparent text-[12px] font-medium text-white placeholder:text-[#b7c4dc] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 @[480px]:grid-cols-[1.2fr_0.95fr] gap-3">
             {/* Left Column: Rich Stacked App List */}
-            <div className="no-scrollbar flex max-h-[215px] flex-col gap-1 overflow-y-auto pr-0.5">
+            <div className="no-scrollbar flex max-h-[240px] flex-col gap-1 overflow-y-auto pr-0.5">
               {filteredApps.map((app) => (
                 <button
                   key={app.id}
@@ -352,31 +353,31 @@ export function MacMenuBar({
                     onOpenWindow(app.id);
                     setStartOpen(false);
                   }}
-                  className="group flex items-center justify-between gap-2.5 rounded-2xl border border-transparent px-2.5 py-2 text-left transition-all duration-200 hover:border-white/12 hover:bg-white/[0.07] cursor-pointer"
+                  className="group flex items-center justify-between gap-2.5 rounded-2xl border border-transparent px-2.5 py-2 text-left transition-all duration-200 hover:border-white/14 hover:bg-white/[0.08] cursor-pointer"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border bg-gradient-to-br ${app.color} text-[13px]`}>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-gradient-to-br ${app.color} text-[14px]`}>
                       {app.badge}
                     </span>
-                    <div className="min-w-0 leading-tight">
-                      <div className="truncate text-[12px] font-semibold text-white">{app.label}</div>
-                      <div className="truncate text-[10px] text-slate-400">{app.sub}</div>
+                    <div className="min-w-0 leading-snug">
+                      <div className="truncate text-[13.5px] font-semibold text-white">{app.label}</div>
+                      <div className="font-sub truncate text-[12px] text-[#cdd8ec]">{app.sub}</div>
                     </div>
                   </div>
-                  <span className="text-[11px] text-slate-500 transition-colors group-hover:text-[#dff472]">›</span>
+                  <span className="text-[14px] text-[#cdd8ec] transition-colors group-hover:text-[#dff472]">›</span>
                 </button>
               ))}
             </div>
 
-            {/* Right Column: Weather + Mail + Room/Games */}
+            {/* Right Column: Weather + Mail + Games */}
             <div className="hidden @[480px]:flex flex-col gap-2.5">
-              <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-indigo-300/20 bg-gradient-to-br from-[#37467c]/70 via-[#2a3362]/75 to-[#1f264e]/85 p-3.5 text-white shadow-inner">
-                <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-indigo-200/80">
+              <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-indigo-200/25 bg-gradient-to-br from-[#37467c]/75 via-[#2a3362]/80 to-[#1f264e]/90 p-3.5 text-white shadow-inner">
+                <div className="font-sub flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-indigo-100">
                   <span>Chennai</span>
-                  <span className="text-[13px]">☼</span>
+                  <span className="text-[14px]">☼</span>
                 </div>
-                <div className="my-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums">80°</div>
-                <div className="text-[10px] text-indigo-200/75">72°/86° · Sunny</div>
+                <div className="my-1 text-[30px] font-semibold leading-none tracking-tight tabular-nums">80°</div>
+                <div className="font-sub text-[12px] text-indigo-100/90">72°/86° · Sunny</div>
               </div>
 
               <button
@@ -386,13 +387,13 @@ export function MacMenuBar({
                   onOpenWindow('contact');
                   setStartOpen(false);
                 }}
-                className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
+                className="flex flex-col gap-0.5 rounded-2xl border border-white/12 bg-white/[0.06] p-3 text-left transition-all hover:border-white/24 hover:bg-white/[0.1] cursor-pointer"
               >
-                <div className="flex items-center justify-between text-[11px] font-semibold text-white">
+                <div className="flex items-center justify-between text-[13px] font-semibold text-white">
                   <span>Mail</span>
                   <span className="text-[#dff472]">✉</span>
                 </div>
-                <span className="text-[10px] text-slate-400">Start a conversation</span>
+                <span className="font-sub text-[12px] text-[#cdd8ec]">Start a conversation</span>
               </button>
 
               <button
@@ -402,20 +403,31 @@ export function MacMenuBar({
                   onOpenWindow('games');
                   setStartOpen(false);
                 }}
-                className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
+                className="flex flex-col gap-0.5 rounded-2xl border border-white/12 bg-white/[0.06] p-3 text-left transition-all hover:border-white/24 hover:bg-white/[0.1] cursor-pointer"
               >
-                <div className="flex items-center justify-between text-[11px] font-semibold text-white">
+                <div className="flex items-center justify-between text-[13px] font-semibold text-white">
                   <span>Games</span>
                   <span className="text-sky-300">🎮</span>
                 </div>
-                <span className="text-[10px] text-slate-400">Take a break from work</span>
+                <span className="font-sub text-[12px] text-[#cdd8ec]">Take a break from work</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-2.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            <span>{String(allApps.length).padStart(2, '0')} Apps</span>
-            <span>Portfolio Workspace</span>
+          <div className="font-sub mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-2.5 text-[11px] uppercase tracking-[0.12em] text-[#cdd8ec]">
+            <span className="flex items-center gap-1.5">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  !sentinelStatus || (sentinelStatus.roomOk && sentinelStatus.osOk && sentinelStatus.backendOk)
+                    ? 'bg-emerald-400'
+                    : 'bg-amber-400'
+                }`}
+              />
+              <span>
+                {!sentinelStatus || (sentinelStatus.roomOk && sentinelStatus.osOk) ? '2/2 Guardians OK' : 'Guarding'}
+              </span>
+            </span>
+            <span>{String(allApps.length).padStart(2, '0')} Apps · {!sentinelStatus || sentinelStatus.backendOk ? 'Edge OK' : 'Offline'}</span>
           </div>
         </motion.div>
       )}

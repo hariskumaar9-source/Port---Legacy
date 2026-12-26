@@ -93,19 +93,19 @@ const projects: Project[] = [
   {
     id: 'aula-dates',
     index: '00',
-    eyebrow: 'Luxury E-Commerce · Full-Stack & DevOps Security',
+    eyebrow: 'Luxury E-Commerce · UX, CX, Dev & DevOps Security',
     title: 'Aula Dates & Dry Fruits — Flagship Storefront',
     description:
-      'End-to-end luxury e-commerce design, Shopify Liquid development (51-SKU catalog, 77 MB → 12.69 MB), and hardened DevOps security: CSP/HSTS headers, Razorpay HMAC webhook verification, rate-limited OTP portal, WhatsApp CRM sync, multi-engine SEO, and Playwright E2E CI checks.',
+      'Built both UX and CX for Aula Dates & Dry Fruits — because a product and customer should balance, one stretch at a time. Combined editorial Shopify Liquid development (51-SKU catalog, 77 MB → 12.69 MB) with hardened DevOps security: CSP/HSTS headers, Razorpay HMAC webhook verification, rate-limited OTP portal, WhatsApp CRM sync, multi-engine SEO, and Playwright E2E CI checks.',
     tags: [
-      'Design Systems & UI/UX',
+      'UX & CX Strategy',
       'Shopify Liquid',
       'Razorpay & OTP',
       'DevOps & Security',
       'Playwright E2E',
     ],
     tone: 'lime',
-    meta: 'Design · Dev · DevOps · 12.69 MB',
+    meta: 'UX · CX · Dev · DevOps · 12.69 MB',
     liveUrl: 'https://aulacart.com',
   },
   {
@@ -1510,6 +1510,7 @@ function Home() {
                   setTvMuted((m) => !m);
                   showHardwareToast(tvMuted ? '🔊 9.1.6 DOLBY ATMOS: ON' : '🔇 9.1.6 DOLBY ATMOS: MUTED');
                 }}
+                sentinelStatus={sentinelStatus}
               />
 
               {/* CRT Scanline & Vignette Effect */}
@@ -1557,137 +1558,33 @@ function Home() {
                   ))}
                 </svg>
 
-                <main className={`relative z-10 h-full w-full overflow-hidden pt-12 px-4 sm:px-7 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-20'}`}>
-                  {/* Desktop Hero + Embedded Launcher Card (exact match to target Portfolio OS Desktop screen!) */}
-                  <div className="relative z-0 flex h-full w-full items-center justify-between gap-6 @[760px]:gap-10 px-1 sm:px-4">
-                    {/* Left Editorial Hero */}
-                    <div className="flex max-w-[380px] flex-col items-start gap-3 @[760px]:gap-4">
-                      <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#dff472]" />
-                        <span>Portfolio OS / Desktop</span>
-                      </div>
-                      <h1 className="text-[40px] @[520px]:text-[54px] @[900px]:text-[68px] font-medium leading-[0.96] tracking-[-0.04em] text-white">
+                <main className={`relative z-10 h-full w-full overflow-hidden pt-12 px-5 sm:px-10 ${isFullscreenOs ? 'pb-16' : 'pb-16 sm:pb-20'}`}>
+                  {/* Clean Editorial Desktop Hero — all apps open via the Start icon in the dock */}
+                  <div className="relative z-0 flex h-full w-full items-center justify-center @[760px]:justify-start px-1 sm:px-6">
+                    <div className="flex max-w-[460px] flex-col items-start gap-4 @[760px]:gap-5">
+                      <h1 className="text-[46px] @[520px]:text-[60px] @[900px]:text-[74px] font-bold leading-[0.98] tracking-[-0.035em] text-white">
                         Work, in
                         <br />
                         focus.
                       </h1>
-                      <p className="max-w-[300px] text-[12px] @[760px]:text-[13px] leading-relaxed text-slate-300/80">
-                        A desktop for exploring selected projects, experience, and the thinking behind the work.
+                      <p className="font-sub max-w-[380px] text-[15px] @[760px]:text-[17px] leading-[1.6] text-[#dde5f4]">
+                        A clean space for exploring selected projects, experience, and the thinking behind the work. Tap the Start icon below to browse all apps.
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                      <div className="mt-1 flex flex-wrap items-center gap-3">
                         <button
                           type="button"
                           onClick={() => openWindow('work')}
-                          className="inline-flex items-center gap-2 rounded-full bg-[#dff472] px-4 py-2 text-[11px] @[760px]:text-[12px] font-semibold text-[#0b0e1c] shadow-[0_8px_24px_rgba(216,238,87,0.3)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] hover:bg-[#ecff8d] active:scale-95 cursor-pointer"
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#dff472] px-5 text-[14px] font-semibold text-[#0b0e1c] shadow-[0_8px_22px_rgba(216,238,87,0.25)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] hover:bg-[#ecff8d] active:scale-95 cursor-pointer"
                         >
                           <span>→ Explore work</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => openWindow('about')}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-white/14 bg-white/[0.06] px-4 py-2 text-[11px] @[760px]:text-[12px] font-medium text-slate-100 backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/[0.14] hover:scale-[1.03] active:scale-95 cursor-pointer"
+                          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-5 text-[14px] font-medium text-white backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/[0.16] hover:scale-[1.03] active:scale-95 cursor-pointer"
                         >
                           <span>About me</span>
                         </button>
-                      </div>
-                    </div>
-
-                    {/* Right Embedded Launcher Panel (visible on wide laptop/desktop screens) */}
-                    <div className="hidden @[700px]:flex w-full max-w-[440px] flex-col rounded-[24px] border border-white/12 bg-[#14172d]/76 p-4 @[900px]:p-5 text-slate-100 shadow-[0_28px_72px_rgba(3,5,16,0.58),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl">
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Launcher / 01</div>
-                          <div className="text-[18px] font-semibold tracking-tight text-white">All apps</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openWindow('work')}
-                          className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[10px] text-slate-400 hover:bg-white/[0.12] hover:text-white cursor-pointer"
-                        >
-                          <span>⌕</span>
-                          <span>Search apps</span>
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-[1.15fr_0.9fr] gap-3">
-                        <div className="flex flex-col gap-1">
-                          {[
-                            { id: 'work', title: 'Works', sub: 'Projects & case studies', icon: '📁', tint: 'border-amber-300/25 bg-amber-400/12 text-amber-300' },
-                            { id: 'experience', title: 'Experience', sub: 'Roles & collaborations', icon: '💼', tint: 'border-emerald-300/25 bg-emerald-400/12 text-emerald-300' },
-                            { id: 'skills', title: 'Skills', sub: 'Tools & disciplines', icon: '✦', tint: 'border-sky-300/25 bg-sky-400/12 text-sky-300' },
-                            { id: 'about', title: 'About', sub: 'The person behind the work', icon: '👤', tint: 'border-violet-300/25 bg-violet-400/12 text-violet-300' },
-                            { id: 'contact', title: 'Connect', sub: 'Start a conversation', icon: '✉', tint: 'border-cyan-300/25 bg-cyan-400/12 text-cyan-300' },
-                          ].map((app) => (
-                            <button
-                              key={app.id}
-                              type="button"
-                              onClick={() => openWindow(app.id)}
-                              className="group flex items-center justify-between gap-2 rounded-2xl border border-transparent px-2.5 py-2 text-left transition-all duration-200 hover:border-white/12 hover:bg-white/[0.07] cursor-pointer"
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border ${app.tint} text-[12px]`}>
-                                  {app.icon}
-                                </span>
-                                <div className="min-w-0 leading-tight">
-                                  <div className="truncate text-[11px] font-semibold text-white">{app.title}</div>
-                                  <div className="truncate text-[9px] text-slate-400">{app.sub}</div>
-                                </div>
-                              </div>
-                              <span className="text-[11px] text-slate-500 group-hover:text-[#dff472]">›</span>
-                            </button>
-                          ))}
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                          <div className="flex flex-col justify-between rounded-2xl border border-indigo-300/20 bg-gradient-to-br from-[#3a4a82]/75 via-[#2a3465]/78 to-[#1c2348]/88 p-3 text-white">
-                            <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-indigo-200/80">
-                              <span>Chennai</span>
-                              <span>☼</span>
-                            </div>
-                            <div className="my-1.5 text-[28px] font-semibold leading-none tracking-tight tabular-nums">80°</div>
-                            <div className="text-[9px] text-indigo-200/75">72°/86° · Sunny</div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => openWindow('contact')}
-                            className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-2.5 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
-                          >
-                            <div className="flex items-center justify-between text-[11px] font-semibold text-white">
-                              <span>Mail</span>
-                              <span className="text-[#dff472]">✉</span>
-                            </div>
-                            <span className="text-[9px] text-slate-400">Start a conversation</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setViewMode('room')}
-                            className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/[0.045] p-2.5 text-left transition-all hover:border-white/20 hover:bg-white/[0.08] cursor-pointer"
-                          >
-                            <div className="flex items-center justify-between text-[11px] font-semibold text-white">
-                              <span>Room</span>
-                              <span className="text-sky-300">⌂</span>
-                            </div>
-                            <span className="text-[9px] text-slate-400">Back to 3D studio</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              sentinelStatus.roomOk && sentinelStatus.osOk && sentinelStatus.backendOk
-                                ? 'bg-emerald-400'
-                                : 'bg-amber-400'
-                            }`}
-                          />
-                          <span>
-                            {sentinelStatus.roomOk && sentinelStatus.osOk ? '2/2 Guardians OK' : 'Guarding'}
-                          </span>
-                        </span>
-                        <span>{sentinelStatus.backendOk ? 'Edge OK' : 'Offline'}</span>
                       </div>
                     </div>
                   </div>
@@ -1783,20 +1680,20 @@ function Home() {
           defaultSize={{ width: 920, height: 630 }}
         >
           <div className="space-y-6 text-[#111111]">
-            <div className="border-b-2 border-black pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="border-b border-white/12 pb-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-mono text-xl font-bold uppercase tracking-tight text-black">Selected Projects &amp; Studies</h2>
-                  <p className="font-mono text-xs font-medium text-[#222222]">
-                    Useful systems, beautifully considered. Click "Case Study" on any card for dedicated research &amp; live UI details.
+                  <h2 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-white">Selected Projects &amp; Studies</h2>
+                  <p className="font-sub mt-1 text-[14px] text-[#dde5f4]">
+                    Useful systems, beautifully considered. Click &ldquo;Case Study&rdquo; on any card for dedicated research &amp; live UI details.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => openWindow('project-modal')}
-                  className="mac-button flex items-center gap-1.5 rounded border border-black bg-[#d8ee57] px-3 py-1.5 font-mono text-xs font-bold text-black hover:bg-[#cbe348] cursor-pointer"
+                  className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#d8ee57] px-4 text-[12.5px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
                 >
-                  <Sparkles size={13} /> Discuss a Project
+                  <Sparkles size={13} /> <span>Discuss a Project</span>
                 </button>
               </div>
             </div>
@@ -1828,20 +1725,20 @@ function Home() {
                       </div>
                     </div>
 
-                    <h3 className="mt-3.5 font-mono text-base font-bold text-black leading-snug">{project.title}</h3>
-                    <p className="mt-2 font-mono text-xs font-medium leading-relaxed text-[#222222]">{project.description}</p>
+                    <h3 className="mt-3.5 text-[18px] font-bold text-white leading-snug">{project.title}</h3>
+                    <p className="font-sub mt-2 text-[14px] leading-[1.6] text-[#dde5f4]">{project.description}</p>
 
-                    {/* Quick Direct Links if present (e.g. Live Website, Notion Research, Show Presentation) */}
-                    {(project.liveUrl || project.userResearchUrl || project.presentationUrl) && (
-                      <div className="mt-3 flex flex-wrap gap-2 pt-2 border-t border-dashed border-black/20">
+                    {/* Quick Reference Links (uniform secondary pills) */}
+                    {(project.liveUrl || project.userResearchUrl) && (
+                      <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10">
                         {project.liveUrl && (
                           <a
                             href={project.liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-black underline hover:text-emerald-700"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[12px] font-medium text-[#e6edf8] hover:bg-white/[0.14] hover:text-white transition-colors"
                           >
-                            <Globe size={11} /> Live Website <ExternalLink size={9} />
+                            <Globe size={12} /> <span>Live Website</span> <ExternalLink size={11} />
                           </a>
                         )}
                         {project.userResearchUrl && (
@@ -1849,38 +1746,29 @@ function Home() {
                             href={project.userResearchUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-black underline hover:text-blue-700"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[12px] font-medium text-[#e6edf8] hover:bg-white/[0.14] hover:text-white transition-colors"
                           >
-                            <FileText size={11} /> Notion Research <ExternalLink size={9} />
-                          </a>
-                        )}
-                        {project.presentationUrl && (
-                          <a
-                            href={project.presentationUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded border border-black bg-[#d8ee57] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-black hover:text-[#d8ee57] transition-colors"
-                          >
-                            <FileText size={11} /> Show Presentation <ExternalLink size={9} />
+                            <FileText size={12} /> <span>Notion Research</span> <ExternalLink size={11} />
                           </a>
                         )}
                       </div>
                     )}
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-black/20 flex flex-col items-start gap-3">
+                  <div className="mt-5 pt-3.5 border-t border-white/10 flex flex-col items-start gap-3">
                     <div className="flex flex-wrap gap-1.5 items-center w-full">
                       {project.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded border border-black/40 bg-[#f4f4f4] px-2 py-0.5 font-mono text-[10px] font-semibold text-black whitespace-nowrap"
+                          className="font-sub rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-1 text-[11.5px] text-[#dde5f4] whitespace-nowrap"
                         >
                           {tag}
                         </span>
                       ))}
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                    {/* Unified, consistently aligned bottom CTA row */}
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onMouseDown={(e) => e.stopPropagation()}
@@ -1888,16 +1776,26 @@ function Home() {
                           e.stopPropagation();
                           openCaseStudy(project.id);
                         }}
-                        className="mac-button inline-flex items-center gap-1 rounded-lg bg-[#d8ee57] px-3 py-1.5 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
+                        className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#d8ee57] px-4 text-[12.5px] font-semibold text-[#0b0e1c] cursor-pointer whitespace-nowrap"
                       >
-                        <BookOpen size={11} /> Case Study <ArrowUpRight size={10} />
+                        <BookOpen size={13} /> <span>Case Study</span> <ArrowUpRight size={12} />
                       </button>
+                      {project.presentationUrl && (
+                        <a
+                          href={project.presentationUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.09] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.18] whitespace-nowrap"
+                        >
+                          <FileText size={13} /> <span>Show Presentation</span> <ExternalLink size={12} />
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => openWindow('project-modal')}
-                        className="mac-button inline-flex items-center gap-1 rounded border border-black bg-[#ececec] px-2.5 py-1 font-mono text-[10px] font-bold text-black hover:bg-black hover:text-white cursor-pointer"
+                        className="mac-button inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/16 bg-white/[0.07] px-4 text-[12.5px] font-semibold text-white hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
                       >
-                        Inquire <ArrowUpRight size={10} />
+                        <span>Inquire</span> <ArrowUpRight size={12} />
                       </button>
                     </div>
                   </div>

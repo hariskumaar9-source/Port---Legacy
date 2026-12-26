@@ -1037,6 +1037,8 @@ export function MacintoshRoom3D({
   const focusedOnBedRef = useRef(false);
   const [focusedOnSofa, setFocusedOnSofa] = useState(false);
   const focusedOnSofaRef = useRef(false);
+  const [focusedOnVegeta, setFocusedOnVegeta] = useState(false);
+  const focusedOnVegetaRef = useRef(false);
   const [focusedPoster, setFocusedPoster] = useState<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -1068,6 +1070,9 @@ export function MacintoshRoom3D({
   useEffect(() => {
     focusedOnSofaRef.current = focusedOnSofa;
   }, [focusedOnSofa]);
+  useEffect(() => {
+    focusedOnVegetaRef.current = focusedOnVegeta;
+  }, [focusedOnVegeta]);
   useEffect(() => {
     focusedPosterRef.current = focusedPoster;
   }, [focusedPoster]);
@@ -3696,8 +3701,8 @@ export function MacintoshRoom3D({
       fitAxis: 'y',
       targetSize: 0.40,
       groundY: true,
-      actionId: 'enter-about',
-      label: 'Vegeta Ultra Ego Figure',
+      actionId: 'focus-vegeta',
+      label: 'Vegeta Ultra Ego Figure (Click to Zoom · 360°)',
     });
 
     // ROG Strix G16 Gaming Laptop (3.53 MB) — exact 4-vertex LCD quad (Object_512) tilted -18.00°
@@ -4251,9 +4256,20 @@ export function MacintoshRoom3D({
           setFocusedOnTv(false);
           setFocusedOnCat(false);
           setFocusedOnBed(false);
+          setFocusedOnVegeta(false);
           setFocusedOnRack(false);
           setFocusedOnDeck(false);
           setFocusedOnSofa((prev) => !prev);
+        } else if (actionId === 'focus-vegeta') {
+          retroAudio.windowOpen();
+          setFocusedPoster(null);
+          setFocusedOnTv(false);
+          setFocusedOnCat(false);
+          setFocusedOnBed(false);
+          setFocusedOnSofa(false);
+          setFocusedOnRack(false);
+          setFocusedOnDeck(false);
+          setFocusedOnVegeta((prev) => !prev);
         } else if (actionId.startsWith('focus-poster-')) {
           const pTarget = posterZoomTargets[actionId];
           if (pTarget) {
@@ -4332,6 +4348,9 @@ export function MacintoshRoom3D({
         } else if (focusedOnSofaRef.current) {
           retroAudio.click();
           setFocusedOnSofa(false);
+        } else if (focusedOnVegetaRef.current) {
+          retroAudio.click();
+          setFocusedOnVegeta(false);
         } else if (focusedOnCatRef.current) {
           retroAudio.click();
           setFocusedOnCat(false);
@@ -4362,6 +4381,9 @@ export function MacintoshRoom3D({
       } else if (focusedOnSofaRef.current) {
         retroAudio.click();
         setFocusedOnSofa(false);
+      } else if (focusedOnVegetaRef.current) {
+        retroAudio.click();
+        setFocusedOnVegeta(false);
       } else if (focusedOnCatRef.current) {
         retroAudio.click();
         setFocusedOnCat(false);
@@ -4692,7 +4714,8 @@ export function MacintoshRoom3D({
       const isCatFocused = focusedOnCatRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused;
       const isBedFocused = focusedOnBedRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused;
       const isSofaFocused = focusedOnSofaRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused;
-      const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused ? focusedPosterRef.current : null;
+      const isVegetaFocused = focusedOnVegetaRef.current && !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused;
+      const posterFocus = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !isVegetaFocused ? focusedPosterRef.current : null;
       const currentFocusKey = isFocused
         ? 'mac'
         : isRackFocused
@@ -4707,6 +4730,8 @@ export function MacintoshRoom3D({
         ? 'bed'
         : isSofaFocused
         ? 'sofa'
+        : isVegetaFocused
+        ? 'vegeta'
         : posterFocus
         ? posterFocus.label
         : 'room';
@@ -4784,10 +4809,18 @@ export function MacintoshRoom3D({
         target: new THREE.Vector3(-3.58, 0.55, 1.65),
         fov: 46,
       };
+      const vegetaWorldCenter = new THREE.Vector3();
+      vegetaSlot.getWorldPosition(vegetaWorldCenter);
+      vegetaWorldCenter.y += 0.21;
+      const vegetaPose = {
+        pos: new THREE.Vector3(vegetaWorldCenter.x + 0.08, vegetaWorldCenter.y + 0.08, vegetaWorldCenter.z + 0.88),
+        target: vegetaWorldCenter,
+        fov: 42,
+      };
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
-      const goalPose = isFocused ? liveMacPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : posterPose ? posterPose : roomPose;
+      const goalPose = isFocused ? liveMacPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : isVegetaFocused ? vegetaPose : posterPose ? posterPose : roomPose;
       const isFreeRoomOrbit = !isFocused;
-      const isRoomOverview = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterPose;
+      const isRoomOverview = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !isVegetaFocused && !posterPose;
       const offset = goalPose.pos.clone().sub(goalPose.target);
       const dynamicTarget = goalPose.target.clone();
       const desiredUp = isFocused ? liveScreenUp : new THREE.Vector3(0, 1, 0);
@@ -4928,7 +4961,7 @@ export function MacintoshRoom3D({
           const nearMacCloseUp =
             currentCamPos.distanceTo(macCenterWorld) < 2.25 && !isTvFocused;
           // Hide TV overlay at steep grazing side angles so video never floats past bezel edge
-          if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.35 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
+          if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !isVegetaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.35 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
             const nextTransform = computeMatrix3d(640, 336, p0, p1, p2, p3);
             if (!lastTvVisible) {
               tvEl.style.visibility = 'visible';
@@ -5231,7 +5264,7 @@ export function MacintoshRoom3D({
         </div>
       )}
 
-      {!focusedOnMac && (focusedOnBed || focusedOnSofa) && (
+      {!focusedOnMac && (focusedOnBed || focusedOnSofa || focusedOnVegeta) && (
         <div className="absolute bottom-[96px] sm:bottom-[86px] left-1/2 z-35 flex w-fit max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
           <button
             type="button"
@@ -5239,6 +5272,7 @@ export function MacintoshRoom3D({
               retroAudio.click();
               setFocusedOnBed(false);
               setFocusedOnSofa(false);
+              setFocusedOnVegeta(false);
             }}
             className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
@@ -5247,7 +5281,7 @@ export function MacintoshRoom3D({
         </div>
       )}
 
-      {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && !focusedOnCat && !focusedOnBed && !focusedOnSofa && (
+      {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && !focusedOnCat && !focusedOnBed && !focusedOnSofa && !focusedOnVegeta && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
           {hotspots.map(
             (h) =>
