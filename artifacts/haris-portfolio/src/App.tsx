@@ -611,8 +611,6 @@ function Home() {
       setViewMode('os');
       if (action.windowId) {
         openWindow(action.windowId);
-      } else if (!Object.values(windows).some(Boolean)) {
-        openWindow('work');
       }
     } else if (action.type === 'exit-os') {
       setViewMode('room');
