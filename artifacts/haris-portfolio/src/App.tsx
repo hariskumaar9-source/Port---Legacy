@@ -491,34 +491,68 @@ function Home() {
     });
   };
 
-  // Auto-advance to the next TV music video when the current YouTube video ends (info === 0)
+  // Auto-advance to the next TV music video when the current YouTube video ends (or errors)
+  const lastAutoAdvanceRef = useRef<number>(0);
   useEffect(() => {
+    const advanceToNextTrack = (reason: 'ended' | 'error') => {
+      const now = Date.now();
+      if (now - lastAutoAdvanceRef.current < 1500) return;
+      lastAutoAdvanceRef.current = now;
+      setTvPaused(false);
+      setTvChannel((prev) => {
+        const next = (prev + 1) % TV_CHANNELS.length;
+        const ch = TV_CHANNELS[next];
+        showHardwareToast(reason === 'error' ? `⏭ SKIPPING TO: ${ch.code}` : `⏭ NEXT TRACK: ${ch.code}`);
+        return next;
+      });
+    };
+
     const onMessage = (e: MessageEvent) => {
-      if (typeof e.data !== 'string' || !e.origin.includes('youtube.com')) return;
+      if (
+        typeof e.data !== 'string' ||
+        (!e.origin.includes('youtube.com') && !e.origin.includes('youtube-nocookie.com'))
+      ) {
+        return;
+      }
       try {
         const parsed = JSON.parse(e.data);
+        const stateCode =
+          parsed?.event === 'onStateChange'
+            ? parsed?.info
+            : parsed?.event === 'infoDelivery' && typeof parsed?.info?.playerState === 'number'
+            ? parsed.info.playerState
+            : undefined;
+
         if (parsed?.event === 'onReady') {
           const win = tvIframeRef.current?.contentWindow;
-          if (win && !tvPausedRef.current) {
-            win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+          if (win) {
+            win.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
+            if (!tvPausedRef.current) {
+              win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+            }
+            if (!tvMutedRef.current) {
+              win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+            }
           }
-          if (win && !tvMutedRef.current) {
-            win.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
-          }
-        } else if (parsed?.event === 'onStateChange' && parsed?.info === 0) {
-          setTvPaused(false);
-          setTvChannel((prev) => {
-            const next = (prev + 1) % TV_CHANNELS.length;
-            const ch = TV_CHANNELS[next];
-            showHardwareToast(`⏭ NEXT TRACK: ${ch.code}`);
-            return next;
-          });
-        } else if (parsed?.event === 'onStateChange' && parsed?.info === 2 && !tvPausedRef.current) {
+        } else if (parsed?.event === 'onError') {
+          advanceToNextTrack('error');
+        } else if (stateCode === 0) {
+          advanceToNextTrack('ended');
+        } else if (stateCode === 2 && !tvPausedRef.current) {
           // Keep live TV rolling cleanly if YouTube momentarily stalls/pauses on load or channel switch
           tvIframeRef.current?.contentWindow?.postMessage(
             JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
             '*'
           );
+        } else if (
+          parsed?.event === 'infoDelivery' &&
+          typeof parsed?.info?.duration === 'number' &&
+          typeof parsed?.info?.currentTime === 'number' &&
+          parsed.info.duration > 10 &&
+          parsed.info.currentTime >= parsed.info.duration - 0.5 &&
+          !tvPausedRef.current
+        ) {
+          advanceToNextTrack('ended');
         }
       } catch {}
     };
@@ -1056,7 +1090,9 @@ function Home() {
               const sendPlay = () => {
                 const win = tvIframeRef.current?.contentWindow;
                 if (!win) return;
-                win.postMessage(JSON.stringify({ event: 'listening' }), '*');
+                win.postMessage(JSON.stringify({ event: 'listening', id: 'room-tv', channel: 'widget' }), '*');
+                win.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
+                win.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onError'] }), '*');
                 if (!tvPausedRef.current) {
                   win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
                 }
