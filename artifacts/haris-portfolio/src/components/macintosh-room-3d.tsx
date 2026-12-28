@@ -1184,12 +1184,6 @@ export function MacintoshRoom3D({
   const [focusedOnVegeta, setFocusedOnVegeta] = useState(false);
   const focusedOnVegetaRef = useRef(false);
   const [failedGlbCount, setFailedGlbCount] = useState(0);
-  const [fpsExpanded, setFpsExpanded] = useState(false);
-  const fpsValRef = useRef<HTMLSpanElement | null>(null);
-  const fpsMsRef = useRef<HTMLSpanElement | null>(null);
-  const fpsPeakRef = useRef<HTMLSpanElement | null>(null);
-  const fpsDotRef = useRef<HTMLSpanElement | null>(null);
-  const fpsBadgeRef = useRef<HTMLSpanElement | null>(null);
   const [focusedPoster, setFocusedPoster] = useState<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -1415,10 +1409,10 @@ export function MacintoshRoom3D({
       powerPreference: 'high-performance',
     });
     const isMobileOrTablet = window.innerWidth <= 1024 || window.matchMedia?.('(pointer: coarse)').matches;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.5 : 1.75));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -4120,8 +4114,8 @@ export function MacintoshRoom3D({
     const crtCtx = crtCanvas.getContext('2d')!;
     const crtTex = new THREE.CanvasTexture(crtCanvas);
     crtTex.colorSpace = THREE.SRGBColorSpace;
-    crtTex.generateMipmaps = true;
-    crtTex.minFilter = THREE.LinearMipmapLinearFilter;
+    crtTex.generateMipmaps = false;
+    crtTex.minFilter = THREE.LinearFilter;
     crtTex.magFilter = THREE.LinearFilter;
     crtTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const crtMat = new THREE.MeshPhysicalMaterial({
@@ -4791,7 +4785,7 @@ export function MacintoshRoom3D({
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       const isMobileOrTablet = window.innerWidth <= 1024 || window.matchMedia?.('(pointer: coarse)').matches;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileOrTablet ? 1.5 : 1.75));
       renderer.setSize(w, h);
     };
     const resizeObserver = new ResizeObserver(handleResize);
@@ -4829,40 +4823,63 @@ export function MacintoshRoom3D({
     let shadowAccum = 0;
     let hotspotAccum = 0;
     let lastFocusedCleared = false;
-    let fpsFrames = 0;
-    let fpsLastSample = performance.now();
-    let fpsPeak = 0;
     const tempCamDir = new THREE.Vector3();
     const tempToAnchor = new THREE.Vector3();
     const tempMacCenter = new THREE.Vector3();
+    // Pre-allocated camera poses & scratch math objects — zero GC churn inside animate()!
+    const staticRackPoses = [
+      { pos: new THREE.Vector3(2.00, 1.02, 1.08), target: new THREE.Vector3(2.96, 0.98, -1.78), fov: 48 },
+      { pos: new THREE.Vector3(2.34, 1.88, 0.08), target: new THREE.Vector3(2.96, 1.84, -1.78), fov: 44 },
+      { pos: new THREE.Vector3(2.34, 1.10, 0.08), target: new THREE.Vector3(2.96, 1.07, -1.78), fov: 44 },
+      { pos: new THREE.Vector3(2.34, 0.44, 0.08), target: new THREE.Vector3(2.96, 0.24, -1.78), fov: 44 },
+    ];
+    const staticDeckPose = {
+      pos: new THREE.Vector3(-2.14, deckFocusY + 0.22, -0.25),
+      target: new THREE.Vector3(-2.55, deckFocusY, -1.85),
+      fov: 42,
+    };
+    const staticTvPose = {
+      pos: new THREE.Vector3(0, 2.92, 1.05),
+      target: new THREE.Vector3(0, 2.92, -2.30),
+      fov: 46,
+    };
+    const staticCatPose = {
+      pos: new THREE.Vector3(2.95, 1.02, 3.55),
+      target: new THREE.Vector3(2.35, 0.42, 1.90),
+      fov: 44,
+    };
+    const staticBedPose = {
+      pos: new THREE.Vector3(0.05, 1.55, 2.25),
+      target: new THREE.Vector3(1.45, 0.52, 4.30),
+      fov: 46,
+    };
+    const staticSofaPose = {
+      pos: new THREE.Vector3(-1.35, 1.25, 2.05),
+      target: new THREE.Vector3(-3.58, 0.55, 1.65),
+      fov: 46,
+    };
+    const scratchVegetaTarget = new THREE.Vector3();
+    const scratchVegetaPos = new THREE.Vector3();
+    const scratchVegetaPose = { pos: scratchVegetaPos, target: scratchVegetaTarget, fov: 42 };
+    const scratchScreenWorld = new THREE.Vector3();
+    const scratchScreenQuat = new THREE.Quaternion();
+    const scratchScreenNormal = new THREE.Vector3();
+    const scratchScreenUp = new THREE.Vector3();
+    const scratchMacPos = new THREE.Vector3();
+    const scratchLiveMacPose = { pos: scratchMacPos, target: scratchScreenWorld, fov: 42 };
+    const scratchWorldUp = new THREE.Vector3(0, 1, 0);
+    const scratchPitchUpTarget = new THREE.Vector3(0, 2.35, 1.35);
+    const scratchOffset = new THREE.Vector3();
+    const scratchDynamicTarget = new THREE.Vector3();
+    const scratchDesiredUp = new THREE.Vector3();
+    const scratchOrbitQuat = new THREE.Quaternion();
+    const scratchOrbitEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+    const scratchDesiredCamPos = new THREE.Vector3();
     let lastCrtReady = false;
     let lastCrtBounds = { left: -999, top: -999, width: -999, height: -999 };
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       if (!propsRef.current.active) return;
-
-      // Live real FPS tracker (direct DOM refs updated every 250ms — zero React re-render overhead!)
-      fpsFrames++;
-      const nowPerf = performance.now();
-      const fpsElapsedMs = nowPerf - fpsLastSample;
-      if (fpsElapsedMs >= 250) {
-        const liveFps = Math.round((fpsFrames * 1000) / fpsElapsedMs);
-        const frameMs = fpsElapsedMs / Math.max(1, fpsFrames);
-        if (liveFps > fpsPeak && liveFps <= 1000) fpsPeak = liveFps;
-        if (fpsValRef.current) fpsValRef.current.textContent = `${liveFps}`;
-        if (fpsMsRef.current) fpsMsRef.current.textContent = `${frameMs.toFixed(1)}ms`;
-        if (fpsPeakRef.current) fpsPeakRef.current.textContent = `${fpsPeak}`;
-        if (fpsDotRef.current) {
-          fpsDotRef.current.style.backgroundColor =
-            liveFps >= 120 ? '#10b981' : liveFps >= 55 ? '#f59e0b' : '#f43f5e';
-        }
-        if (fpsBadgeRef.current) {
-          fpsBadgeRef.current.textContent =
-            liveFps >= 144 ? '144Hz+ UNLOCKED' : `NATIVE · ${liveFps}Hz`;
-        }
-        fpsFrames = 0;
-        fpsLastSample = nowPerf;
-      }
 
       const rawDt = clock.getDelta();
       const dt = Math.min(rawDt, 0.05);
@@ -4966,9 +4983,9 @@ export function MacintoshRoom3D({
       }
 
       frameCount++;
-      // True time-based shadow refresh (30 Hz cap — keeps 144Hz/240Hz GPUs effortless!)
+      // True time-based shadow refresh (20 Hz cap — silky GPU headroom on 60/120/144/240Hz displays!)
       shadowAccum += rawDt;
-      if (shadowAccum >= 0.033) {
+      if (shadowAccum >= 0.05) {
         shadowAccum = 0;
         renderer.shadowMap.needsUpdate = true;
       }
@@ -5139,103 +5156,65 @@ export function MacintoshRoom3D({
         kanyeStrongerPlayer.setListenerYaw(orbitYaw);
       }
 
-      const rackPoses = [
-        // 0: Full 3-Row Rack Overview (Vinyls + Books + Ferrari F40 centered straight-on at (2.96, 0, -1.78), ry = -0.32)
-        { pos: new THREE.Vector3(2.00, 1.02, 1.08), target: new THREE.Vector3(2.96, 0.98, -1.78), fov: 48 },
-        // 1: Top Vinyl LPs (Bully, Octane, Iceman) — all 3 uniformly framed with side margins
-        { pos: new THREE.Vector3(2.34, 1.88, 0.08), target: new THREE.Vector3(2.96, 1.84, -1.78), fov: 44 },
-        // 2: Middle Books (American Psycho, Fight Club, Slam Dunk) — all 3 uniformly framed on plank
-        { pos: new THREE.Vector3(2.34, 1.10, 0.08), target: new THREE.Vector3(2.96, 1.07, -1.78), fov: 44 },
-        // 3: Bottom Ferrari F40 1:18 Scale Diecast — full car centered cleanly in frame
-        { pos: new THREE.Vector3(2.34, 0.44, 0.08), target: new THREE.Vector3(2.96, 0.24, -1.78), fov: 44 },
-      ];
-      const rackPose = rackPoses[Math.max(0, Math.min(rackPoses.length - 1, rackTierRef.current))];
-      const deckPose = {
-        pos: new THREE.Vector3(-2.14, deckFocusY + 0.22, -0.25),
-        target: new THREE.Vector3(-2.55, deckFocusY, -1.85),
-        fov: 42,
-      };
+      const rackPose = staticRackPoses[Math.max(0, Math.min(staticRackPoses.length - 1, rackTierRef.current))];
       const tvAspect = container.clientWidth / Math.max(1, container.clientHeight);
-      const tvPose = {
-        pos: new THREE.Vector3(0, 2.92, tvAspect < 1.15 ? 1.85 : 1.05),
-        target: new THREE.Vector3(0, 2.92, -2.30),
-        fov: tvAspect < 1.15 ? 54 : 46,
-      };
-      const catPose = {
-        pos: new THREE.Vector3(2.95, 1.02, 3.55),
-        target: new THREE.Vector3(2.35, 0.42, 1.90),
-        fov: 44,
-      };
-      const liveScreenWorld = new THREE.Vector3();
-      const liveScreenQuat = new THREE.Quaternion();
-      crtScreenMesh.updateWorldMatrix(true, false);
-      crtScreenMesh.getWorldPosition(liveScreenWorld);
-      crtScreenMesh.getWorldQuaternion(liveScreenQuat);
-      const liveScreenNormal = new THREE.Vector3(0, 0, 1).applyQuaternion(liveScreenQuat).normalize();
-      const liveScreenUp = new THREE.Vector3(0, 1, 0).applyQuaternion(liveScreenQuat).normalize();
-      const macTanV = Math.tan(THREE.MathUtils.degToRad(42) / 2);
-      const macDist = Math.max(
-        (activeCrtH * 0.60) / macTanV,
-        (activeCrtW * 0.60) / (macTanV * Math.max(0.5, tvAspect))
-      );
-      const liveMacPose = {
-        pos: liveScreenWorld.clone().addScaledVector(liveScreenNormal, macDist),
-        target: liveScreenWorld,
-        fov: 42,
-      };
-      const bedPose = {
-        pos: new THREE.Vector3(0.05, 1.55, 2.25),
-        target: new THREE.Vector3(1.45, 0.52, 4.30),
-        fov: 46,
-      };
-      const sofaPose = {
-        pos: new THREE.Vector3(-1.35, 1.25, 2.05),
-        target: new THREE.Vector3(-3.58, 0.55, 1.65),
-        fov: 46,
-      };
-      const vegetaWorldCenter = new THREE.Vector3();
-      vegetaSlot.getWorldPosition(vegetaWorldCenter);
-      vegetaWorldCenter.y += 0.21;
-      const vegetaPose = {
-        pos: new THREE.Vector3(vegetaWorldCenter.x + 0.08, vegetaWorldCenter.y + 0.08, vegetaWorldCenter.z + 0.88),
-        target: vegetaWorldCenter,
-        fov: 42,
-      };
+      staticTvPose.pos.z = tvAspect < 1.15 ? 1.85 : 1.05;
+      staticTvPose.fov = tvAspect < 1.15 ? 54 : 46;
+      if (isFocused) {
+        crtScreenMesh.updateWorldMatrix(true, false);
+        crtScreenMesh.getWorldPosition(scratchScreenWorld);
+        crtScreenMesh.getWorldQuaternion(scratchScreenQuat);
+        scratchScreenNormal.set(0, 0, 1).applyQuaternion(scratchScreenQuat).normalize();
+        scratchScreenUp.set(0, 1, 0).applyQuaternion(scratchScreenQuat).normalize();
+        const macTanV = Math.tan(THREE.MathUtils.degToRad(42) / 2);
+        const macDist = Math.max(
+          (activeCrtH * 0.60) / macTanV,
+          (activeCrtW * 0.60) / (macTanV * Math.max(0.5, tvAspect))
+        );
+        scratchMacPos.copy(scratchScreenWorld).addScaledVector(scratchScreenNormal, macDist);
+      }
+      if (isVegetaFocused) {
+        vegetaSlot.getWorldPosition(scratchVegetaTarget);
+        scratchVegetaTarget.y += 0.21;
+        scratchVegetaPos.set(scratchVegetaTarget.x + 0.08, scratchVegetaTarget.y + 0.08, scratchVegetaTarget.z + 0.88);
+      }
       const posterPose = posterFocus ? { pos: posterFocus.pos, target: posterFocus.target, fov: 44 } : null;
-      const goalPose = isFocused ? liveMacPose : isRackFocused ? rackPose : isDeckFocused ? deckPose : isTvFocused ? tvPose : isCatFocused ? catPose : isBedFocused ? bedPose : isSofaFocused ? sofaPose : isVegetaFocused ? vegetaPose : posterPose ? posterPose : roomPose;
+      const goalPose = isFocused ? scratchLiveMacPose : isRackFocused ? rackPose : isDeckFocused ? staticDeckPose : isTvFocused ? staticTvPose : isCatFocused ? staticCatPose : isBedFocused ? staticBedPose : isSofaFocused ? staticSofaPose : isVegetaFocused ? scratchVegetaPose : posterPose ? posterPose : roomPose;
       const isFreeRoomOrbit = !isFocused;
       const isRoomOverview = !isFocused && !isRackFocused && !isDeckFocused && !isTvFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !isVegetaFocused && !posterPose;
-      const offset = goalPose.pos.clone().sub(goalPose.target);
-      const dynamicTarget = goalPose.target.clone();
-      const desiredUp = isFocused ? liveScreenUp : new THREE.Vector3(0, 1, 0);
+      scratchOffset.copy(goalPose.pos).sub(goalPose.target);
+      scratchDynamicTarget.copy(goalPose.target);
+      scratchDesiredUp.copy(isFocused ? scratchScreenUp : scratchWorldUp);
 
       if (isFreeRoomOrbit) {
         // Full 360° X & Y sphere orbit + smooth pinch/scroll zoom around the active room OR any zoomed object!
-        const orbitQuat = new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(orbitPitch, orbitYaw, 0, 'YXZ')
-        );
-        offset.multiplyScalar(userZoom);
-        offset.applyQuaternion(orbitQuat);
-        desiredUp.applyQuaternion(orbitQuat);
+        scratchOrbitEuler.set(orbitPitch, orbitYaw, 0, 'YXZ');
+        scratchOrbitQuat.setFromEuler(scratchOrbitEuler);
+        scratchOffset.multiplyScalar(userZoom);
+        scratchOffset.applyQuaternion(scratchOrbitQuat);
+        scratchDesiredUp.applyQuaternion(scratchOrbitQuat);
         if (isRoomOverview) {
           const pitchUpAmt = Math.max(0, -Math.sin(orbitPitch));
-          dynamicTarget.lerp(new THREE.Vector3(0, 2.35, 1.35), pitchUpAmt * 0.65);
+          scratchDynamicTarget.lerp(scratchPitchUpTarget, pitchUpAmt * 0.65);
         }
       }
 
-      const desiredCamPos = dynamicTarget.clone().add(offset);
+      scratchDesiredCamPos.copy(scratchDynamicTarget).add(scratchOffset);
       if (isFreeRoomOrbit) {
-        desiredCamPos.x = THREE.MathUtils.clamp(desiredCamPos.x, -3.75, 3.75);
-        desiredCamPos.y = THREE.MathUtils.clamp(desiredCamPos.y, 0.45, 4.32);
-        desiredCamPos.z = THREE.MathUtils.clamp(desiredCamPos.z, -2.15, 5.05);
+        scratchDesiredCamPos.x = THREE.MathUtils.clamp(scratchDesiredCamPos.x, -3.75, 3.75);
+        scratchDesiredCamPos.y = THREE.MathUtils.clamp(scratchDesiredCamPos.y, 0.45, 4.32);
+        scratchDesiredCamPos.z = THREE.MathUtils.clamp(scratchDesiredCamPos.z, -2.15, 5.05);
       }
 
       const camDamp = damp(isFocused ? 6.2 : 5.6);
-      currentCamPos.lerp(desiredCamPos, camDamp);
-      currentLookTarget.lerp(dynamicTarget, camDamp);
-      camera.up.lerp(desiredUp, damp(isFocused ? 8.2 : 7.5)).normalize();
-      camera.fov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, camDamp);
-      camera.updateProjectionMatrix();
+      currentCamPos.lerp(scratchDesiredCamPos, camDamp);
+      currentLookTarget.lerp(scratchDynamicTarget, camDamp);
+      camera.up.lerp(scratchDesiredUp, damp(isFocused ? 8.2 : 7.5)).normalize();
+      const nextFov = THREE.MathUtils.lerp(camera.fov, goalPose.fov, camDamp);
+      if (Math.abs(nextFov - camera.fov) > 0.001) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
       camera.position.copy(currentCamPos);
       camera.lookAt(currentLookTarget);
 
@@ -5268,8 +5247,8 @@ export function MacintoshRoom3D({
             propsRef.current.onCrtBoundsChange(lastCrtBounds);
           }
 
-          const camGap = currentCamPos.distanceTo(desiredCamPos);
-          const upAligned = camera.up.dot(desiredUp) > 0.992;
+          const camGap = currentCamPos.distanceTo(scratchDesiredCamPos);
+          const upAligned = camera.up.dot(scratchDesiredUp) > 0.992;
           if (!lastCrtReady && camGap < 0.42 && upAligned) {
             lastCrtReady = true;
             propsRef.current.onCrtReadyChange?.(true);
@@ -5649,42 +5628,6 @@ export function MacintoshRoom3D({
             className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
-          </button>
-        </div>
-      )}
-
-      {!focusedOnMac && (
-        <div className="pointer-events-auto absolute bottom-[84px] left-3 sm:bottom-5 sm:left-5 z-35 select-none">
-          <button
-            type="button"
-            onClick={() => {
-              retroAudio.click();
-              setFpsExpanded((v) => !v);
-            }}
-            title="Live 3D Frame Rate & Frame Time (tracks your display's actual refresh rate)"
-            className="flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 cursor-pointer whitespace-nowrap tabular-nums"
-          >
-            <span
-              ref={fpsDotRef}
-              className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
-            />
-            <span>
-              <span ref={fpsValRef} className="font-bold">60</span> FPS
-            </span>
-            {fpsExpanded && (
-              <>
-                <span className="text-slate-400">·</span>
-                <span ref={fpsMsRef} className="text-slate-600 font-medium">16.7ms</span>
-                <span className="text-slate-400">·</span>
-                <span className="text-slate-600 font-medium">
-                  Peak <span ref={fpsPeakRef} className="font-bold text-slate-900">60</span>
-                </span>
-                <span className="text-slate-400 hidden sm:inline">·</span>
-                <span ref={fpsBadgeRef} className="hidden sm:inline text-[10px] font-semibold text-emerald-700">
-                  TARGET 144Hz+
-                </span>
-              </>
-            )}
           </button>
         </div>
       )}
