@@ -3,6 +3,7 @@ import emailjs from '@emailjs/browser';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { AccordionLoader } from '@/components/accordion-loader';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
@@ -1166,13 +1167,29 @@ function Home() {
                 <span className="text-2xl font-medium text-[#ff940c] sm:text-4xl tracking-normal">%</span>
               </div>
 
-              {/* Crisp full-width sweeping hairline progress rail */}
-              <div className="relative h-[2px] w-full overflow-hidden bg-white/10">
-                <motion.div
-                  className="absolute inset-y-0 left-0 bg-[#f5f3ef]"
-                  initial={{ width: '0%' }}
-                  animate={{ width: `${Math.max(2, loadProgress)}%` }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
+              {/* Retro ASCII Accordion Loader (replaces hairline progress rail) */}
+              <div className="flex w-full items-center pt-1">
+                <AccordionLoader
+                  trackLength={22}
+                  className="text-xl text-[#f5f3ef] sm:hidden"
+                  style={
+                    {
+                      '--mask-color': '#0a0a0c',
+                      '--duration': '2.4s',
+                      '--delay': '0.045s',
+                    } as React.CSSProperties
+                  }
+                />
+                <AccordionLoader
+                  trackLength={48}
+                  className="hidden text-2xl text-[#f5f3ef] sm:inline-flex"
+                  style={
+                    {
+                      '--mask-color': '#0a0a0c',
+                      '--duration': '2.6s',
+                      '--delay': '0.045s',
+                    } as React.CSSProperties
+                  }
                 />
               </div>
             </div>

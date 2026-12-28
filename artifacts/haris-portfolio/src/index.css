@@ -1313,6 +1313,11 @@ html, body, #root, .font-mono, button, input, textarea, select {
   font-family: 'Satoshi', sans-serif !important;
 }
 
+.accordion-loader-mono,
+.accordion-loader-mono * {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace !important;
+}
+
 .win12-wallpaper {
   background-color: #070914;
   background-image:

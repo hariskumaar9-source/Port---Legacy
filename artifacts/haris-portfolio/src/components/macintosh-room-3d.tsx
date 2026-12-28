@@ -816,7 +816,7 @@ function drawCrtScreenCanvas(
   }
 
   if (powerLevel <= 0.02) {
-    ctx.fillStyle = '#05070d';
+    ctx.fillStyle = '#020804';
     ctx.fillRect(0, 0, w, h);
     return;
   }
@@ -828,175 +828,312 @@ function drawCrtScreenCanvas(
   ctx.scale(scaleX, scaleY);
   ctx.translate(-w / 2, -h / 2);
 
-  // Deep-space cosmic backdrop
-  const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.05, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
-  bg.addColorStop(0, '#071124');
-  bg.addColorStop(0.55, '#03060f');
-  bg.addColorStop(1, '#010206');
+  // Retro Sci-Fi phosphor-green CRT mainframe console backdrop
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.05, w * 0.5, h * 0.5, w * 0.72);
+  bg.addColorStop(0, '#061a0e');
+  bg.addColorStop(0.65, '#030d07');
+  bg.addColorStop(1, '#010503');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle twinkling field stars
-  for (let i = 0; i < STAR_SPECS.length; i++) {
-    const st = STAR_SPECS[i];
-    const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 1.8 + st.phase));
-    ctx.fillStyle = `rgba(210, 232, 255, ${alpha.toFixed(2)})`;
+  const P_BRIGHT = '#4dff88';
+  const P_MID = 'rgba(57, 255, 122, 0.58)';
+  const P_DIM = 'rgba(34, 197, 94, 0.24)';
+  const pad = Math.round(w * 0.028);
+  const gap = Math.round(w * 0.018);
+
+  const drawPanel = (x: number, y: number, pw: number, ph: number, title: string) => {
+    ctx.fillStyle = 'rgba(4, 22, 11, 0.65)';
+    ctx.fillRect(x, y, pw, ph);
+    ctx.strokeStyle = P_MID;
+    ctx.lineWidth = Math.max(1.2, w * 0.0014);
+    ctx.strokeRect(x, y, pw, ph);
+
+    // Subtle glowing corner ticks
+    const tick = Math.min(pw, ph) * 0.08;
+    ctx.strokeStyle = P_BRIGHT;
+    ctx.lineWidth = Math.max(1.8, w * 0.0022);
     ctx.beginPath();
-    ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(x, y + tick); ctx.lineTo(x, y); ctx.lineTo(x + tick, y);
+    ctx.moveTo(x + pw - tick, y); ctx.lineTo(x + pw, y); ctx.lineTo(x + pw, y + tick);
+    ctx.moveTo(x, y + ph - tick); ctx.lineTo(x, y + ph); ctx.lineTo(x + tick, y + ph);
+    ctx.moveTo(x + pw - tick, y + ph); ctx.lineTo(x + pw, y + ph); ctx.lineTo(x + pw, y + ph - tick);
+    ctx.stroke();
+
+    // Header strip
+    const hh = Math.max(18, ph * 0.105);
+    ctx.fillStyle = 'rgba(57, 255, 122, 0.10)';
+    ctx.fillRect(x, y, pw, hh);
+    ctx.strokeStyle = P_DIM;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y + hh);
+    ctx.lineTo(x + pw, y + hh);
+    ctx.stroke();
+
+    ctx.fillStyle = P_BRIGHT;
+    ctx.font = `bold ${Math.max(10, Math.round(hh * 0.56))}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, x + 10, y + hh * 0.52);
+
+    return { ix: x + 8, iy: y + hh + 6, iw: pw - 16, ih: ph - hh - 14 };
+  };
+
+  // Top status bar
+  const topH = Math.round(h * 0.068);
+  ctx.fillStyle = 'rgba(57, 255, 122, 0.08)';
+  ctx.fillRect(pad, pad, w - pad * 2, topH);
+  ctx.strokeStyle = P_MID;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(pad, pad, w - pad * 2, topH);
+  ctx.fillStyle = P_BRIGHT;
+  ctx.font = `bold ${Math.max(12, Math.round(topH * 0.48))}px ui-monospace, Menlo, Consolas, monospace`;
+  ctx.textBaseline = 'middle';
+  ctx.fillText('RETRO SCI-FI // MAINFRAME TELEMETRY', pad + 14, pad + topH * 0.52);
+  const pulseOn = Math.floor(time * 2.2) % 2 === 0;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pulseOn ? P_BRIGHT : 'rgba(77, 255, 136, 0.45)';
+  ctx.fillText(`● SYS ONLINE  T+${time.toFixed(1).padStart(6, '0')}s`, w - pad - 14, pad + topH * 0.52);
+  ctx.textAlign = 'left';
+
+  // Grid dimensions
+  const gridY = pad + topH + gap;
+  const gridH = h - gridY - pad;
+  const row1H = Math.round(gridH * 0.56);
+  const row2Y = gridY + row1H + gap;
+  const row2H = gridH - row1H - gap;
+  const sideW = Math.round((w - pad * 2 - gap * 2) * 0.255);
+  const centerW = w - pad * 2 - gap * 2 - sideW * 2;
+  const col1X = pad;
+  const col2X = col1X + sideW + gap;
+  const col3X = col2X + centerW + gap;
+
+  // ── PANEL 1 (Top-Left): Orbital Radar Sweep ──
+  const p1 = drawPanel(col1X, gridY, sideW, row1H, '01 // RADAR');
+  const rcx = p1.ix + p1.iw * 0.5;
+  const rcy = p1.iy + p1.ih * 0.5;
+  const rR = Math.min(p1.iw, p1.ih) * 0.44;
+  ctx.strokeStyle = P_DIM;
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, (rR * i) / 4, 0, Math.PI * 2);
+    ctx.stroke();
   }
-
-  const cx = w * 0.5;
-  const cy = h * 0.5;
-  const R = Math.min(w, h) * 0.39;
-  const rotY = time * 0.32;
-  const tiltX = 0.38 + Math.sin(time * 0.22) * 0.08;
-
-  // Soft glowing atmosphere halo behind the rotating celestial sphere
-  const halo = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.24);
-  halo.addColorStop(0, 'rgba(30, 144, 255, 0.20)');
-  halo.addColorStop(0.65, 'rgba(14, 165, 233, 0.09)');
-  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(cx, cy, R * 1.24, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Translucent dark-blue sphere body
-  const sphereFill = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.05, cx, cy, R);
-  sphereFill.addColorStop(0, 'rgba(18, 52, 98, 0.62)');
-  sphereFill.addColorStop(0.65, 'rgba(6, 20, 44, 0.78)');
-  sphereFill.addColorStop(1, 'rgba(2, 8, 22, 0.92)');
-  ctx.fillStyle = sphereFill;
-  ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Rotating outer orbital ring (gravitational-wave detector sweep)
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(-0.34);
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, R * 1.28, R * 0.30, 0, 0, Math.PI * 2);
+  ctx.moveTo(rcx - rR, rcy); ctx.lineTo(rcx + rR, rcy);
+  ctx.moveTo(rcx, rcy - rR); ctx.lineTo(rcx, rcy + rR);
   ctx.stroke();
-  // Orbiting glowing detector satellite dot
-  const satAng = time * 0.75;
-  const sx = Math.cos(satAng) * R * 1.28;
-  const sy = Math.sin(satAng) * R * 0.30;
-  ctx.fillStyle = '#fde047';
-  ctx.shadowColor = '#f59e0b';
-  ctx.shadowBlur = 12;
+
+  // Rotating phosphor sweep wedge
+  const sweepAng = (time * 1.45) % (Math.PI * 2);
+  for (let s = 0; s < 14; s++) {
+    const a0 = sweepAng - (s * 0.065);
+    const a1 = sweepAng - ((s + 1) * 0.065);
+    ctx.fillStyle = `rgba(77, 255, 136, ${(0.24 * (1 - s / 14)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(rcx, rcy);
+    ctx.arc(rcx, rcy, rR, a1, a0);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = P_BRIGHT;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.restore();
+  ctx.moveTo(rcx, rcy);
+  ctx.lineTo(rcx + Math.cos(sweepAng) * rR, rcy + Math.sin(sweepAng) * rR);
+  ctx.stroke();
 
-  // Celestial sphere latitude parallels
-  const latDegs = [-60, -30, 0, 30, 60];
-  const segs = w <= 700 ? 36 : 52;
-  for (let li = 0; li < latDegs.length; li++) {
-    const lat = (latDegs[li] * Math.PI) / 180;
-    const isEq = latDegs[li] === 0;
-    for (let s = 0; s < segs; s++) {
-      const lon0 = (s / segs) * Math.PI * 2;
-      const lon1 = ((s + 1) / segs) * Math.PI * 2;
-      const p0 = projectCelestial(lat, lon0, rotY, tiltX, R, cx, cy);
-      const p1 = projectCelestial(lat, lon1, rotY, tiltX, R, cx, cy);
-      const front = (p0.z + p1.z) * 0.5;
-      const alpha = front > 0 ? (isEq ? 0.65 : 0.36) * (0.45 + 0.55 * front) : 0.08;
-      ctx.strokeStyle = isEq
-        ? `rgba(250, 204, 21, ${alpha.toFixed(2)})`
-        : `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = isEq && front > 0 ? 1.8 : 1.0;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.stroke();
-    }
-  }
-
-  // Celestial sphere longitude meridians
-  const lonCount = 12;
-  for (let mi = 0; mi < lonCount; mi++) {
-    const lon = (mi / lonCount) * Math.PI * 2;
-    for (let s = 0; s < segs / 2; s++) {
-      const lat0 = -Math.PI / 2 + (s / (segs / 2)) * Math.PI;
-      const lat1 = -Math.PI / 2 + ((s + 1) / (segs / 2)) * Math.PI;
-      const p0 = projectCelestial(lat0, lon, rotY, tiltX, R, cx, cy);
-      const p1 = projectCelestial(lat1, lon, rotY, tiltX, R, cx, cy);
-      const front = (p0.z + p1.z) * 0.5;
-      const alpha = front > 0 ? 0.32 * (0.35 + 0.65 * front) : 0.07;
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.stroke();
-    }
-  }
-
-  // Color-mapped sky-search heatmap points wrapped around the 3D sphere (cyan -> green -> yellow -> orange/red)
-  for (let i = 0; i < PULSAR_SKY_POINTS.length; i++) {
-    const sp = PULSAR_SKY_POINTS[i];
-    const p = projectCelestial(sp.lat, sp.lon, rotY, tiltX, R, cx, cy);
-    if (p.z < -0.15) continue;
-    const depthAlpha = Math.max(0.12, Math.min(1, (p.z + 0.2) * 0.95));
-    const hue = sp.band ? 18 + (i % 55) : 165 + (i % 65); // Warm gold/red galactic band + cool cyan/emerald sky
-    const size = sp.band ? 2.2 + p.z * 1.8 : 1.5 + p.z * 1.3;
-    ctx.fillStyle = `hsla(${hue}, 95%, ${sp.band ? 64 : 68}%, ${(depthAlpha * 0.88).toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Active rotating search-cone crosshair & pulsing gravitational-wave ripple markers on the front hemisphere
-  const targets = [
-    { lat: 0.26, lon: time * 0.48, color: 'rgba(253, 224, 71, 0.95)', glow: 'rgba(245, 158, 11, 0.5)' },
-    { lat: -0.34, lon: time * 0.48 + 2.2, color: 'rgba(52, 211, 153, 0.95)', glow: 'rgba(16, 185, 129, 0.5)' },
-    { lat: 0.12, lon: time * 0.48 + 4.1, color: 'rgba(248, 113, 113, 0.95)', glow: 'rgba(239, 68, 68, 0.5)' },
+  // Radar blips
+  const blips = [
+    { a: 0.7, d: 0.58 },
+    { a: 2.35, d: 0.76 },
+    { a: 4.1, d: 0.42 },
+    { a: 5.45, d: 0.68 },
   ];
-  for (let ti = 0; ti < targets.length; ti++) {
-    const t = targets[ti];
-    const p = projectCelestial(t.lat, t.lon, rotY, tiltX, R, cx, cy);
-    if (p.z <= 0.05) continue;
-    const pulse = (time * 1.15 + ti * 0.35) % 1;
-    // Expanding gravitational wave pulse ring
-    ctx.strokeStyle = t.glow.replace('0.5', (1 - pulse).toFixed(2));
-    ctx.lineWidth = 1.6;
+  for (const b of blips) {
+    const diff = ((sweepAng - b.a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const fade = Math.max(0.18, Math.exp(-diff * 1.2));
+    ctx.fillStyle = `rgba(110, 255, 155, ${fade.toFixed(2)})`;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 4 + pulse * 26, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Crisp target marker core & minimal crosshair ticks
-    ctx.fillStyle = t.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+    ctx.arc(rcx + Math.cos(b.a) * rR * b.d, rcy + Math.sin(b.a) * rR * b.d, 3.2 + fade * 2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = t.color;
-    ctx.lineWidth = 1.2;
+  }
+
+  // ── PANEL 2 (Top-Center): 3D Perspective Wireframe Terrain Grid ──
+  const p2 = drawPanel(col2X, gridY, centerW, row1H, '02 // VECTOR TERRAIN & HORIZON');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(p2.ix, p2.iy, p2.iw, p2.ih);
+  ctx.clip();
+  const hY = p2.iy + p2.ih * 0.42;
+  const vCx = p2.ix + p2.iw * 0.5;
+
+  // Wireframe sun / ringed planet above horizon
+  const sunR = Math.min(p2.iw, p2.ih) * 0.22;
+  ctx.strokeStyle = P_MID;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(vCx, hY - sunR * 0.25, sunR, Math.PI, 0);
+  ctx.stroke();
+  for (let l = 1; l <= 4; l++) {
+    const yy = hY - sunR * 0.25 - (sunR * l) / 5;
+    const hw = Math.sqrt(Math.max(0, sunR * sunR - (yy - (hY - sunR * 0.25)) ** 2));
+    ctx.strokeStyle = `rgba(77, 255, 136, ${(0.55 - l * 0.08).toFixed(2)})`;
     ctx.beginPath();
-    ctx.moveTo(p.x - 10, p.y);
-    ctx.lineTo(p.x - 5, p.y);
-    ctx.moveTo(p.x + 5, p.y);
-    ctx.lineTo(p.x + 10, p.y);
-    ctx.moveTo(p.x, p.y - 10);
-    ctx.lineTo(p.x, p.y - 5);
-    ctx.moveTo(p.x, p.y + 5);
-    ctx.lineTo(p.x, p.y + 10);
+    ctx.moveTo(vCx - hw, yy);
+    ctx.lineTo(vCx + hw, yy);
     ctx.stroke();
   }
 
-  // Crisp glowing rim outline around the celestial sphere
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+  // Horizon line
+  ctx.strokeStyle = P_BRIGHT;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.moveTo(p2.ix, hY);
+  ctx.lineTo(p2.ix + p2.iw, hY);
   ctx.stroke();
 
-  // ZERO text overlay (all labels removed per user request)
+  // Scrolling 3D wireframe terrain mesh
+  const cols = 14;
+  const rows = 10;
+  const scrollZ = (time * 1.6) % 1;
+  ctx.lineWidth = 1.1;
+  for (let r = 0; r < rows; r++) {
+    const zNorm = (r + scrollZ) / rows;
+    const persp = Math.pow(zNorm, 1.85);
+    const yBase = hY + persp * (p2.iy + p2.ih - hY);
+    ctx.strokeStyle = `rgba(77, 255, 136, ${(0.18 + 0.72 * zNorm).toFixed(2)})`;
+    ctx.beginPath();
+    for (let c = 0; c <= cols; c++) {
+      const u = c / cols - 0.5;
+      const spread = p2.iw * (0.35 + persp * 1.15);
+      const x = vCx + u * spread;
+      const ridge =
+        Math.abs(u) > 0.16
+          ? (Math.sin(c * 1.7 + r * 0.8 + time * 1.1) * 0.5 + 0.5) * 18 * persp * (Math.abs(u) * 2.2)
+          : 0;
+      const y = yBase - ridge;
+      if (c === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  for (let c = 0; c <= cols; c++) {
+    const u = c / cols - 0.5;
+    ctx.strokeStyle = 'rgba(57, 255, 122, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(vCx + u * p2.iw * 0.35, hY);
+    ctx.lineTo(vCx + u * p2.iw * 1.5, p2.iy + p2.ih);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ── PANEL 3 (Top-Right): Scrolling Hex Telemetry Stream ──
+  const p3 = drawPanel(col3X, gridY, sideW, row1H, '03 // STREAM');
+  const lineH = Math.max(14, p3.ih / 11);
+  ctx.font = `${Math.max(10, Math.round(lineH * 0.68))}px ui-monospace, Menlo, Consolas, monospace`;
+  ctx.textBaseline = 'top';
+  const scrollLine = Math.floor(time * 5.2);
+  for (let i = 0; i < 10; i++) {
+    const seed = scrollLine + i * 7;
+    const hex = (((seed * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0')).slice(0, 6);
+    const val = ((seed * 37) % 99).toString().padStart(2, '0');
+    const isHi = i === 9;
+    ctx.fillStyle = isHi ? P_BRIGHT : `rgba(77, 255, 136, ${(0.32 + i * 0.06).toFixed(2)})`;
+    ctx.fillText(`0x${hex}  [${val}%] ${isHi ? 'LOCK' : 'OK  '}`, p3.ix + 2, p3.iy + i * lineH + 2);
+  }
+
+  // ── PANEL 4 (Bottom-Left): Dual Oscilloscope Waveform ──
+  const p4 = drawPanel(col1X, row2Y, sideW, row2H, '04 // SCOPE');
+  const wCy = p4.iy + p4.ih * 0.5;
+  ctx.strokeStyle = P_DIM;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(p4.ix, wCy);
+  ctx.lineTo(p4.ix + p4.iw, wCy);
+  ctx.stroke();
+
+  for (let ch = 0; ch < 2; ch++) {
+    ctx.strokeStyle = ch === 0 ? P_BRIGHT : 'rgba(57, 255, 122, 0.5)';
+    ctx.lineWidth = ch === 0 ? 2 : 1.3;
+    ctx.beginPath();
+    const steps = 60;
+    for (let s = 0; s <= steps; s++) {
+      const f = s / steps;
+      const xx = p4.ix + f * p4.iw;
+      const yy =
+        wCy +
+        Math.sin(f * Math.PI * (ch === 0 ? 4 : 6) + time * (ch === 0 ? 4.2 : -2.8)) *
+          (p4.ih * (ch === 0 ? 0.30 : 0.18)) *
+          Math.sin(f * Math.PI);
+      if (s === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  }
+
+  // ── PANEL 5 (Bottom-Center): Circuit Trace Matrix & Data Packets ──
+  const p5 = drawPanel(col2X, row2Y, centerW, row2H, '05 // CIRCUIT BUS');
+  const nodes = 6;
+  const rowsC = 3;
+  for (let ry = 0; ry < rowsC; ry++) {
+    const ny = p5.iy + (p5.ih * (ry + 0.5)) / rowsC;
+    ctx.strokeStyle = P_DIM;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(p5.ix + 8, ny);
+    ctx.lineTo(p5.ix + p5.iw - 8, ny);
+    ctx.stroke();
+
+    // Moving glowing packet along trace
+    const dir = ry % 2 === 0 ? 1 : -1;
+    const prog = ((time * (0.45 + ry * 0.14) * dir) % 1 + 1) % 1;
+    const px = p5.ix + 12 + prog * (p5.iw - 24);
+    ctx.fillStyle = P_BRIGHT;
+    ctx.beginPath();
+    ctx.arc(px, ny, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let nx = 0; nx < nodes; nx++) {
+      const xx = p5.ix + 20 + ((p5.iw - 40) * nx) / (nodes - 1);
+      ctx.fillStyle = '#041a0d';
+      ctx.fillRect(xx - 6, ny - 6, 12, 12);
+      ctx.strokeStyle = (nx + ry + Math.floor(time * 3)) % 4 === 0 ? P_BRIGHT : P_MID;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(xx - 6, ny - 6, 12, 12);
+    }
+  }
+
+  // ── PANEL 6 (Bottom-Right): Reactor Flux Bar Meters ──
+  const p6 = drawPanel(col3X, row2Y, sideW, row2H, '06 // FLUX');
+  const bars = 10;
+  const bw = (p6.iw - (bars - 1) * 4) / bars;
+  for (let b = 0; b < bars; b++) {
+    const amp = 0.2 + 0.78 * (0.5 + 0.5 * Math.sin(time * (2.6 + (b % 4) * 0.7) + b * 0.9));
+    const bh = Math.max(4, Math.round(p6.ih * amp));
+    const bx = p6.ix + b * (bw + 4);
+    const segCount = Math.max(1, Math.floor(bh / 8));
+    for (let sg = 0; sg < segCount; sg++) {
+      const sy = p6.iy + p6.ih - (sg + 1) * 8 + 2;
+      ctx.fillStyle = sg > segCount - 2 ? '#9effbc' : P_BRIGHT;
+      ctx.globalAlpha = 0.45 + 0.55 * (sg / Math.max(1, segCount));
+      ctx.fillRect(bx, sy, bw, 5);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Classic Retro Sci-Fi horizontal CRT scanlines & subtle phosphor vignette
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  for (let y = 0; y < h; y += 4) {
+    ctx.fillRect(0, y, w, 1.5);
+  }
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(0, 8, 3, 0.62)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+
   ctx.restore();
 }
 
