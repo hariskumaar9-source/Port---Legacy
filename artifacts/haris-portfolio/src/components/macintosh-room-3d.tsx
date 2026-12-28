@@ -1184,6 +1184,12 @@ export function MacintoshRoom3D({
   const [focusedOnVegeta, setFocusedOnVegeta] = useState(false);
   const focusedOnVegetaRef = useRef(false);
   const [failedGlbCount, setFailedGlbCount] = useState(0);
+  const [fpsExpanded, setFpsExpanded] = useState(false);
+  const fpsValRef = useRef<HTMLSpanElement | null>(null);
+  const fpsMsRef = useRef<HTMLSpanElement | null>(null);
+  const fpsPeakRef = useRef<HTMLSpanElement | null>(null);
+  const fpsDotRef = useRef<HTMLSpanElement | null>(null);
+  const fpsBadgeRef = useRef<HTMLSpanElement | null>(null);
   const [focusedPoster, setFocusedPoster] = useState<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -4820,12 +4826,43 @@ export function MacintoshRoom3D({
 
     let frameCount = 0;
     let crtRedrawAccum = 0;
+    let shadowAccum = 0;
+    let hotspotAccum = 0;
     let lastFocusedCleared = false;
+    let fpsFrames = 0;
+    let fpsLastSample = performance.now();
+    let fpsPeak = 0;
+    const tempCamDir = new THREE.Vector3();
+    const tempToAnchor = new THREE.Vector3();
+    const tempMacCenter = new THREE.Vector3();
     let lastCrtReady = false;
     let lastCrtBounds = { left: -999, top: -999, width: -999, height: -999 };
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       if (!propsRef.current.active) return;
+
+      // Live real FPS tracker (direct DOM refs updated every 250ms — zero React re-render overhead!)
+      fpsFrames++;
+      const nowPerf = performance.now();
+      const fpsElapsedMs = nowPerf - fpsLastSample;
+      if (fpsElapsedMs >= 250) {
+        const liveFps = Math.round((fpsFrames * 1000) / fpsElapsedMs);
+        const frameMs = fpsElapsedMs / Math.max(1, fpsFrames);
+        if (liveFps > fpsPeak && liveFps <= 1000) fpsPeak = liveFps;
+        if (fpsValRef.current) fpsValRef.current.textContent = `${liveFps}`;
+        if (fpsMsRef.current) fpsMsRef.current.textContent = `${frameMs.toFixed(1)}ms`;
+        if (fpsPeakRef.current) fpsPeakRef.current.textContent = `${fpsPeak}`;
+        if (fpsDotRef.current) {
+          fpsDotRef.current.style.backgroundColor =
+            liveFps >= 120 ? '#10b981' : liveFps >= 55 ? '#f59e0b' : '#f43f5e';
+        }
+        if (fpsBadgeRef.current) {
+          fpsBadgeRef.current.textContent =
+            liveFps >= 144 ? '144Hz+ UNLOCKED' : `NATIVE · ${liveFps}Hz`;
+        }
+        fpsFrames = 0;
+        fpsLastSample = nowPerf;
+      }
 
       const rawDt = clock.getDelta();
       const dt = Math.min(rawDt, 0.05);
@@ -4929,8 +4966,10 @@ export function MacintoshRoom3D({
       }
 
       frameCount++;
-      // Refresh shadows cleanly at half-rate (doubles GPU headroom while keeping hyena/fan/AC shadows fluid)
-      if (frameCount % 2 === 0) {
+      // True time-based shadow refresh (30 Hz cap — keeps 144Hz/240Hz GPUs effortless!)
+      shadowAccum += rawDt;
+      if (shadowAccum >= 0.033) {
+        shadowAccum = 0;
         renderer.shadowMap.needsUpdate = true;
       }
 
@@ -5302,10 +5341,9 @@ export function MacintoshRoom3D({
             tvBotLeft.z > -1 && tvBotLeft.z < 1 &&
             tvBotRight.z > -1 && tvBotRight.z < 1;
           // Also hide if projected TV corners collide heavily with the 3D Mac screen when zoomed close to desk
-          const macCenterWorld = new THREE.Vector3();
-          macCabinet.getWorldPosition(macCenterWorld);
+          macCabinet.getWorldPosition(tempMacCenter);
           const nearMacCloseUp =
-            currentCamPos.distanceTo(macCenterWorld) < 2.25 && !isTvFocused;
+            currentCamPos.distanceTo(tempMacCenter) < 2.25 && !isTvFocused;
           // Hide TV overlay at steep grazing side angles so video never floats past bezel edge
           if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !isVegetaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.35 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
             const nextTransform = computeMatrix3d(640, 336, p0, p1, p2, p3);
@@ -5328,17 +5366,18 @@ export function MacintoshRoom3D({
         }
       }
 
-      if (frameCount % 2 === 0 && container) {
+      hotspotAccum += rawDt;
+      if (hotspotAccum >= 0.05 && container) {
+        hotspotAccum = 0;
         const cw = container.clientWidth;
         const ch = Math.max(1, container.clientHeight);
 
         if (!isFocused) {
-          const camDir = new THREE.Vector3();
-          camera.getWorldDirection(camDir);
+          camera.getWorldDirection(tempCamDir);
           const behindDesk = currentCamPos.z < -0.35;
           const rawHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
-            const toAnchor = h.pos.clone().sub(currentCamPos).normalize();
-            const inFront = toAnchor.dot(camDir) > 0.15;
+            tempToAnchor.copy(h.pos).sub(currentCamPos).normalize();
+            const inFront = tempToAnchor.dot(tempCamDir) > 0.15;
             const occludedByMac =
               (behindDesk && (h.id === 'floppy' || h.id === 'power' || h.id === 'remote' || h.id === 'mac-os')) ||
               (tvOccludedByMac && h.id === 'room-tv');
@@ -5610,6 +5649,42 @@ export function MacintoshRoom3D({
             className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
+          </button>
+        </div>
+      )}
+
+      {!focusedOnMac && (
+        <div className="pointer-events-auto absolute bottom-[84px] left-3 sm:bottom-5 sm:left-5 z-35 select-none">
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.click();
+              setFpsExpanded((v) => !v);
+            }}
+            title="Live 3D Frame Rate & Frame Time (tracks your display's actual refresh rate)"
+            className="flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 cursor-pointer whitespace-nowrap tabular-nums"
+          >
+            <span
+              ref={fpsDotRef}
+              className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+            />
+            <span>
+              <span ref={fpsValRef} className="font-bold">60</span> FPS
+            </span>
+            {fpsExpanded && (
+              <>
+                <span className="text-slate-400">·</span>
+                <span ref={fpsMsRef} className="text-slate-600 font-medium">16.7ms</span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-600 font-medium">
+                  Peak <span ref={fpsPeakRef} className="font-bold text-slate-900">60</span>
+                </span>
+                <span className="text-slate-400 hidden sm:inline">·</span>
+                <span ref={fpsBadgeRef} className="hidden sm:inline text-[10px] font-semibold text-emerald-700">
+                  TARGET 144Hz+
+                </span>
+              </>
+            )}
           </button>
         </div>
       )}
