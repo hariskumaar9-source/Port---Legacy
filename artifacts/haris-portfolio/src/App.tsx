@@ -251,7 +251,7 @@ const experience = [
 
 function Home() {
   const dark = false;
-  const [crtEnabled, setCrtEnabled] = useState(false);
+  const [crtEnabled, setCrtEnabled] = useState(true);
   const [animeEnabled, setAnimeEnabled] = useState(false);
   const [lowLatency, setLowLatency] = useState(false);
   const [eightBit, setEightBit] = useState(true);
