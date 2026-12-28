@@ -2942,12 +2942,48 @@ export function MacintoshRoom3D({
     acFallbackGroup.add(acBody, acVent, acLouver, acDisplay, acPowerDot);
     acGroup.add(acFallbackGroup);
     roomGroup.add(acGroup);
-    loadNormalizedGlb('/models/air_conditioner.glb', acFallbackGroup, {
-      fitAxis: 'max',
-      targetSize: 1.24,
-      centerY: true,
-      zOffset: 0.04,
-    });
+    let acMixer: THREE.AnimationMixer | null = null;
+    gltfLoader.load(
+      '/models/air_conditioner.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        pivot.updateMatrixWorld(true);
+        const rawBox = new THREE.Box3().setFromObject(pivot);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
+        if (maxDim > 0.0001) {
+          pivot.scale.setScalar(1.24 / maxDim);
+        }
+        pivot.updateMatrixWorld(true);
+        const fitBox = new THREE.Box3().setFromObject(pivot);
+        const fitCenter = fitBox.getCenter(new THREE.Vector3());
+        pivot.position.x -= fitCenter.x;
+        pivot.position.y -= fitCenter.y;
+        pivot.position.z -= fitCenter.z - 0.04;
+        pivot.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            const mesh = c as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            registerInteractive(mesh, 'toggle-ac', 'Air Conditioner (Animated)');
+          }
+        });
+        acFallbackGroup.clear();
+        acFallbackGroup.add(pivot);
+        if (gltf.animations && gltf.animations.length > 0) {
+          acMixer = new THREE.AnimationMixer(model);
+          const acAction = acMixer.clipAction(gltf.animations[0]);
+          acAction.setLoop(THREE.LoopRepeat, Infinity);
+          acAction.play();
+        }
+      },
+      undefined,
+      (err) => {
+        console.warn('Failed to load animated air_conditioner.glb:', err);
+      }
+    );
 
     // =========================================================================
     // 3. MANGA, HIP HOP, WALKMAN, AMP, Y2K PHONE & VIDEO GAMES POSTERS
@@ -4345,15 +4381,29 @@ export function MacintoshRoom3D({
       animStateRef.current.activeKeyIdx = Math.floor(Math.random() * keyMeshes.length);
     };
 
+    // Multi-touch pinch-to-zoom & smooth mouse scroll-wheel zoom state
+    let targetUserZoom = 1.0;
+    let userZoom = 1.0;
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let lastPinchDist = 0;
+
     const onPointerDown = (e: PointerEvent) => {
       if (!propsRef.current.active) return;
       // Trigger 3D mouse click animation when interacting in focused OS mode too!
       animStateRef.current.mouseClickProgress = 1;
       if (propsRef.current.focusedOnMac) return;
-      isDragging = true;
-      dragDistance = 0;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        isDragging = false;
+        dragDistance = 999; // Prevent accidental tap after pinch gesture
+      } else {
+        isDragging = true;
+        dragDistance = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -4367,6 +4417,24 @@ export function MacintoshRoom3D({
       animStateRef.current.targetMouseZ = THREE.MathUtils.clamp(-ny * 0.07, -0.075, 0.075);
 
       if (propsRef.current.focusedOnMac) return;
+
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist > 4 && dist > 4) {
+          targetUserZoom = THREE.MathUtils.clamp(
+            targetUserZoom * (lastPinchDist / dist),
+            0.38,
+            1.48
+          );
+        }
+        lastPinchDist = dist;
+        dragDistance = 999;
+        return;
+      }
 
       if (isDragging) {
         const dx = e.clientX - lastX;
@@ -4390,12 +4458,34 @@ export function MacintoshRoom3D({
       }
     };
 
+    const onPointerCancel = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        lastPinchDist = 0;
+      }
+      if (activePointers.size === 0) {
+        isDragging = false;
+      }
+    };
+
     const onPointerUp = (e: PointerEvent) => {
+      const wasPinching = activePointers.size >= 2 || dragDistance >= 999;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        // Re-anchor remaining finger so drag continues smoothly without jumping
+        const rem = Array.from(activePointers.values())[0];
+        lastX = rem.x;
+        lastY = rem.y;
+        lastPinchDist = 0;
+        isDragging = true;
+        return;
+      }
+      lastPinchDist = 0;
       if (!propsRef.current.active) {
         isDragging = false;
         return;
       }
-      const wasTap = dragDistance < 8;
+      const wasTap = !wasPinching && dragDistance < 8;
       isDragging = false;
       if (!wasTap) return;
       // Only raycast 3D hardware if the click landed on the WebGL canvas itself (not inside DOM overlays)
@@ -4648,21 +4738,29 @@ export function MacintoshRoom3D({
     domEl.addEventListener('contextmenu', onContextMenuZoomOut);
     let lastRackWheelAt = 0;
     const onRackWheel = (e: WheelEvent) => {
-      if (!focusedOnRackRef.current || propsRef.current.focusedOnMac) return;
+      if (!propsRef.current.active || propsRef.current.focusedOnMac) return;
       e.preventDefault();
-      const now = performance.now();
-      if (now - lastRackWheelAt < 260) return;
-      if (Math.abs(e.deltaY) < 8) return;
-      lastRackWheelAt = now;
-      const dir = e.deltaY > 0 ? 1 : -1;
-      setRackTier((prev) => Math.max(0, Math.min(3, prev + dir)));
-      retroAudio.click();
+      // When zoomed on the 3-row rack, scroll cycles shelves cleanly
+      if (focusedOnRackRef.current) {
+        const now = performance.now();
+        if (now - lastRackWheelAt < 260) return;
+        if (Math.abs(e.deltaY) < 8) return;
+        lastRackWheelAt = now;
+        const dir = e.deltaY > 0 ? 1 : -1;
+        setRackTier((prev) => Math.max(0, Math.min(3, prev + dir)));
+        retroAudio.click();
+        return;
+      }
+      // Smooth zoom in/out with mouse scroll wheel or trackpad pinch in all other 3D views
+      const zoomScale = Math.exp(e.deltaY * 0.0012);
+      targetUserZoom = THREE.MathUtils.clamp(targetUserZoom * zoomScale, 0.38, 1.48);
     };
     domEl.addEventListener('wheel', onRackWheel, { passive: false });
     window.addEventListener('haris-focus-tv', onFocusTvEvent);
     window.addEventListener('haris-exit-tv', onExitTvEvent);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('keydown', onKeyDownZoomOut);
 
     const handleResize = () => {
@@ -4911,6 +5009,9 @@ export function MacintoshRoom3D({
       if (hyenaMixer) {
         hyenaMixer.update(dt * (felixHappyTimer > 0 ? 1.25 : 0.9));
       }
+      if (acMixer) {
+        acMixer.update(dt);
+      }
 
       // Track focus transitions so every zoomed object opens straight-on, THEN unlocks full 360° X & Y orbit around it!
       const isFocused = propsRef.current.focusedOnMac;
@@ -4945,17 +5046,21 @@ export function MacintoshRoom3D({
         lastFocusKey = currentFocusKey;
         targetYaw = 0;
         targetPitch = 0;
+        targetUserZoom = 1.0;
       }
       if (isFocused) {
         targetYaw = 0;
         targetPitch = 0;
+        targetUserZoom = 1.0;
         const focusDamp = damp(9.0);
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, 0, focusDamp);
         orbitPitch = THREE.MathUtils.lerp(orbitPitch, 0, focusDamp);
+        userZoom = THREE.MathUtils.lerp(userZoom, 1.0, focusDamp);
       } else {
         const orbitDamp = damp(8.5);
         orbitYaw = THREE.MathUtils.lerp(orbitYaw, targetYaw, orbitDamp);
         orbitPitch = THREE.MathUtils.lerp(orbitPitch, targetPitch, orbitDamp);
+        userZoom = THREE.MathUtils.lerp(userZoom, targetUserZoom, orbitDamp);
       }
       if (isPlayingBgm) {
         kanyeStrongerPlayer.setListenerYaw(orbitYaw);
@@ -5032,10 +5137,11 @@ export function MacintoshRoom3D({
       const desiredUp = isFocused ? liveScreenUp : new THREE.Vector3(0, 1, 0);
 
       if (isFreeRoomOrbit) {
-        // Full 360° X & Y sphere orbit around the active room OR any zoomed object!
+        // Full 360° X & Y sphere orbit + smooth pinch/scroll zoom around the active room OR any zoomed object!
         const orbitQuat = new THREE.Quaternion().setFromEuler(
           new THREE.Euler(orbitPitch, orbitYaw, 0, 'YXZ')
         );
+        offset.multiplyScalar(userZoom);
         offset.applyQuaternion(orbitQuat);
         desiredUp.applyQuaternion(orbitQuat);
         if (isRoomOverview) {
@@ -5285,6 +5391,7 @@ export function MacintoshRoom3D({
       window.removeEventListener('haris-exit-tv', onExitTvEvent);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       domEl.removeEventListener('dblclick', onDblClickCat);
       window.removeEventListener('keydown', onKeyDownZoomOut);
       posterTextures.forEach((t) => t.dispose());
