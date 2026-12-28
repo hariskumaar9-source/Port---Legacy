@@ -1193,7 +1193,7 @@ export function MacintoshRoom3D({
         });
         runRoomSentinelAction('fix_floor_grounding', () => {
           let adjusted = false;
-          for (const obj of [chairGroup, jaguarGroup, sofaGroup, bedGroup, signGroup, sakuraGroup, lanternGroup]) {
+          for (const obj of [chairGroup, hyenaGroup, sofaGroup, bedGroup, signGroup, sakuraGroup, lanternGroup]) {
             obj.updateMatrixWorld(true);
             const b = new THREE.Box3().setFromObject(obj);
             if (isFinite(b.min.y) && Math.abs(b.min.y) > 0.01 && Math.abs(b.min.y) < 0.35) {
@@ -2583,16 +2583,16 @@ export function MacintoshRoom3D({
       mesh.userData = { actionId, label };
       interactiveMeshes.push(mesh);
     };
-    // Animated Jaguar (1.95 MB WebP, skeletal animation) — placed clearly in open floor space!
+    // Animated Hyena (3.0 MB PBR + WebP, skeletal animation) — placed clearly in open floor space!
     catBedGroup.visible = false;
     catGroup.visible = false;
-    const jaguarGroup = new THREE.Group();
-    jaguarGroup.position.set(2.35, 0, 1.90);
-    jaguarGroup.rotation.y = -0.95;
-    roomGroup.add(jaguarGroup);
-    let jaguarMixer: THREE.AnimationMixer | null = null;
+    const hyenaGroup = new THREE.Group();
+    hyenaGroup.position.set(2.35, 0, 1.90);
+    hyenaGroup.rotation.y = -0.95;
+    roomGroup.add(hyenaGroup);
+    let hyenaMixer: THREE.AnimationMixer | null = null;
     gltfLoader.load(
-      '/models/jaguar.glb',
+      '/models/hyena.glb',
       (gltf) => {
         const model = gltf.scene;
         const pivot = new THREE.Group();
@@ -2602,7 +2602,7 @@ export function MacintoshRoom3D({
         const rawSz = rawB.getSize(new THREE.Vector3());
         const maxDim = Math.max(rawSz.x, rawSz.y, rawSz.z);
         if (maxDim > 0.0001) {
-          pivot.scale.setScalar(1.55 / maxDim);
+          pivot.scale.setScalar(1.45 / maxDim);
         }
         pivot.updateMatrixWorld(true);
         const fitB = new THREE.Box3().setFromObject(pivot);
@@ -2613,21 +2613,22 @@ export function MacintoshRoom3D({
             const mesh = c as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
-            // Critical: 301-bone SkinnedMesh rest-pose boundingSphere is only 0.077m (10× smaller than scaled mesh) — disable culling so it never vanishes!
+            // Prevent SkinnedMesh rest-pose boundingSphere frustum culling while orbiting/zooming
             mesh.frustumCulled = false;
-            registerInteractive(mesh, 'pet-felix', 'Jaguar (Double-Click to Zoom · 360°)');
+            registerInteractive(mesh, 'pet-felix', 'Hyena (Double-Click to Zoom · 360°)');
           }
         });
-        jaguarGroup.add(pivot);
+        hyenaGroup.add(pivot);
         if (gltf.animations && gltf.animations.length > 0) {
-          jaguarMixer = new THREE.AnimationMixer(model);
-          const action = jaguarMixer.clipAction(gltf.animations[0]);
+          hyenaMixer = new THREE.AnimationMixer(model);
+          const idleClip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+          const action = hyenaMixer.clipAction(idleClip);
           action.play();
         }
       },
       undefined,
       (err) => {
-        console.warn('Failed to load jaguar.glb:', err);
+        console.warn('Failed to load hyena.glb:', err);
       }
     );
     yarnGroup.traverse((c) => {
@@ -4567,7 +4568,7 @@ export function MacintoshRoom3D({
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.88, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
-      { id: 'jaguar', label: 'Jaguar', pos: new THREE.Vector3(2.35, 1.05, 1.90) },
+      { id: 'hyena', label: 'Hyena', pos: new THREE.Vector3(2.35, 1.05, 1.90) },
     ];
 
     let frameCount = 0;
@@ -4765,13 +4766,13 @@ export function MacintoshRoom3D({
       // ROG Strix G16 laptop screen is always open and visible
       crtScreenMesh.visible = true;
 
-      // Drive animated Jaguar skeletal clip smoothly on floor (cat & cat bed permanently hidden)
+      // Drive animated Hyena skeletal clip smoothly on floor (cat & cat bed permanently hidden)
       catGroup.visible = false;
       catBedGroup.visible = false;
       yarnGroup.visible = false;
       if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
-      if (jaguarMixer) {
-        jaguarMixer.update(dt * (felixHappyTimer > 0 ? 1.25 : 0.9));
+      if (hyenaMixer) {
+        hyenaMixer.update(dt * (felixHappyTimer > 0 ? 1.25 : 0.9));
       }
 
       // Track focus transitions so every zoomed object opens straight-on, THEN unlocks full 360° X & Y orbit around it!
@@ -5179,7 +5180,7 @@ export function MacintoshRoom3D({
     } else if (id === 'projects-shelf') {
       retroAudio.windowOpen();
       setFocusedOnRack(true);
-    } else if (id === 'jaguar') {
+    } else if (id === 'hyena') {
       retroAudio.windowOpen();
       setFocusedPoster(null);
       setFocusedOnRack(false);
