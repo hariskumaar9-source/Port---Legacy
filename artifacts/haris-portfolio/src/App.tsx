@@ -1167,26 +1167,16 @@ function Home() {
                 <span className="text-2xl font-medium text-[#ff940c] sm:text-4xl tracking-normal">%</span>
               </div>
 
-              {/* Retro ASCII Accordion Loader (replaces hairline progress rail) */}
+              {/* Full-width Retro ASCII Accordion Loader spanning exact container edges */}
               <div className="flex w-full items-center pt-1">
                 <AccordionLoader
-                  trackLength={22}
-                  className="text-xl text-[#f5f3ef] sm:hidden"
+                  fullWidth
+                  trackLength={32}
+                  className="text-xl sm:text-2xl text-[#f5f3ef]"
                   style={
                     {
                       '--mask-color': '#0a0a0c',
-                      '--duration': '2.4s',
-                      '--delay': '0.045s',
-                    } as React.CSSProperties
-                  }
-                />
-                <AccordionLoader
-                  trackLength={48}
-                  className="hidden text-2xl text-[#f5f3ef] sm:inline-flex"
-                  style={
-                    {
-                      '--mask-color': '#0a0a0c',
-                      '--duration': '2.6s',
+                      '--duration': '3.0s',
                       '--delay': '0.045s',
                     } as React.CSSProperties
                   }

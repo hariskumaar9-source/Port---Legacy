@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const ACCORDION_LOADER_BLOCKS = ["█", "▓", "▒"] as const;
@@ -6,6 +7,7 @@ type AccordionLoaderProps = React.ComponentProps<"span"> & {
   blocks?: readonly string[];
   track?: string;
   trackLength?: number;
+  fullWidth?: boolean;
 };
 
 function AccordionLoader({
@@ -13,10 +15,33 @@ function AccordionLoader({
   blocks = ACCORDION_LOADER_BLOCKS,
   track = "░",
   trackLength = 16,
+  fullWidth = false,
   style,
   ...props
 }: AccordionLoaderProps) {
-  const columns = Math.max(2, Math.floor(trackLength));
+  const wrapperRef = useRef<HTMLSpanElement | null>(null);
+  const measureRef = useRef<HTMLSpanElement | null>(null);
+  const [autoCols, setAutoCols] = useState<number>(Math.max(2, Math.floor(trackLength)));
+
+  useEffect(() => {
+    if (!fullWidth) return;
+    const el = wrapperRef.current;
+    const m = measureRef.current;
+    if (!el || !m) return;
+    const compute = () => {
+      const parentW = el.parentElement?.clientWidth ?? el.clientWidth;
+      const charW = m.getBoundingClientRect().width / 10;
+      if (parentW > 0 && charW > 0) {
+        setAutoCols(Math.max(8, Math.floor(parentW / charW)));
+      }
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(el.parentElement ?? el);
+    return () => ro.disconnect();
+  }, [fullWidth]);
+
+  const columns = fullWidth ? autoCols : Math.max(2, Math.floor(trackLength));
   const glyphs = ACCORDION_LOADER_BLOCKS.map(
     (_, index) => blocks[index] ?? ACCORDION_LOADER_BLOCKS[index],
   );
@@ -36,23 +61,33 @@ function AccordionLoader({
         }
       `}</style>
       <span
+        ref={wrapperRef}
         role="status"
         className={cn(
-          "accordion-loader-mono relative inline-flex h-[1em] w-[var(--loader-width)] items-center overflow-hidden font-mono text-xl leading-none text-current select-none",
+          "accordion-loader-mono relative inline-flex h-[1em] items-center overflow-hidden font-mono text-xl leading-none text-current select-none",
+          fullWidth ? "w-full justify-start" : "w-[var(--loader-width)]",
           className,
         )}
         style={
           {
             "--loader-width": `${columns}ch`,
-            "--loader-x": `${columns - 1}ch`,
+            "--loader-x": `${Math.max(1, columns - 1)}ch`,
             ...style,
           } as React.CSSProperties
         }
         {...props}
       >
+        {/* Invisible 10-glyph ruler so fullWidth calculates exact monospace column count */}
+        <span
+          ref={measureRef}
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute whitespace-nowrap"
+        >
+          {track.repeat(10)}
+        </span>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 whitespace-nowrap"
+          className="pointer-events-none absolute inset-0 whitespace-nowrap overflow-hidden"
         >
           {track.repeat(columns)}
         </span>
