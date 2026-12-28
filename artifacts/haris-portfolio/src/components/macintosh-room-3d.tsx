@@ -1406,6 +1406,8 @@ export function MacintoshRoom3D({
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.domElement.style.touchAction = 'none';
@@ -2760,6 +2762,9 @@ export function MacintoshRoom3D({
           hyenaMixer = new THREE.AnimationMixer(model);
           const idleClip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
           const action = hyenaMixer.clipAction(idleClip);
+          action.setLoop(THREE.LoopRepeat, Infinity);
+          action.clampWhenFinished = false;
+          action.timeScale = 1.0;
           action.play();
         }
       },
@@ -4807,13 +4812,17 @@ export function MacintoshRoom3D({
     ];
 
     let frameCount = 0;
+    let crtRedrawAccum = 0;
+    let lastFocusedCleared = false;
     let lastCrtReady = false;
     let lastCrtBounds = { left: -999, top: -999, width: -999, height: -999 };
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       if (!propsRef.current.active) return;
 
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const rawDt = clock.getDelta();
+      const dt = Math.min(rawDt, 0.05);
+      const smoothDt = Math.min(rawDt, 0.033);
       const elapsed = clock.getElapsedTime();
       const anim = animStateRef.current;
 
@@ -4885,21 +4894,22 @@ export function MacintoshRoom3D({
         rm.position.x = animCurtains.rightBaseX[ci] + curtainsLerp * 0.22;
       }
 
-      // Live Animated Queen Liquid Mattress — Continuous Smooth Wavy Loop
-      for (let i = 0; i < liquidPosAttr.count; i++) {
-        const vx = liquidBaseXZ[i * 2];
-        const vz = liquidBaseXZ[i * 2 + 1];
-        const fade = liquidEdgeFade[i];
-        const wave =
-          Math.sin(vx * 4.2 + elapsed * 2.1) * 0.024 +
-          Math.cos(vz * 3.4 - elapsed * 1.65) * 0.020 +
-          Math.sin((vx + vz) * 2.8 + elapsed * 1.35) * 0.012;
-        liquidPosAttr.setY(i, wave * fade);
+      // Only animate procedural liquid mattress when actually visible (zero wasted CPU/GPU when studio_bed.glb is loaded!)
+      if (liquidMattress.visible) {
+        for (let i = 0; i < liquidPosAttr.count; i++) {
+          const vx = liquidBaseXZ[i * 2];
+          const vz = liquidBaseXZ[i * 2 + 1];
+          const fade = liquidEdgeFade[i];
+          const wave =
+            Math.sin(vx * 4.2 + elapsed * 2.1) * 0.024 +
+            Math.cos(vz * 3.4 - elapsed * 1.65) * 0.020 +
+            Math.sin((vx + vz) * 2.8 + elapsed * 1.35) * 0.012;
+          liquidPosAttr.setY(i, wave * fade);
+        }
+        liquidPosAttr.needsUpdate = true;
+        liquidMattressGeo.computeVertexNormals();
+        liquidMattressMat.emissiveIntensity = 0.40 + Math.sin(elapsed * 1.7) * 0.09;
       }
-      liquidPosAttr.needsUpdate = true;
-      liquidMattressGeo.computeVertexNormals();
-      // Subtle cyan depth shimmer following the swell
-      liquidMattressMat.emissiveIntensity = 0.40 + Math.sin(elapsed * 1.7) * 0.09;
 
       // TV Remote click & IR LED flash
       if (anim.remoteClickProgress > 0.01) {
@@ -4912,14 +4922,31 @@ export function MacintoshRoom3D({
       }
 
       frameCount++;
-      if (frameCount % (isMobileOrTablet ? 5 : 3) === 0) {
+      // Refresh shadows cleanly at half-rate (doubles GPU headroom while keeping hyena/fan/AC shadows fluid)
+      if (frameCount % 2 === 0) {
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      // Throttle Retro Sci-Fi canvas redraw + 4MB GPU texture upload to smooth ~12fps (and skip entirely behind open OS!)
+      const osCoveringScreen = propsRef.current.focusedOnMac && lastCrtReady;
+      crtRedrawAccum += rawDt;
+      const crtInterval = isMobileOrTablet ? 0.12 : 0.08;
+      if (osCoveringScreen) {
+        if (!lastFocusedCleared) {
+          drawCrtScreenCanvas(crtCtx, anim.powerProgress, propsRef.current.floppyInserted, elapsed, propsRef.current.activeWindowTitle || 'Workspace', true);
+          crtTex.needsUpdate = true;
+          lastFocusedCleared = true;
+        }
+      } else if (crtRedrawAccum >= crtInterval) {
+        crtRedrawAccum = 0;
+        lastFocusedCleared = false;
         drawCrtScreenCanvas(
           crtCtx,
           anim.powerProgress,
           propsRef.current.floppyInserted,
           elapsed,
           propsRef.current.activeWindowTitle || 'Workspace',
-          propsRef.current.focusedOnMac && lastCrtReady
+          false
         );
         crtTex.needsUpdate = true;
       }
@@ -5007,10 +5034,10 @@ export function MacintoshRoom3D({
       yarnGroup.visible = false;
       if (felixHappyTimer > 0) felixHappyTimer = Math.max(0, felixHappyTimer - dt);
       if (hyenaMixer) {
-        hyenaMixer.update(dt * (felixHappyTimer > 0 ? 1.25 : 0.9));
+        hyenaMixer.update(smoothDt * (felixHappyTimer > 0 ? 1.15 : 1.0));
       }
       if (acMixer) {
-        acMixer.update(dt);
+        acMixer.update(smoothDt);
       }
 
       // Track focus transitions so every zoomed object opens straight-on, THEN unlocks full 360° X & Y orbit around it!
