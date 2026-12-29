@@ -4320,6 +4320,7 @@ export function MacintoshRoom3D({
     remoteChBtn.position.set(0, 0.015, -0.03);
     remoteGroup.add(remoteChBtn);
 
+    const remoteKeypadGroup = new THREE.Group();
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 3; c++) {
         const btn = new THREE.Mesh(
@@ -4327,9 +4328,10 @@ export function MacintoshRoom3D({
           new THREE.MeshStandardMaterial({ color: '#6b7078', roughness: 0.5 })
         );
         btn.position.set((c - 1) * 0.024, 0.014, 0.025 + r * 0.028);
-        remoteGroup.add(btn);
+        remoteKeypadGroup.add(btn);
       }
     }
+    remoteGroup.add(remoteKeypadGroup);
 
     const remoteIrMat = new THREE.MeshBasicMaterial({ color: '#330000' });
     const remoteIrLed = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), remoteIrMat);
@@ -4349,6 +4351,7 @@ export function MacintoshRoom3D({
         remoteBody.visible = false;
         remotePowerBtn.visible = false;
         remoteChBtn.visible = false;
+        remoteKeypadGroup.visible = false;
         remoteIrLed.visible = false;
       },
     });
