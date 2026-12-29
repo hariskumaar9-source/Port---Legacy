@@ -1210,7 +1210,7 @@ function Home() {
           <>
             {/* Top-Left Studio Brand Badge (Fluid Light Frosted Glass) */}
             <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5 z-40 flex items-center gap-2">
-              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-2 text-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-3.5 py-2 text-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
                 <span className="text-[11px] sm:text-xs font-bold tracking-tight text-slate-900">
                   Haris.Room
@@ -1225,7 +1225,7 @@ function Home() {
                 type="button"
                 onClick={() => handleRoomAction({ type: 'enter-os', windowId: 'disclaimer' })}
                 title="Dark Comedy, Parody & Fair-Use Legal Notice"
-                className="pointer-events-auto hidden sm:flex items-center gap-1.5 rounded-full border border-white/80 bg-white/65 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 hover:text-slate-900 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+                className="pointer-events-auto hidden sm:flex items-center gap-1.5 rounded-full border border-white/80 bg-white/65 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 hover:text-slate-900 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
               >
                 <span>⚖ Parody &amp; Dark Comedy</span>
               </button>
@@ -1240,13 +1240,13 @@ function Home() {
                 retroAudio.click();
                 setRoomMenuOpen((v) => !v);
               }}
-              className="flex h-9 sm:h-10 items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 text-[11px] sm:text-xs font-semibold tracking-wide text-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 hover:scale-[1.03] active:scale-[0.97] cursor-pointer"
+              className="flex h-9 sm:h-10 items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 text-[11px] sm:text-xs font-semibold tracking-wide text-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/90 hover:scale-[1.03] active:scale-[0.97] cursor-pointer"
             >
               <span>Menu</span>
             </button>
 
             {roomMenuOpen && (
-              <div className="absolute right-0 top-11 sm:top-12 z-40 w-52 overflow-hidden rounded-2xl border border-white/80 bg-white/78 p-1.5 text-slate-900 shadow-[0_20px_50px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl">
+              <div className="absolute right-0 top-11 sm:top-12 z-40 w-52 overflow-hidden rounded-2xl border border-white/80 bg-white/78 p-1.5 text-slate-900 shadow-[0_20px_50px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md">
                 {[
                   { label: 'Works', id: 'work' },
                   { label: 'Experience', id: 'experience' },
@@ -1280,7 +1280,7 @@ function Home() {
               handleRoomAction({ type: 'enter-os' });
             }}
             title="Enter Laptop"
-            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/80 bg-white/75 text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-500 hover:text-white hover:scale-105 active:scale-95 cursor-pointer"
+            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/80 bg-white/75 text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue-500 hover:text-white hover:scale-105 active:scale-95 cursor-pointer"
           >
             <Tv size={16} strokeWidth={2.2} />
           </button>
@@ -1288,7 +1288,7 @@ function Home() {
 
         {/* Bottom Fluid Light Glass Floating Room Dock (Single-Line Horizontal Scroll on Mobile!) */}
         <div className="mac-room-dock pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 z-30 flex w-full max-w-[calc(100vw-20px)] sm:w-fit sm:max-w-[96vw] -translate-x-1/2 items-center justify-center">
-          <div className="no-scrollbar pointer-events-auto flex flex-nowrap items-center justify-start sm:justify-center gap-1.5 overflow-x-auto rounded-full border border-white/80 bg-white/70 px-2.5 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl max-w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <div className="no-scrollbar pointer-events-auto flex flex-nowrap items-center justify-start sm:justify-center gap-1.5 overflow-x-auto rounded-full border border-white/80 bg-white/70 px-2.5 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-md max-w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
             <button
               type="button"
               onClick={() => {
@@ -1411,7 +1411,7 @@ function Home() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5 rounded-full border border-white/80 bg-white/72 px-2 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85"
+            className="fixed right-5 bottom-4 z-40 flex items-center gap-1.5 rounded-full border border-white/80 bg-white/72 px-2 py-1.5 text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-md transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85"
           >
             <button
               type="button"
@@ -2470,7 +2470,7 @@ function Home() {
 
             {/* Dedicated Bottom Cosmic Indigo Glass Bar for Mobile, Landscape Mobile & Car Dashboards */}
             {isFullscreenOs && (
-            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t border-white/10 bg-[#0d1022]/90 px-2.5 py-2 backdrop-blur-2xl shrink-0 z-40">
+            <div className="mac-safe-bottom flex min-h-[48px] items-center justify-between gap-1.5 border-t border-white/10 bg-[#0d1022]/90 px-2.5 py-2 backdrop-blur-md shrink-0 z-40">
               <button
                 type="button"
                 onClick={() => {

@@ -1455,16 +1455,16 @@ export function MacintoshRoom3D({
     camera.updateProjectionMatrix();
 
     // Balanced Studio Lighting (warm key light + bright neutral fill so walls, ceiling, and textures read crisply)
-    const hemiLight = new THREE.HemisphereLight('#fffaf2', '#707582', 1.85);
+    const hemiLight = new THREE.HemisphereLight('#fffaf2', '#707582', 2.0);
     scene.add(hemiLight);
 
     const mainLight = new THREE.DirectionalLight('#fffaf0', 1.55);
     mainLight.position.set(1.6, 4.2, 3.0);
     mainLight.castShadow = true;
-    const shadowRes = isMobileOrTablet ? 1024 : 1536;
+    const shadowRes = 1024;
     mainLight.shadow.mapSize.width = shadowRes;
     mainLight.shadow.mapSize.height = shadowRes;
-    mainLight.shadow.radius = 2.5;
+    mainLight.shadow.radius = 2.0;
     mainLight.shadow.camera.near = 0.5;
     mainLight.shadow.camera.far = 14;
     mainLight.shadow.camera.left = -4.5;
@@ -1473,10 +1473,6 @@ export function MacintoshRoom3D({
     mainLight.shadow.camera.bottom = -4.5;
     mainLight.shadow.bias = -0.0008;
     scene.add(mainLight);
-
-    const crtGlowLight = new THREE.PointLight('#d8ee57', 0.35, 2.0);
-    crtGlowLight.position.set(-0.08, 1.28, 0.28);
-    scene.add(crtGlowLight);
 
     const shelfLight = new THREE.PointLight('#fff4e0', 1.25, 4.2);
     shelfLight.position.set(2.15, 1.55, -1.05);
@@ -1672,9 +1668,7 @@ export function MacintoshRoom3D({
       );
       pane.position.z = 0.015;
       if (hasMoon) {
-        const moonLight = new THREE.PointLight('#fff4c4', 0.9, 4.2);
-        moonLight.position.set(0.35, 0.25, 0.45);
-        wg.add(moonLight);
+        // Moon glow folded into hemisphere light for faster PBR shading
       }
       const frameSlot = new THREE.Group();
       const winFrameMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.4 });
@@ -1749,9 +1743,7 @@ export function MacintoshRoom3D({
       cLampMat
     );
     cLampCap.position.y = 2.11;
-    const cLampLight = new THREE.PointLight('#ffd27d', 2.1, 6.8);
-    cLampLight.position.set(0, 1.82, 0);
-    cornerLampGroup.add(cLampBase, cLampPole, cLampShade, cLampCap, cLampLight);
+    cornerLampGroup.add(cLampBase, cLampPole, cLampShade, cLampCap);
     roomGroup.add(cornerLampGroup);
 
     // Standing Lantern Lamp by the Door
@@ -2236,10 +2228,14 @@ export function MacintoshRoom3D({
             pivot.position.y -= fitCenter.y;
           }
 
+          const isHeroShadowCaster =
+            url.includes('cushion_sofa') ||
+            url.includes('gaming_chair') ||
+            url.includes('computer_desk');
           pivot.traverse((c) => {
             if ((c as THREE.Mesh).isMesh) {
               const mesh = c as THREE.Mesh;
-              mesh.castShadow = true;
+              mesh.castShadow = isHeroShadowCaster;
               mesh.receiveShadow = true;
               if (opts.emissiveHex !== undefined) {
                 const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -3940,9 +3936,6 @@ export function MacintoshRoom3D({
     let floppyEjectZ = 0.36;
     let floppyInsertZ = 0.19;
     const mac128kMouseParts: { mesh: THREE.Object3D; baseX: number }[] = [];
-    const laptopRgbLight = new THREE.PointLight('#38bdf8', 0, 2.2);
-    laptopRgbLight.position.set(0, 0.08, 0.45);
-    macBodyGroup.add(laptopRgbLight);
 
     // Legacy procedural Mac parts are hidden synchronously below once all groups are created
     macCabinet.visible = false;
@@ -4287,7 +4280,7 @@ export function MacintoshRoom3D({
     macStation.add(mouseCable);
     // Synchronously hide ALL legacy procedural Macintosh meshes BEFORE first rendered frame so beige Mac never flashes!
     macBodyGroup.children.forEach((child) => {
-      if (child !== mac128kSlot && child !== crtScreenMesh && child !== laptopRgbLight) {
+      if (child !== mac128kSlot && child !== crtScreenMesh) {
         child.visible = false;
       }
     });
@@ -4896,7 +4889,6 @@ export function MacintoshRoom3D({
       );
       powerSwitch.rotation.x = anim.powerSwitchAngle;
       powerLedMat.color.setHex(propsRef.current.powerOn ? 0x39e658 : 0x263829);
-      crtGlowLight.intensity = 0; // Remove harsh bottom-edge glare spot on laptop screen
       crtMat.emissiveIntensity = anim.powerProgress * 0.35;
 
       const targetFloppy = propsRef.current.floppyInserted ? 1 : 0;
@@ -5032,8 +5024,6 @@ export function MacintoshRoom3D({
       shelfBooks.forEach((sb, idx) => {
         sb.mesh.position.y = sb.baseY + Math.abs(Math.sin(elapsed * 2.5 + idx * 0.85)) * 0.052;
       });
-      // Keep laptop screen free of glare orbs
-      laptopRgbLight.intensity = 0;
 
       // Jumping Retro Tech Loop on Left Studio Deck (Walkman, CD, Game Boy, Cassette, Memory Card, VCR)
       jumpingTech.forEach((jt, idx) => {
@@ -5259,33 +5249,8 @@ export function MacintoshRoom3D({
         }
       }
 
-      // Project CRT Screen bounds when focused so HarisOS sits INSIDE the 3D Macintosh bezel!
-      // Synchronously update TV overlay transform in the exact same RAF frame as WebGL render (0-frame lag!)
-      // Check whether the 3D Macintosh chassis physically blocks the line of sight from camera to the wall TV
-      const tvCenterWorld = new THREE.Vector3();
-      const tvWorldRay = new THREE.Raycaster();
-      tvScreen.updateWorldMatrix(true, false);
-      tvScreen.getWorldPosition(tvCenterWorld);
-      const tvDist = currentCamPos.distanceTo(tvCenterWorld);
-      const tvDir = tvCenterWorld.clone().sub(currentCamPos).normalize();
-      tvWorldRay.set(currentCamPos, tvDir);
-      const tvOccludedByMac = (() => {
-        const testPts = [
-          tvCenterWorld,
-          new THREE.Vector3(-TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(-TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-          new THREE.Vector3(TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld),
-        ];
-        for (const pt of testPts) {
-          const d = currentCamPos.distanceTo(pt);
-          tvWorldRay.set(currentCamPos, pt.clone().sub(currentCamPos).normalize());
-          const hits = tvWorldRay.intersectObject(macCabinet, false);
-          if (hits.length > 0 && hits[0].distance < d - 0.12) return true;
-        }
-        return false;
-      })();
-
+      // Skip wasted raycasts on hidden macCabinet & round coords to 0.5px so video plays natively smooth!
+      const tvOccludedByMac = false;
       const tvEl = propsRef.current.tvOverlayRef?.current;
       if (container && tvEl) {
         if (isFocused || tvOccludedByMac) {
@@ -5298,15 +5263,14 @@ export function MacintoshRoom3D({
         } else {
           const cw = container.clientWidth;
           const ch = Math.max(1, container.clientHeight);
-          // Exact millimeter-accurate viewport matching wall_tv.glb's 4-vertex inner LCD opening (2.6436 x 1.3881)
           tvTopLeft.set(-TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
           tvTopRight.set(TV_LCD_W / 2, TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
           tvBotLeft.set(-TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
           tvBotRight.set(TV_LCD_W / 2, -TV_LCD_H / 2, 0).applyMatrix4(tvScreen.matrixWorld).project(camera);
 
           const toPx = (v: THREE.Vector3): [number, number] => [
-            Math.round((v.x * 0.5 + 0.5) * cw * 10) / 10,
-            Math.round((-v.y * 0.5 + 0.5) * ch * 10) / 10,
+            Math.round((v.x * 0.5 + 0.5) * cw * 2) / 2,
+            Math.round((-v.y * 0.5 + 0.5) * ch * 2) / 2,
           ];
           const p0 = toPx(tvTopLeft);
           const p1 = toPx(tvTopRight);
@@ -5319,19 +5283,17 @@ export function MacintoshRoom3D({
             tvTopRight.z > -1 && tvTopRight.z < 1 &&
             tvBotLeft.z > -1 && tvBotLeft.z < 1 &&
             tvBotRight.z > -1 && tvBotRight.z < 1;
-          // Also hide if projected TV corners collide heavily with the 3D Mac screen when zoomed close to desk
           macCabinet.getWorldPosition(tempMacCenter);
           const nearMacCloseUp =
             currentCamPos.distanceTo(tempMacCenter) < 2.25 && !isTvFocused;
-          // Hide TV overlay at steep grazing side angles so video never floats past bezel edge
           if (!isRackFocused && !isDeckFocused && !isCatFocused && !isBedFocused && !isSofaFocused && !isVegetaFocused && !posterFocus && !nearMacCloseUp && tvCamDir.z < -0.35 && allCornersInFront && (p1[0] - p0[0]) > 40 && (p2[1] - p0[1]) > 20) {
-            const nextTransform = computeMatrix3d(640, 336, p0, p1, p2, p3);
             if (!lastTvVisible) {
               tvEl.style.visibility = 'visible';
               tvEl.style.opacity = '1';
               tvEl.style.pointerEvents = 'auto';
               lastTvVisible = true;
             }
+            const nextTransform = computeMatrix3d(640, 336, p0, p1, p2, p3);
             if (nextTransform !== lastTvTransform) {
               tvEl.style.transform = nextTransform;
               lastTvTransform = nextTransform;
@@ -5595,7 +5557,7 @@ export function MacintoshRoom3D({
               setFocusedPoster(null);
               onAction({ type: 'enter-os', windowId: wid });
             }}
-            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             Open →
           </button>
@@ -5610,7 +5572,7 @@ export function MacintoshRoom3D({
               retroAudio.click();
               setFocusedOnTv(false);
             }}
-            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -5625,7 +5587,7 @@ export function MacintoshRoom3D({
               retroAudio.click();
               setFocusedOnCat(false);
             }}
-            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -5637,7 +5599,7 @@ export function MacintoshRoom3D({
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-full border border-white/80 bg-white/85 px-4 py-1.5 text-[11px] font-semibold text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.2)] backdrop-blur-2xl hover:bg-slate-900 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/85 px-4 py-1.5 text-[11px] font-semibold text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.2)] backdrop-blur-md hover:bg-slate-900 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             ↻ Reload 3D Models ({failedGlbCount} paused)
           </button>
@@ -5654,7 +5616,7 @@ export function MacintoshRoom3D({
               setFocusedOnSofa(false);
               setFocusedOnVegeta(false);
             }}
-            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
+            className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-[11px] sm:text-xs font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900 hover:text-white hover:scale-[1.03] active:scale-95 cursor-pointer whitespace-nowrap"
           >
             ← Back to 360° Room
           </button>
@@ -5673,7 +5635,7 @@ export function MacintoshRoom3D({
                   style={{
                     transform: `translate3d(${h.x}px, ${h.y}px, 0) translate(-50%, -50%)`,
                   }}
-                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-[0_10px_26px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 cursor-pointer ${
+                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-[0_10px_26px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 cursor-pointer ${
                     h.accent
                       ? 'border-white/90 bg-white/85 text-slate-950 hover:bg-slate-900 hover:text-white'
                       : 'border-white/80 bg-white/74 text-slate-800 hover:bg-white/95 hover:text-slate-950'
@@ -5692,7 +5654,7 @@ export function MacintoshRoom3D({
       )}
 
       {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && hoveredPart && (
-        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded-full border border-white/80 bg-white/78 px-3.5 py-1 text-[11px] font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl whitespace-nowrap">
+        <div className="pointer-events-none absolute bottom-[112px] sm:bottom-[104px] lg:bottom-[76px] left-1/2 z-20 -translate-x-1/2 max-w-[90vw] truncate rounded-full border border-white/80 bg-white/78 px-3.5 py-1 text-[11px] font-semibold text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md whitespace-nowrap">
           {hoveredPart}
         </div>
       )}
