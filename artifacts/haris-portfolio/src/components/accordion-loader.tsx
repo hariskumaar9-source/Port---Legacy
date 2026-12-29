@@ -22,9 +22,13 @@ function AccordionLoader({
   const wrapperRef = useRef<HTMLSpanElement | null>(null);
   const measureRef = useRef<HTMLSpanElement | null>(null);
   const [autoCols, setAutoCols] = useState<number>(Math.max(2, Math.floor(trackLength)));
+  const [measured, setMeasured] = useState<boolean>(!fullWidth);
 
   useEffect(() => {
-    if (!fullWidth) return;
+    if (!fullWidth) {
+      setMeasured(true);
+      return;
+    }
     const el = wrapperRef.current;
     const m = measureRef.current;
     if (!el || !m) return;
@@ -33,6 +37,7 @@ function AccordionLoader({
       const charW = m.getBoundingClientRect().width / 10;
       if (parentW > 0 && charW > 0) {
         setAutoCols(Math.max(8, Math.floor(parentW / charW)));
+        setMeasured(true);
       }
     };
     compute();
@@ -91,24 +96,28 @@ function AccordionLoader({
         >
           {track.repeat(columns)}
         </span>
-        {glyphs.map((glyph, index) => (
-          <span
-            key={`${glyph}-${index}`}
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute top-0 left-0 flex h-full w-[1ch] items-center justify-center text-center",
-              ["z-30", "z-20", "z-10"][index],
-            )}
-            style={{
-              animation:
-                "loading-ui-accordion-loader var(--duration, 2.8s) ease-in-out infinite",
-              animationDelay: `calc(var(--delay, 0.04s) * ${index})`,
-              backgroundColor: "var(--mask-color, var(--background))",
-            }}
-          >
-            {glyph}
+        {measured && (
+          <span key={`glyph-group-${columns}`} className="pointer-events-none absolute inset-0">
+            {glyphs.map((glyph, index) => (
+              <span
+                key={`${glyph}-${index}`}
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute top-0 left-0 flex h-full w-[1ch] items-center justify-center text-center",
+                  ["z-30", "z-20", "z-10"][index],
+                )}
+                style={{
+                  animation:
+                    "loading-ui-accordion-loader var(--duration, 2.8s) ease-in-out infinite",
+                  animationDelay: `calc(var(--delay, 0.04s) * ${index})`,
+                  backgroundColor: "var(--mask-color, var(--background))",
+                }}
+              >
+                {glyph}
+              </span>
+            ))}
           </span>
-        ))}
+        )}
         <span className="sr-only">Loading</span>
       </span>
     </>
