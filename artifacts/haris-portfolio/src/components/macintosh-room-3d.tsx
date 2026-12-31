@@ -2177,6 +2177,38 @@ export function MacintoshRoom3D({
     };
     // Old procedural lantern_lamp.glb replaced by floor_lamp.glb below
 
+    // Shared 12-triangle invisible proxy hitbox (zero GPU overdraw via colorWrite:false, depthWrite:false)
+    // Eliminates ~250,000+ CPU triangle tests & animated SkinnedMesh bone skinning on hover/click!
+    const sharedHitboxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const sharedHitboxMat = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0,
+    });
+    const addProxyHitbox = (
+      parent: THREE.Object3D,
+      localBox: THREE.Box3,
+      actionId: string,
+      label: string,
+      pad = 0.04
+    ) => {
+      const sz = localBox.getSize(new THREE.Vector3());
+      const ctr = localBox.getCenter(new THREE.Vector3());
+      if (!Number.isFinite(sz.x) || !Number.isFinite(sz.y) || !Number.isFinite(sz.z)) return;
+      const proxy = new THREE.Mesh(sharedHitboxGeo, sharedHitboxMat);
+      proxy.position.copy(ctr);
+      proxy.scale.set(
+        Math.max(0.08, sz.x + pad),
+        Math.max(0.08, sz.y + pad),
+        Math.max(0.08, sz.z + pad)
+      );
+      proxy.castShadow = false;
+      proxy.receiveShadow = false;
+      parent.add(proxy);
+      registerInteractive(proxy, actionId, label);
+    };
+
     // Normalized high-end GLB loader (computes real post-transform Box3, scales cleanly, centers X/Z, grounds Y)
     const loadNormalizedGlb = (
       url: string,
@@ -2253,14 +2285,16 @@ export function MacintoshRoom3D({
                   }
                 });
               }
-              if (opts.actionId && opts.label) {
-                registerInteractive(mesh, opts.actionId, opts.label);
-              }
             }
           });
 
+          pivot.updateMatrixWorld(true);
+          const localBox = new THREE.Box3().setFromObject(pivot);
           targetGroup.clear();
           targetGroup.add(pivot);
+          if (opts.actionId && opts.label) {
+            addProxyHitbox(targetGroup, localBox, opts.actionId, opts.label);
+          }
           if (opts.onLoaded) {
             targetGroup.updateMatrixWorld(true);
             opts.onLoaded(new THREE.Box3().setFromObject(pivot));
@@ -2493,14 +2527,16 @@ export function MacintoshRoom3D({
           if ((c as THREE.Mesh).isMesh) {
             c.castShadow = true;
             c.receiveShadow = true;
-            registerInteractive(c, 'focus-bed', 'Studio Bed (Click to Zoom)');
           }
         });
         // True vertex bounds: X -0.885..0.881, Y 0.000..1.055, Z -1.163..1.044 -> seat directly on y = 0!
         model.scale.setScalar(1.0);
         model.position.set(0, 0, 0);
+        model.updateMatrixWorld(true);
+        const bedLocalBox = new THREE.Box3().setFromObject(model);
         bedFrameGroup.clear();
         bedFrameGroup.add(model);
+        addProxyHitbox(bedFrameGroup, bedLocalBox, 'focus-bed', 'Studio Bed (Click to Zoom)');
         liquidMattress.visible = false;
         liquidBaseGlow.visible = false;
       },
@@ -2699,10 +2735,12 @@ export function MacintoshRoom3D({
             const mesh = c as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
-            registerInteractive(mesh, 'toggle-chandelier', 'Ceiling Fan (Click to Toggle Spin)');
           }
         });
+        pivot.updateMatrixWorld(true);
+        const fanLocalBox = new THREE.Box3().setFromObject(pivot);
         ceilingFanSlot.add(pivot);
+        addProxyHitbox(ceilingFanSlot, fanLocalBox, 'toggle-chandelier', 'Ceiling Fan (Click to Toggle Spin)');
       },
       undefined,
       (err) => {
@@ -2763,10 +2801,12 @@ export function MacintoshRoom3D({
             mesh.receiveShadow = true;
             // Prevent SkinnedMesh rest-pose boundingSphere frustum culling while orbiting/zooming
             mesh.frustumCulled = false;
-            registerInteractive(mesh, 'pet-felix', 'Hyena (Double-Click to Zoom · 360°)');
           }
         });
+        pivot.updateMatrixWorld(true);
+        const hyenaLocalBox = new THREE.Box3().setFromObject(pivot);
         hyenaGroup.add(pivot);
+        addProxyHitbox(hyenaGroup, hyenaLocalBox, 'pet-felix', 'Hyena (Double-Click to Zoom · 360°)', 0.12);
         if (gltf.animations && gltf.animations.length > 0) {
           hyenaMixer = new THREE.AnimationMixer(model);
           const idleClip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
@@ -2981,11 +3021,13 @@ export function MacintoshRoom3D({
             const mesh = c as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
-            registerInteractive(mesh, 'toggle-ac', 'Air Conditioner (Animated)');
           }
         });
+        pivot.updateMatrixWorld(true);
+        const acLocalBox = new THREE.Box3().setFromObject(pivot);
         acFallbackGroup.clear();
         acFallbackGroup.add(pivot);
+        addProxyHitbox(acFallbackGroup, acLocalBox, 'toggle-ac', 'Air Conditioner (Animated)');
         if (gltf.animations && gltf.animations.length > 0) {
           acMixer = new THREE.AnimationMixer(model);
           const acAction = acMixer.clipAction(gltf.animations[0]);
@@ -3158,11 +3200,13 @@ export function MacintoshRoom3D({
                 const mesh = c as THREE.Mesh;
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
-                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for Bookshelf Speaker)`);
               }
             });
+            pivot.updateMatrixWorld(true);
+            const spkLocalBox = new THREE.Box3().setFromObject(pivot);
             procedural.forEach((p) => { p.visible = false; });
             grp.add(pivot);
+            addProxyHitbox(grp, spkLocalBox, 'toggle-bgm', `${label} (Click for Bookshelf Speaker)`);
           });
       },
       undefined,
@@ -3210,11 +3254,13 @@ export function MacintoshRoom3D({
                 const mesh = c as THREE.Mesh;
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
-                registerInteractive(mesh, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
               }
             });
+            pivot.updateMatrixWorld(true);
+            const wSpkLocalBox = new THREE.Box3().setFromObject(pivot);
             procedural.forEach((p) => { p.visible = false; });
             grp.add(pivot);
+            addProxyHitbox(grp, wSpkLocalBox, 'toggle-bgm', `${label} (Click for 9.1.6 Dolby Atmos)`);
           });
       },
       undefined,
@@ -3974,7 +4020,6 @@ export function MacintoshRoom3D({
           }
           mesh.castShadow = true;
           mesh.receiveShadow = true;
-          registerInteractive(mesh, 'enter-os', 'Laptop — Click to Enter');
         });
 
         const pivot = new THREE.Group();
@@ -3993,7 +4038,9 @@ export function MacintoshRoom3D({
         pivot.position.set(-fitC.x, -fitB.min.y, -fitC.z);
         pivot.updateMatrixWorld(true);
 
+        const laptopLocalBox = new THREE.Box3().setFromObject(pivot);
         mac128kSlot.add(pivot);
+        addProxyHitbox(mac128kSlot, laptopLocalBox, 'enter-os', 'Laptop — Click to Enter');
         macBodyGroup.updateMatrixWorld(true);
 
         // Seat live LCD display plane millimeter-exact onto Object_512 (tilted -18.00° backward, aspect 1.5648)
@@ -4418,6 +4465,22 @@ export function MacintoshRoom3D({
     let lastHoveredLabel: string | null = null;
     let lastCursor = '';
     let lastHoverRaycastAt = 0;
+    const isInVisibleScene = (obj: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        if (cur === scene) return true;
+        cur = cur.parent;
+      }
+      return false;
+    };
+    const raycastActiveInteractive = () => {
+      const visibleMeshes: THREE.Object3D[] = [];
+      for (let i = 0; i < interactiveMeshes.length; i++) {
+        if (isInVisibleScene(interactiveMeshes[i])) visibleMeshes.push(interactiveMeshes[i]);
+      }
+      return raycaster.intersectObjects(visibleMeshes, false);
+    };
     const applyHover = (label: string | null, cursor: string) => {
       if (label !== lastHoveredLabel) {
         lastHoveredLabel = label;
@@ -4478,7 +4541,7 @@ export function MacintoshRoom3D({
       lastHoverRaycastAt = now;
 
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const hits = raycastActiveInteractive();
       if (hits.length > 0) {
         applyHover(hits[0].object.userData.label || null, 'pointer');
       } else {
@@ -4523,7 +4586,7 @@ export function MacintoshRoom3D({
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const hits = raycastActiveInteractive();
 
       if (hits.length > 0) {
         const actionId = hits[0].object.userData.actionId as string;
@@ -4644,7 +4707,7 @@ export function MacintoshRoom3D({
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const hits = raycastActiveInteractive();
       if (hits.length > 0 && hits[0].object.userData.actionId === 'pet-felix') {
         retroAudio.windowOpen();
         setFocusedPoster(null);
@@ -4734,7 +4797,7 @@ export function MacintoshRoom3D({
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const hits = raycastActiveInteractive();
       if (hits.length > 0) {
         const hitId = hits[0].object.userData.actionId;
         if (hitId === 'next-channel') {
@@ -4836,7 +4899,6 @@ export function MacintoshRoom3D({
     let frameCount = 0;
     let crtRedrawAccum = 0;
     let shadowAccum = 0;
-    let hotspotAccum = 0;
     let lastFocusedCleared = false;
     const tempCamDir = new THREE.Vector3();
     const tempToAnchor = new THREE.Vector3();
@@ -5440,6 +5502,8 @@ export function MacintoshRoom3D({
       posterTextures.forEach((t) => t.dispose());
       floorTex.dispose();
       crtTex.dispose();
+      sharedHitboxGeo.dispose();
+      sharedHitboxMat.dispose();
       renderer.dispose();
       if (domEl.parentNode === container) {
         container.removeChild(domEl);
