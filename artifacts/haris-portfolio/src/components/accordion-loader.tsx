@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const ACCORDION_LOADER_BLOCKS = ["█", "▓", "▒"] as const;
+const ACCORDION_LOADER_BLOCKS = ["█"] as const;
 
 type AccordionLoaderProps = React.ComponentProps<"span"> & {
   blocks?: readonly string[];
@@ -47,9 +47,7 @@ function AccordionLoader({
   }, [fullWidth]);
 
   const columns = fullWidth ? autoCols : Math.max(2, Math.floor(trackLength));
-  const glyphs = ACCORDION_LOADER_BLOCKS.map(
-    (_, index) => blocks[index] ?? ACCORDION_LOADER_BLOCKS[index],
-  );
+  const glyphs = blocks.length > 0 ? blocks : ACCORDION_LOADER_BLOCKS;
 
   return (
     <>
@@ -104,7 +102,7 @@ function AccordionLoader({
                 aria-hidden="true"
                 className={cn(
                   "pointer-events-none absolute top-0 left-0 flex h-full w-[1ch] items-center justify-center text-center",
-                  ["z-30", "z-20", "z-10"][index],
+                  ["z-30", "z-20", "z-10"][index] ?? "z-10",
                 )}
                 style={{
                   animation:

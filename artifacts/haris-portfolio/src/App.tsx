@@ -1171,6 +1171,7 @@ function Home() {
               <div className="flex w-full items-center pt-1">
                 <AccordionLoader
                   fullWidth
+                  blocks={['█']}
                   trackLength={32}
                   className="text-xl sm:text-2xl text-[#f5f3ef]"
                   style={

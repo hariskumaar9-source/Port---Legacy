@@ -1229,7 +1229,13 @@ export function MacintoshRoom3D({
       setFocusedPoster(null);
     }
   }, [focusedOnMac]);
-  const [hotspots, setHotspots] = useState<HotspotScreenPos[]>([]);
+  const hotspotBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const staticHotspots = [
+    { id: 'remote', label: 'TV Remote', accent: false },
+    { id: 'room-tv', label: 'Anime TV', accent: false },
+    { id: 'projects-shelf', label: 'Projects', accent: false },
+    { id: 'hyena', label: 'Hyena', accent: false },
+  ];
 
   const propsRef = useRef({
     active,
@@ -4014,11 +4020,6 @@ export function MacintoshRoom3D({
           target: screenWorld.clone(),
           fov: 42,
         };
-        const osAnchor = hotspotAnchors.find((h) => h.id === 'mac-os');
-        if (osAnchor) {
-          const topEdge = new THREE.Vector3(0, activeCrtH * 0.64, 0).applyMatrix4(crtScreenMesh.matrixWorld);
-          osAnchor.pos.copy(topEdge);
-        }
       },
       undefined,
       (err) => {
@@ -4414,6 +4415,20 @@ export function MacintoshRoom3D({
       }
     };
 
+    let lastHoveredLabel: string | null = null;
+    let lastCursor = '';
+    let lastHoverRaycastAt = 0;
+    const applyHover = (label: string | null, cursor: string) => {
+      if (label !== lastHoveredLabel) {
+        lastHoveredLabel = label;
+        setHoveredPart(label);
+      }
+      if (cursor !== lastCursor) {
+        lastCursor = cursor;
+        renderer.domElement.style.cursor = cursor;
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       if (!propsRef.current.active) return;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -4441,6 +4456,7 @@ export function MacintoshRoom3D({
         }
         lastPinchDist = dist;
         dragDistance = 999;
+        applyHover(null, 'grabbing');
         return;
       }
 
@@ -4452,17 +4468,21 @@ export function MacintoshRoom3D({
         lastY = e.clientY;
         targetYaw = targetYaw - dx * 0.0055;
         targetPitch = targetPitch + dy * 0.0045; // Unlocked full 360° X & Y dragging!
+        applyHover(null, 'grabbing');
         return;
       }
+
+      // Throttle hover raycasting (~12 Hz) and skip redundant React/DOM mutations
+      const now = performance.now();
+      if (now - lastHoverRaycastAt < 85) return;
+      lastHoverRaycastAt = now;
 
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false);
       if (hits.length > 0) {
-        setHoveredPart(hits[0].object.userData.label || null);
-        renderer.domElement.style.cursor = 'pointer';
+        applyHover(hits[0].object.userData.label || null, 'pointer');
       } else {
-        setHoveredPart(null);
-        renderer.domElement.style.cursor = 'grab';
+        applyHover(null, 'grab');
       }
     };
 
@@ -4594,7 +4614,7 @@ export function MacintoshRoom3D({
           felixHappyTimer = 2.6;
           felixMoodIdx = (felixMoodIdx + 1) % felixMoods.length;
           felixActionBubbleTimer = 2.8;
-          setHoveredPart(felixMoods[felixMoodIdx]);
+          applyHover(felixMoods[felixMoodIdx], 'pointer');
         } else if (actionId === 'bat-yarn') {
           retroAudio.click();
           const ang = Math.random() * Math.PI * 2;
@@ -4602,11 +4622,11 @@ export function MacintoshRoom3D({
           felixHappyTimer = 0;
           felixChaseTimer = 4.5;
           isBattingYarn = false;
-          setHoveredPart('🧶 Felix: *Follows the yarn!*');
+          applyHover('🧶 Felix: *Follows the yarn!*', 'pointer');
         } else if (actionId === 'toggle-chandelier') {
           retroAudio.click();
           fanSpinOn = !fanSpinOn;
-          setHoveredPart(fanSpinOn ? 'Ceiling Fan: ON (Counterclockwise)' : 'Ceiling Fan: OFF');
+          applyHover(fanSpinOn ? 'Ceiling Fan: ON (Counterclockwise)' : 'Ceiling Fan: OFF', 'pointer');
         } else if (actionId === 'enter-os') {
           retroAudio.windowOpen();
           propsRef.current.onAction({ type: 'enter-os' });
@@ -4806,8 +4826,7 @@ export function MacintoshRoom3D({
     let lastTvVisible = false;
     let lastFocusKey = 'room';
 
-    const hotspotAnchors = [
-      { id: 'mac-os', label: 'Laptop', pos: new THREE.Vector3(0, 1.72, -0.58), accent: true },
+    const hotspotAnchors: { id: string; label: string; pos: THREE.Vector3; accent?: boolean }[] = [
       { id: 'remote', label: 'TV Remote', pos: new THREE.Vector3(-0.88, 0.94, -0.18) },
       { id: 'room-tv', label: 'Anime TV', pos: new THREE.Vector3(0, 3.88, -2.28) },
       { id: 'projects-shelf', label: 'Projects', pos: new THREE.Vector3(2.96, 2.18, -1.78) },
@@ -4871,6 +4890,7 @@ export function MacintoshRoom3D({
     const scratchOrbitQuat = new THREE.Quaternion();
     const scratchOrbitEuler = new THREE.Euler(0, 0, 0, 'YXZ');
     const scratchDesiredCamPos = new THREE.Vector3();
+    const scratchSakuraPos = new THREE.Vector3();
     let lastCrtReady = false;
     let lastCrtBounds = { left: -999, top: -999, width: -999, height: -999 };
     const animate = () => {
@@ -4978,14 +4998,15 @@ export function MacintoshRoom3D({
       }
 
       frameCount++;
-      // True time-based shadow refresh (20 Hz cap — silky GPU headroom on 60/120/144/240Hz displays!)
+      const activelyInteracting = isDragging || activePointers.size >= 2;
+      // Pause shadow refreshes & CRT canvas uploads while actively dragging/pinching for zero frame drops
       shadowAccum += rawDt;
-      if (shadowAccum >= 0.05) {
+      if (!activelyInteracting && shadowAccum >= 0.05) {
         shadowAccum = 0;
         renderer.shadowMap.needsUpdate = true;
       }
 
-      // Throttle Retro Sci-Fi canvas redraw + 4MB GPU texture upload to smooth ~12fps (and skip entirely behind open OS!)
+      // Throttle Retro Sci-Fi canvas redraw + 4MB GPU texture upload to smooth ~12fps (and skip behind open OS or during drag!)
       const osCoveringScreen = propsRef.current.focusedOnMac && lastCrtReady;
       crtRedrawAccum += rawDt;
       const crtInterval = isMobileOrTablet ? 0.12 : 0.08;
@@ -4995,7 +5016,7 @@ export function MacintoshRoom3D({
           crtTex.needsUpdate = true;
           lastFocusedCleared = true;
         }
-      } else if (crtRedrawAccum >= crtInterval) {
+      } else if (!activelyInteracting && crtRedrawAccum >= crtInterval) {
         crtRedrawAccum = 0;
         lastFocusedCleared = false;
         drawCrtScreenCanvas(
@@ -5061,9 +5082,8 @@ export function MacintoshRoom3D({
       sakuraTreeSlot.rotation.z = Math.sin(elapsed * 1.1) * 0.022;
       sakuraTreeSlot.rotation.x = Math.cos(elapsed * 0.85) * 0.014;
       // Auto-hide Sakura tree if user orbits directly into its canopy so pink blossoms never block the camera!
-      const sakuraCamDist = currentCamPos.distanceTo(
-        new THREE.Vector3(sakuraGroup.position.x, 1.05, sakuraGroup.position.z)
-      );
+      scratchSakuraPos.set(sakuraGroup.position.x, 1.05, sakuraGroup.position.z);
+      const sakuraCamDist = currentCamPos.distanceTo(scratchSakuraPos);
       sakuraGroup.visible = sakuraCamDist > 1.35;
       sakuraPetals.forEach((sp) => {
         sp.mesh.visible = sakuraGroup.visible;
@@ -5310,78 +5330,84 @@ export function MacintoshRoom3D({
         }
       }
 
-      hotspotAccum += rawDt;
-      if (hotspotAccum >= 0.05 && container) {
-        hotspotAccum = 0;
+      // Update hotspot pill transforms directly via DOM refs every frame (zero React re-renders during drag/orbit!)
+      if (!isFocused && container) {
         const cw = container.clientWidth;
         const ch = Math.max(1, container.clientHeight);
+        camera.getWorldDirection(tempCamDir);
+        const behindDesk = currentCamPos.z < -0.35;
+        const rawHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
+          tempToAnchor.copy(h.pos).sub(currentCamPos).normalize();
+          const inFront = tempToAnchor.dot(tempCamDir) > 0.15;
+          const occludedByMac =
+            (behindDesk && (h.id === 'floppy' || h.id === 'power' || h.id === 'remote')) ||
+            (tvOccludedByMac && h.id === 'room-tv');
+          projVec.copy(h.pos).project(camera);
+          const visible =
+            inFront &&
+            !occludedByMac &&
+            projVec.z < 1 &&
+            projVec.x > -0.92 &&
+            projVec.x < 0.92 &&
+            projVec.y > -0.88 &&
+            projVec.y < 0.88;
+          return {
+            id: h.id,
+            label: h.label,
+            x: (projVec.x * 0.5 + 0.5) * cw,
+            y: (-projVec.y * 0.5 + 0.5) * ch,
+            visible,
+            accent: h.accent,
+          };
+        });
 
-        if (!isFocused) {
-          camera.getWorldDirection(tempCamDir);
-          const behindDesk = currentCamPos.z < -0.35;
-          const rawHotspots: HotspotScreenPos[] = hotspotAnchors.map((h) => {
-            tempToAnchor.copy(h.pos).sub(currentCamPos).normalize();
-            const inFront = tempToAnchor.dot(tempCamDir) > 0.15;
-            const occludedByMac =
-              (behindDesk && (h.id === 'floppy' || h.id === 'power' || h.id === 'remote' || h.id === 'mac-os')) ||
-              (tvOccludedByMac && h.id === 'room-tv');
-            projVec.copy(h.pos).project(camera);
-            const visible =
-              inFront &&
-              !occludedByMac &&
-              projVec.z < 1 &&
-              projVec.x > -0.92 &&
-              projVec.x < 0.92 &&
-              projVec.y > -0.88 &&
-              projVec.y < 0.88;
-            return {
-              id: h.id,
-              label: h.label,
-              x: (projVec.x * 0.5 + 0.5) * cw,
-              y: (-projVec.y * 0.5 + 0.5) * ch,
-              visible,
-              accent: h.accent,
-            };
-          });
-
-          // Screen-space pill de-overlap pass (priority pills keep exact anchor; colliding pills nudge cleanly vertically)
-          const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
-          const ordered = rawHotspots.slice().sort((a, b) => (a.accent ? -1 : b.accent ? 1 : 0));
-          for (const h of ordered) {
-            if (!h.visible) continue;
-            const halfW = (h.label.length * 6.8 + 30) / 2;
-            const halfH = 15;
-            const overlapsAny = (py: number) =>
-              placed.some(
-                (r) =>
-                  !(h.x + halfW < r.x1 || h.x - halfW > r.x2 || py + halfH < r.y1 || py - halfH > r.y2)
-              );
-            let finalY = h.y;
-            if (overlapsAny(finalY)) {
-              const offsets = [-34, 34, -68, 68];
-              let placedClean = false;
-              for (const dy of offsets) {
-                const candidate = finalY + dy;
-                if (candidate > 54 && candidate < ch - 76 && !overlapsAny(candidate)) {
-                  finalY = candidate;
-                  placedClean = true;
-                  break;
-                }
-              }
-              if (!placedClean) {
-                h.visible = false;
-                continue;
+        // Screen-space pill de-overlap pass (colliding pills nudge cleanly vertically)
+        const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+        for (const h of rawHotspots) {
+          if (!h.visible) continue;
+          const halfW = (h.label.length * 6.8 + 30) / 2;
+          const halfH = 15;
+          const overlapsAny = (py: number) =>
+            placed.some(
+              (r) =>
+                !(h.x + halfW < r.x1 || h.x - halfW > r.x2 || py + halfH < r.y1 || py - halfH > r.y2)
+            );
+          let finalY = h.y;
+          if (overlapsAny(finalY)) {
+            const offsets = [-34, 34, -68, 68];
+            let placedClean = false;
+            for (const dy of offsets) {
+              const candidate = finalY + dy;
+              if (candidate > 54 && candidate < ch - 76 && !overlapsAny(candidate)) {
+                finalY = candidate;
+                placedClean = true;
+                break;
               }
             }
-            h.y = finalY;
-            placed.push({
-              x1: h.x - halfW - 4,
-              y1: finalY - halfH - 3,
-              x2: h.x + halfW + 4,
-              y2: finalY + halfH + 3,
-            });
+            if (!placedClean) {
+              h.visible = false;
+              continue;
+            }
           }
-          setHotspots(rawHotspots);
+          h.y = finalY;
+          placed.push({
+            x1: h.x - halfW - 4,
+            y1: finalY - halfH - 3,
+            x2: h.x + halfW + 4,
+            y2: finalY + halfH + 3,
+          });
+        }
+        for (const h of rawHotspots) {
+          const btn = hotspotBtnRefs.current.get(h.id);
+          if (!btn) continue;
+          if (h.visible) {
+            btn.style.visibility = 'visible';
+            btn.style.pointerEvents = 'auto';
+            btn.style.transform = `translate3d(${h.x.toFixed(1)}px, ${h.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          } else {
+            btn.style.visibility = 'hidden';
+            btn.style.pointerEvents = 'none';
+          }
         }
       }
     };
@@ -5628,31 +5654,26 @@ export function MacintoshRoom3D({
 
       {!focusedOnMac && !focusedOnRack && !focusedOnDeck && !focusedPoster && !focusedOnTv && !focusedOnCat && !focusedOnBed && !focusedOnSofa && !focusedOnVegeta && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-          {hotspots.map(
-            (h) =>
-              h.visible && (
-                <button
-                  key={h.id}
-                  type="button"
-                  onClick={() => handleHotspotClick(h.id)}
-                  style={{
-                    transform: `translate3d(${h.x}px, ${h.y}px, 0) translate(-50%, -50%)`,
-                  }}
-                  className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-[0_10px_26px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 cursor-pointer ${
-                    h.accent
-                      ? 'border-white/90 bg-white/85 text-slate-950 hover:bg-slate-900 hover:text-white'
-                      : 'border-white/80 bg-white/74 text-slate-800 hover:bg-white/95 hover:text-slate-950'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                      h.accent ? 'bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.75)]' : 'bg-emerald-500'
-                    }`}
-                  />
-                  <span>{h.label}</span>
-                </button>
-              )
-          )}
+          {staticHotspots.map((h) => (
+            <button
+              key={h.id}
+              ref={(el) => {
+                if (el) hotspotBtnRefs.current.set(h.id, el);
+                else hotspotBtnRefs.current.delete(h.id);
+              }}
+              type="button"
+              onClick={() => handleHotspotClick(h.id)}
+              style={{
+                visibility: 'hidden',
+                pointerEvents: 'none',
+                willChange: 'transform',
+              }}
+              className="absolute left-0 top-0 flex items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-3 py-1 text-[10px] sm:text-[11px] font-semibold tracking-wide text-slate-800 shadow-[0_6px_18px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.92)] transition-colors duration-150 hover:bg-white hover:text-slate-950 active:scale-95 cursor-pointer"
+            >
+              <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-emerald-500" />
+              <span>{h.label}</span>
+            </button>
+          ))}
         </div>
       )}
 
